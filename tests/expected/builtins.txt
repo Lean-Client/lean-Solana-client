@@ -231,3 +231,7 @@ write piece 0 into a fifth buffer: success, fee 5000, 2370 units
 deploy a version 3 program that makes an unknown call: success, fee 10000, 2670 units
   signature 5jwpDKKfQCkQhfaxGafLSitsfSi9pYLu3ze9BxnfURmoRMiaTLzrHzj5z8CUmEqx9voGfA583WbS9dQKjWoRf5qa
   payer 4890309432, alice 2750100007
+extend the version 0 program: success, fee 5000, 2520 units
+  signature 4APRQZTTxkjxkYUqLfk5bHnfgSgLsriUue1BXPPiGWEErEQFdqUp8Pef9pvHJ7iMTKDvP1EVubv9jZSFrKawxm6d
+  payer 4819034032, alice 2750100007
+  program data: 74924400 lamports, 10637 bytes, owner BPFLoaderUpgradeab1e11111111111111111111111, data 99DKr9Pk3GYeRL6j8tx5W4xUprAaahjWZwiv831JaRZx

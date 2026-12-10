@@ -273,3 +273,9 @@ def main : IO Unit := do
   let (programData3, _) := Sbpf.findProgramAddress #[program3] loader
   bank ← signed "deploy a version 3 program that makes an unknown call" bank #[key "a third program"] #[createAccount payer program3 1141440 36 loader,
     tagged loader 2 (u64le stranger.size.toUInt64) #[ws payer, w programData3, w program3, w fifth, r rent, r clock, r system, rs payer]]
+  -- once only version 3 may be deployed, a program of an older version can still be extended
+  bank := { bank with machine := { bank.machine with features := Features.bit Features.programDataLength ||| Features.bit Features.onlyV3Deployed } }
+  bank := bank.withClock ⟨5, 0, 0, 0, 0⟩
+  bank ← signed "extend the version 0 program" bank nobody #[tagged loader 6 (u32le 10240)
+    #[w programData2, w program2, r system, ws payer]]
+  showAccount bank "program data" programData2

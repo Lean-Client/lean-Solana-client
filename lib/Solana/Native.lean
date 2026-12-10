@@ -55,10 +55,11 @@ def setAccount (st : State) (mt : Meta) (a : Account) : State :=
 deployment loader loads it: no system call it does not know or the features do not offer, none of `sol_alloc_free_` (which programs may
 no longer be deployed with), and, once only version 3 is deployed (`Features.onlyV3Deployed`), version 3.
 A version 3 program names its system calls by hash in the calls themselves, and nothing looks them up
-until one is made: it is deployed whatever it calls. -/
-def deployable (m : Machine) (code : ByteArray) : Bool := Id.run do
+until one is made: it is deployed whatever it calls. An extension (`anyVersion`) keeps any version: Agave
+deploys what it leaves with versions 0 to 2 still allowed (bpf_loader 4.4.1, common_extend_program). -/
+def deployable (m : Machine) (code : ByteArray) (anyVersion : Bool) : Bool := Id.run do
   let p := load code
-  if p.error != "" || (Features.has m.features Features.onlyV3Deployed && p.version < 3) then
+  if p.error != "" || (!anyVersion && Features.has m.features Features.onlyV3Deployed && p.version < 3) then
     return false
   if p.version < 3 then
     for id in p.syscalls do
@@ -725,7 +726,7 @@ def loaderInstruction (m : Machine) (st0 : State) (metas : Array Meta) (data : B
       (Wire.putU64 (Wire.putU64 (Wire.putU32 ByteArray.empty 0) (m.rentMinimum size)) size.toUInt64 ++ loaderId)
     if created.status != finished then
       return created
-    if !(deployable m code) then
+    if !(deployable m code false) then
       return programError created 4
     let programData := accountFor created (metaAt metas 1)
     let filled := code.copySlice 0 (withHeader programData (programDataHeader slot authority)).data 45 code.size
@@ -787,7 +788,7 @@ def loaderInstruction (m : Machine) (st0 : State) (metas : Array Meta) (data : B
     let bad := authorityError st metas (optionalKey programData.data 12) 6
     if bad != 0 then
       return programError st bad
-    if !(deployable m code) then
+    if !(deployable m code false) then
       return programError st 4
     if loaderMay st (metaAt metas 0) != "" || loaderMay st (metaAt metas 2) != "" then
       return st.stop accountRule ruleReadOnly
@@ -899,7 +900,7 @@ def loaderInstruction (m : Machine) (st0 : State) (metas : Array Meta) (data : B
         return paid
     let grown := accountFor paid (metaAt metas 0)
     let bigger := zeros grown.data (size - grown.data.size)
-    if !(deployable m (bigger.extract 45 size)) then
+    if !(deployable m (bigger.extract 45 size) true) then
       return programError paid 4
     return setAccount paid (metaAt metas 0) { grown with data := (programDataHeader slot authority).copySlice 0 bigger 0 45 }
   -- Migrate (to a loader that is not enabled), or unknown
