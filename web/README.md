@@ -1,6 +1,12 @@
-# web/: a public dashboard for a running node
+# Lean Client website
 
-The site's pages, plus two small functions, meant for Vercel. The front page polls
+The homepage and /pairs serve the AMM frontend from [lean-amm/web](https://github.com/Lean-Client/lean-amm/tree/main/web). Its shared assets use /s/ and its RPC, market history and Jupiter routes use explicit rewrites in vercel.json. Each endpoint applies the same validation as the AMM site. Wallets remain in the browser.
+
+The project guide lives at /docs. Visit /node for the original project overview and live dashboard, /programs for program data, /verify for build verification, and /stake for staking.
+
+## Node dashboard
+
+The node dashboard polls
 `/api/summary.json` every two seconds; the first function (`api/proxy.js`) fetches it
 from your node's HTTP endpoint and lets Vercel's CDN cache it, so any number of
 viewers costs the node one request every couple of seconds. The second
@@ -8,7 +14,7 @@ viewers costs the node one request every couple of seconds. The second
 Its addresses are written into that file and into the page, so the validator card
 shows this project's validator, not yours, until you change them.
 
-    your node  --metrics 0.0.0.0:9184   <--   api/proxy.js   <--   index.html in browsers
+    your node  --metrics 0.0.0.0:9184   <--   api/proxy.js   <--   node.html in browsers
 
 To host your own:
 
