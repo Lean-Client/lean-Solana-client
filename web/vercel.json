@@ -2,6 +2,34 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/",
+      "destination": "https://amm.leanclient.app/front.html"
+    },
+    {
+      "source": "/index.html",
+      "destination": "https://amm.leanclient.app/front.html"
+    },
+    {
+      "source": "/pairs",
+      "destination": "https://amm.leanclient.app/front.html"
+    },
+    {
+      "source": "/node",
+      "destination": "/node.html"
+    },
+    {
+      "source": "/api/rpc",
+      "destination": "https://amm.leanclient.app/api/rpc"
+    },
+    {
+      "source": "/api/market",
+      "destination": "https://amm.leanclient.app/api/market"
+    },
+    {
+      "source": "/api/jupiter",
+      "destination": "https://amm.leanclient.app/api/jupiter"
+    },
+    {
       "source": "/stake",
       "destination": "https://amm.leanclient.app/stake.html"
     },
