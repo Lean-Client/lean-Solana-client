@@ -251,8 +251,10 @@ def measurer : Sbpf.Program := withCalls (Hex.decode (
 
 /-- Puts 42 in the lowest word of its stack, calls the program that is its second account with its first
 account, which its view says it has shrunk to nothing, and fails with 42 less what the word holds after:
-what the call clears of the account's room is the account's, never the stack. -/
-def shrinker : Sbpf.Program := withCalls (Hex.decode (
+what the call clears of the account's room is the account's, never the stack.
+With a temporary credit it also gives the account one extra lamport for the call alone.
+A check only at the caller's return misses this change. -/
+def shrinker (credit : Bool) : Sbpf.Program := withCalls (Hex.decode (
   "bf16000000000000" ++      -- mov   r6, r1
   "7a0a00f02a000000" ++      -- stdw  [r10 - 4096], 42    (the lowest word of the stack)
   "bf62000000000000" ++      -- the first account's view (C layout) at r10 - 128: its key,
@@ -290,11 +292,13 @@ def shrinker : Sbpf.Program := withCalls (Hex.decode (
   "b703000001000000" ++      -- mov   r3, 1
   "b704000000000000" ++      -- no signers
   "b705000000000000" ++
+  (if credit then "7a06500041420f00" else "") ++ -- stdw [r6 + 80], 1000001
   "8500000000000000" ++      -- call  sol_invoke_signed_c
+  (if credit then "7a06500040420f00" else "") ++ -- stdw [r6 + 80], 1000000
   "79a100f000000000" ++      -- ldxdw r1, [r10 - 4096]
   "b70000002a000000" ++      -- mov   r0, 42
   "1f10000000000000" ++      -- sub   r0, r1               (0 if the word is still 42)
-  "9500000000000000")) #[37] #[Sbpf.sysInvoke]
+  "9500000000000000")) #[if credit then 38 else 37] #[Sbpf.sysInvoke]
 
 def key (name : String) : ByteArray := Sha256.hash name.toUTF8
 
@@ -402,8 +406,11 @@ def main : IO Unit := do
   let st := Sbpf.process m own programId writable ByteArray.empty
   report "measurer" st
   IO.println s!"  return data: {Wire.u64 st.accounts[0]!.data 0} bytes"
-  let m := ((Sbpf.Machine.create clock 200000).add programId shrinker).add noopId noop
+  let m := ((Sbpf.Machine.create clock 200000).add programId (shrinker false)).add noopId noop
   report "shrinker" (Sbpf.process m (own.push (Sbpf.programAccount noopId)) programId #[⟨0, false, true⟩, ⟨1, false, false⟩] ByteArray.empty)
+  let m := ((Sbpf.Machine.create clock 200000).add programId (shrinker true)).add noopId noop
+  let st := Sbpf.process m (own.push (Sbpf.programAccount noopId)) programId #[⟨0, false, true⟩, ⟨1, false, false⟩] ByteArray.empty
+  IO.println s!"temporary credit: unbalanced {st.status == Sbpf.unbalanced}, frames {st.trace.size}, balance {st.accounts[0]!.lamports}"
 
   -- garbage is not a program
   let junk := Sbpf.load (Sbpf.zeros ByteArray.empty 100)

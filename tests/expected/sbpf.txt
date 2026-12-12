@@ -39,4 +39,5 @@ asker: success, 1177 units
 measurer: success, 213 units
   return data: 8 bytes
 shrinker: success, 990 units
+temporary credit: unbalanced true, frames 1, balance 1000000
 junk: 'not an ELF file'

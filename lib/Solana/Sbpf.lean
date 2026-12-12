@@ -175,6 +175,10 @@ partial def invoke (m : Machine) (st0 : State) (callerId : ByteArray) (callerMet
     for mt in asked do
       let r := rights asked mt.index
       metas := metas.push ⟨mt.index, r &&& 2 != 0, r &&& 4 != 0⟩
+    -- Only the accounts passed to this call are synchronized. Track their net change once per
+    -- account, with two words so a sum that wraps at 2^64 cannot look balanced.
+    let mut deltaLo : UInt64 := 0
+    let mut deltaHi : UInt64 := 0
     -- the caller may have changed accounts since it started: bring the store up to date
     for hi : i in [0:metas.size] do
       let index := (metas[i]'(hi.upper)).index
@@ -203,10 +207,21 @@ partial def invoke (m : Machine) (st0 : State) (callerId : ByteArray) (callerMet
                 return (st.stop accountRule why, mem, input)
               if data.size > (accountOf entry index).data.size + maxGrowth then
                 return (st.stop invalidRealloc "", mem, input)
+              if lamports != account.lamports then
+                let credited := deltaLo + lamports
+                if credited < deltaLo then
+                  deltaHi := deltaHi + 1
+                if credited < account.lamports then
+                  deltaHi := deltaHi - 1
+                deltaLo := credited - account.lamports
               st := { st with accounts := st.accounts.set index { account with lamports := lamports, owner := owner, data := data } ha.2 }
             | _, _, _ => return (st.stop accessViolation "an account view points outside the caller's memory", mem, input)
     if st.units > m.budget then
       return ({ st with units := m.budget, status := meterExceeded }, mem, input)
+    -- As in Agave's TransactionContext::push, check before entering the callee. The caller's
+    -- eventual return check cannot catch an imbalance that it repairs after the call.
+    if deltaLo != 0 || deltaHi != 0 then
+      return (st.stop unbalanced "", mem, input)
     -- run the callee
     let handed := st.accounts
     st := execute m st call.programId metas call.data depth
