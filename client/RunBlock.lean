@@ -47,14 +47,13 @@ structure Peer where
 /-- GET over plain HTTP. Returns the body, or empty. -/
 def httpGet (ip : UInt32) (port : UInt16) (path : String) : IO ByteArray := do
   let fd ← Sys.tcpSocket
-  Sys.setTimeout fd 20 5000
   if Sys.isErr (← Sys.connect fd ip port) then
     Sys.close fd
     return ByteArray.empty
   let _ ← Sys.sendAll fd s!"GET {path} HTTP/1.0\r\nHost: leansol\r\n\r\n".toUTF8
   let mut all := ByteArray.emptyWithCapacity 1048576
   repeat
-    let chunk ← Sys.read fd 65536
+    let chunk ← Sys.readSocket fd 65536 5000
     if chunk.size == 0 then
       break
     all := all ++ chunk
