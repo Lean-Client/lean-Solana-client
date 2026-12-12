@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lean Client · Solana software that comes with proofs</title>
-<meta name="description" content="Lean Client is open-source software for Solana, built around Lean 4: a validator client, the compiler that builds it, a kit for writing on-chain programs, an exchange live on mainnet, and a tool for verified builds. Each part says what is proven and what is only tested.">
-<meta property="og:title" content="Lean Client · Solana software that comes with proofs">
-<meta property="og:description" content="A validator client, its compiler, a developer kit, an exchange live on mainnet and verified builds, built around Lean 4. What is proven and what is only tested, said apart.">
+<title>Validator node · Lean Client</title>
+<meta name="description" content="Monitor the public Lean Client validator on Solana mainnet. Check block execution, voting status, verified signatures and gossip peers.">
+<meta property="og:title" content="Validator node · Lean Client">
+<meta property="og:description" content="Follow block execution, validator votes and network activity on the public Lean Client node.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://leanclient.app/node">
 <meta property="og:site_name" content="Lean Client">
@@ -15,8 +15,8 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Lean Client: Solana software that comes with proofs">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Lean Client · Solana software that comes with proofs">
-<meta name="twitter:description" content="A validator client, its compiler, a developer kit, an exchange live on mainnet and verified builds, built around Lean 4. What is proven and what is only tested, said apart.">
+<meta name="twitter:title" content="Validator node · Lean Client">
+<meta name="twitter:description" content="Follow block execution, validator votes and network activity on the public Lean Client node.">
 <meta name="twitter:image" content="https://leanclient.app/og.png">
 <meta name="theme-color" content="#0002fd">
 <link rel="canonical" href="https://leanclient.app/node">
@@ -33,198 +33,9 @@
   } catch (e) {}
 </script>
 <link rel="stylesheet" href="/site.css">
-<style>
-  /* The front page's own pieces. The palette, the nav, the footer, buttons, headings and the slab are in /site.css. */
-
-  /* ---------------------------------------------------------------- hero */
-  .hero { padding-top: 64px; padding-bottom: 40px; }
-  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 48px; align-items: center; }
-  .lede { max-width: 640px; }
-  .cta .more { color: var(--on-2); font-size: 15px; margin-left: 4px; }
-  .btn svg.down { transform: rotate(90deg); }
-  .mark-big { display: grid; place-items: center; position: relative; }
-  .mark-big svg { width: min(100%, 440px); height: auto; overflow: visible; }
-  .mark-big .cell { transform-box: fill-box; transform-origin: center; }
-  .mark-big.assembling .cell { animation: appear .45s steps(3) both; }
-  @keyframes appear { from { opacity: 0; transform: scale(.25); } }
-
-  /* the strip: numbers from the public node (its own class: the light beside its title also carries "live") */
-  .strip { margin-top: 56px; background: var(--paper); color: var(--ink); display: grid; grid-template-columns: 1.25fr repeat(5, minmax(0, 1fr)); }
-  .strip > div { padding: 18px 20px; min-width: 0; }
-  .strip > div + div { border-left: 1px solid var(--paper-3); }
-  .strip .lab { display: block; font-size: 13px; color: var(--ink-3); }
-  .strip .val { display: block; margin-top: 4px; font-family: var(--mono); font-size: 19px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .strip .val small { display: block; font-size: 11px; color: var(--ink-3); margin-top: 2px; }
-  .strip .val.words { font-size: 16px; line-height: 1.5; white-space: normal; }
-  .strip .who { display: grid; align-content: center; justify-items: start; gap: 12px; }
-  .strip .who b { font-family: var(--display); font-size: 17px; letter-spacing: -0.01em; }
-  .state { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); }
-  .state i { width: 8px; height: 8px; background: var(--ink-3); display: inline-block; }
-  .state.live { color: var(--ok-ink); }
-  .state.live i { background: var(--ok); animation: blink 1.2s steps(1) infinite; }
-  .state.down { color: var(--bad-ink); } .state.down i { background: var(--bad); }
-  .alarm { color: var(--bad-ink) !important; }
-
-  /* ---------------------------------------------------------------- sections */
-  .slab-gap { height: 28px; }
-  #parts { padding-top: 72px; }
-  .grid { display: grid; gap: 20px; }
-  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .card { background: var(--paper); color: var(--ink); padding: 28px; min-width: 0; position: relative; }
-  .paper .card { background: var(--paper-2); }
-  .card p { margin: 0; color: var(--ink-2); font-size: 16px; }
-  .card p + p { margin-top: 10px; }
-  .card .tag { color: var(--accent); display: block; margin-bottom: 18px; }
-  .card code { font-size: 0.9em; color: var(--ink); }
-  .lift { transition: transform .12s steps(2); }
-  .lift:hover { transform: translate(-3px, -3px); }
-  .aside { margin: 24px 0 0; font-size: 14px; color: var(--on-2); max-width: 880px; }
-  .aside + .aside { margin-top: 8px; }
-  .aside b { color: var(--on); font-weight: 600; }
-  .paper .btn.solid { background: var(--brand); color: #fff; box-shadow: 4px 4px 0 var(--deep); }
-  .paper .btn.ghost { color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
-  .paper .btn.ghost:hover { background: var(--accent); color: var(--paper); }
-
-  /* 01 the parts: five cards in two rows, each with a status line and two links */
-  .rowlab { display: flex; align-items: center; gap: 16px; color: var(--on-2); margin: 44px 0 18px; }
-  .rowlab::after { content: ""; flex: 1; height: 2px; background: var(--on-line); }
-  .head + .rowlab { margin-top: 0; }
-  .part { display: flex; flex-direction: column; }
-  .part .status { margin-top: auto; padding-top: 22px; }
-  .part .status span { display: block; border-top: 1px solid var(--paper-3); padding: 16px 0 0 22px; position: relative; font-size: 15px; color: var(--ink-2); }
-  .part .status span::before { content: ""; position: absolute; left: 0; top: 23px; width: 10px; height: 10px; background: var(--accent); }
-  .part .status.is-live span::before { background: var(--ok); }
-  .part .status b { color: var(--ink); font-weight: 600; }
-  .part .status a, .card .go a:not(.btn) { color: var(--accent); }
-  .part .links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 18px; font-size: 15px; font-weight: 600; }
-  .part .links a { color: var(--accent); text-decoration: none; }
-  .part .links a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
-
-  /* commands: one line, with a copy button */
-  .cmd { margin-top: 20px; display: flex; align-items: stretch; background: var(--paper-2); min-width: 0; }
-  .paper .cmd { background: var(--paper); }
-  .cmd code { flex: 1; padding: 12px 14px; font-size: 13px; color: var(--ink); white-space: pre-wrap; overflow-x: auto; min-width: 0; }
-  .cmd code span::before { content: "$ "; color: var(--ink-3); }
-  .copy { border: 0; background: transparent; color: var(--ink-3); cursor: pointer; padding: 0 14px; font-family: var(--pixel); font-size: 11px;
-    text-transform: uppercase; letter-spacing: .06em; border-left: 1px solid var(--paper-3); }
-  .copy:hover { color: var(--accent); }
-  .copy.done { color: var(--ok-ink); }
-
-  /* 02 the public node */
-  .val { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-  .wide { grid-column: 1 / -1; }
-  .span2 { grid-column: span 2; }
-  .big { font-family: var(--display); font-weight: 700; font-size: 40px; letter-spacing: -0.035em; line-height: 1; margin: 0 0 20px; color: var(--ink); }
-  .big small { display: block; font-family: var(--sans); font-weight: 400; font-size: 14px; letter-spacing: 0; line-height: 1.4; color: var(--ink-2); margin-top: 8px; min-height: 2.8em; }
-  dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; font-size: 14px; }
-  dl.kv dt { color: var(--ink-3); }
-  dl.kv dd { margin: 0; font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; color: var(--ink); }
-  dl.kv a { color: var(--accent); }
-  .card .cap { margin: -4px 0 18px; font-size: 14px; color: var(--ink-3); }
-  .card p b { color: var(--ink); font-weight: 600; }
-  .under { margin: 24px 0 0; font-size: 15px; color: var(--ink-2); }
-  .under a { color: var(--accent); }
-  details.all { margin-top: 28px; }
-  details.all > summary { display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px; cursor: pointer; list-style: none;
-    font: 600 15px var(--sans); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); user-select: none; }
-  details.all > summary::-webkit-details-marker { display: none; }
-  details.all > summary::before { content: "+"; font-family: var(--pixel); font-weight: 400; font-size: 16px; line-height: 1; }
-  details.all[open] > summary::before { content: "–"; }
-  details.all > summary:hover { background: var(--accent); color: var(--paper); }
-  details.all[open] > summary { margin-bottom: 24px; }
-  .bars { display: grid; gap: 10px; }
-  .bar-row { display: grid; grid-template-columns: 116px minmax(0, 1fr) 98px; gap: 12px; align-items: center; font-size: 14px; }
-  .bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
-  .track { height: 10px; background: var(--paper-3); }
-  .fill { height: 100%; background: var(--accent); }
-  .qty { font-family: var(--mono); font-size: 12px; color: var(--ink-3); text-align: right; }
-  .qty b { color: var(--ink); font-weight: 500; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { font-family: var(--mono); font-size: 12px; background: var(--paper-3); padding: 4px 8px; color: var(--ink-2); }
-  .chip b { color: var(--ink); font-weight: 500; }
-  .tools { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
-  .tools .btn.solid { background: var(--accent); color: #fff; height: 42px; box-shadow: 4px 4px 0 var(--deep); }
-  .tools .btn.solid:disabled { opacity: .6; cursor: default; }
-  .tools input { flex: 1; min-width: 220px; height: 42px; border: 2px solid var(--paper-3); background: var(--paper); color: var(--ink); padding: 0 14px; font: inherit; font-size: 15px; }
-  .tools input:focus { outline: none; border-color: var(--accent); }
-  .tools input:disabled { opacity: .55; }
-  .tally { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
-  .scroll { max-height: 420px; overflow: auto; background: var(--paper); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { position: sticky; top: 0; background: var(--paper-3); text-align: left; font-weight: 600; color: var(--ink-2); padding: 10px 12px; font-size: 13px; }
-  td { padding: 8px 12px; border-bottom: 1px solid var(--paper-3); font-family: var(--mono); font-size: 12px; white-space: nowrap; color: var(--ink-2); }
-  .r { text-align: right; }
-  .fund-note { margin: 24px 0 0; font-size: 14px; color: var(--ink-3); }
-  .fund-note a { color: var(--accent); }
-
-  /* 03 proven and tested: rows straight on the blue, then four short limits */
-  .rows { border-top: 2px solid var(--on); }
-  .claim { display: grid; grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1fr); gap: 36px; padding: 22px 0 24px; border-bottom: 1px solid var(--on-line); align-items: start; }
-  .claim h3 { margin: 0; font-size: 20px; }
-  .claim p { margin: 0; color: var(--on-2); font-size: 16px; }
-  .claim .tag { font-size: 13px; color: var(--on-2); }
-  .claim.cols { padding: 14px 0; }
-  .claim .lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .sublab { color: var(--on-2); margin: 72px 0 18px; }
-  .limits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; border-top: 2px solid var(--on); padding-top: 28px; }
-  .limits h3 { font-size: 20px; }
-  .limits p { margin: 0; color: var(--on-2); font-size: 15px; }
-  .onward { margin: 40px 0 0; font-size: 17px; font-weight: 600; }
-
-  /* 04 start, and support */
-  .card .go { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: center; margin-top: 22px; font-size: 15px; font-weight: 600; }
-  .card .go a:not(.btn) { text-decoration: none; }
-  .card .go a:not(.btn):hover { text-decoration: underline; text-decoration-thickness: 2px; }
-  .card .go .btn { height: 44px; padding: 0 18px; font-size: 15px; }
-  .start { display: flex; flex-direction: column; }
-  .start .go { margin-top: auto; padding-top: 22px; }
-  #start .grid { align-items: start; }
-  .support { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center; }
-  .mint { display: flex; align-items: stretch; background: var(--paper); }
-  .mint code { padding: 14px 16px; font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
-
-  /* ---------------------------------------------------------------- narrower */
-  @media (max-width: 1060px) {
-    .hero-grid { grid-template-columns: 1fr; gap: 32px; }
-    .mark-big { max-width: 320px; justify-self: start; order: -1; }
-    .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .strip > div:nth-child(4) { border-left: 0; }
-    .strip > div:nth-child(n + 4) { border-top: 1px solid var(--paper-3); }
-    .g3, .val { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .val { grid-auto-flow: dense; }
-    .g3 > .part:last-child { grid-column: 1 / -1; }
-    .cmd { flex-direction: column; }
-    .cmd .copy { height: 34px; align-self: flex-end; }
-    .limits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .claim { grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
-  }
-  @media (max-width: 900px) {
-    #node .g2, .support { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 660px) {
-    body { font-size: 16px; }
-    .hero { padding-top: 32px; }
-    .mark-big { display: none; }
-    .g2, .g3, .val, .limits, .support { grid-template-columns: 1fr; }
-    .span2 { grid-column: auto; }
-    .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .strip > div { border-left: 0 !important; border-top: 1px solid var(--paper-3); }
-    .strip > div:first-child { grid-column: 1 / -1; border-top: 0; }
-    .strip > div:last-child { grid-column: 1 / -1; }
-    .strip .val { font-size: 16px; }
-    .claim { grid-template-columns: 1fr; gap: 14px; padding: 26px 0 28px; }
-    .claim.cols { display: none; }
-    .claim .lab { position: static; width: auto; height: auto; clip-path: none; display: block; margin-bottom: 8px; color: var(--on); }
-    .sublab { margin-top: 56px; }
-    .card { padding: 22px; }
-    .bar-row { grid-template-columns: 88px minmax(0, 1fr) 82px; }
-    dl.kv { grid-template-columns: fit-content(38%) minmax(0, 1fr); gap: 8px 14px; }
-    .cta .more { margin-left: 0; }
-  }
-</style>
+<link rel="stylesheet" href="/dashboard.css">
 </head>
-<body data-page="home">
+<body data-page="node">
 <a class="skip" href="#top">Skip to the content</a>
 
 <!-- the LC, traced from the logo: 28 runs of white on the logo's own grid -->
@@ -234,394 +45,247 @@
 
 <header class="nav" id="nav">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Lean Client home"><svg viewBox="0 0 643 602" aria-hidden="true"><use href="#lc"/></svg><span class="word">Lean Client</span></a>
-    <!-- shared nav -->
-    <nav class="links" aria-label="Main">
-      <a class="link" href="/docs">Docs</a>
-      <a class="link" href="/node#node">Node</a>
-      <a class="link wide" href="/verify">Verify</a>
-      <a class="link" href="https://amm.leanclient.app">AMM <span aria-hidden="true">↗</span></a>
+    <a class="brand" href="/" aria-label="Lean Client home"><img src="/s/logo.svg" alt="" width="33" height="33"><span>Lean Client</span></a>
+    <nav class="tabs" aria-label="Main">
+      <a href="/#swap" data-view="swap">Swap</a>
+      <a href="/pairs" data-view="pairs">New pairs</a>
+      <a href="/#pools" data-view="pools">Pools</a>
+      <a href="/#stake" data-view="stake">Stake</a>
+      <a href="/#launch" data-view="launch">Launch</a>
+      <a href="/docs" data-view="docs">Docs</a>
+      <a href="https://amm.leanclient.app/agents" data-view="agents">Agents</a>
     </nav>
-    <a class="btn solid gh" href="https://github.com/Lean-Client" title="Browse all Lean Client repositories">GitHub</a>
-    <button class="theme" id="theme" type="button" aria-label="Switch between blue and night">
-      <svg viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="M2 0h3v1H2zM1 1h1v1H1zM0 2h1v3H0zM1 5h1v1H1zM2 6h3v1H2zM5 5h1v1H5zM6 4h1v1H6zM3 1h1v1H3zM2 2h1v3H2zM3 5h2v1H3z"/></svg>
-      <span id="theme-name">Night</span>
-    </button>
-    <!-- /shared nav -->
+    <div class="utilities">
+      <button class="iconbtn" id="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg>
+        <span id="theme-name" hidden>Night</span>
+      </button>
+      <a class="connect" href="https://github.com/Lean-Client">GitHub ↗</a>
+    </div>
   </div>
 </header>
 
-<main id="top">
-  <!-- ------------------------------------------------------------ hero -->
-  <div class="wrap hero">
-    <div class="hero-grid">
+<main class="wrap dash" id="top">
+  <section id="node" aria-labelledby="node-h">
+    <div class="d-head">
       <div>
-        <span class="hello tag"><i></i>open source · Solana · Lean&nbsp;4</span>
-        <h1>Solana software that comes with proofs.</h1>
-        <p class="lede"><b>Lean Client</b> brings Lean&nbsp;4 to Solana. Watch a validator follow mainnet, write a program,
-        or launch a token. For each project, see which claims have machine-checked proofs and what still depends on testing.</p>
-        <div class="cta">
-          <a class="btn solid" href="#parts">Explore the projects
-            <svg class="down" viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="M0 3h5v1H0zM3 1h1v1H3zM4 2h1v1H4zM4 4h1v1H4zM3 5h1v1H3zM5 3h1v1H5z"/></svg></a>
-          <a class="btn ghost" href="/docs">Read the docs</a>
-          <a class="more" href="#node">or watch the public node</a>
+        <h1 id="node-h">Validator node</h1>
+        <p>Follow Lean Client on Solana <span id="h-cluster">mainnet</span>. It replays each block and checks the result against the hash its leader signed.</p>
+      </div>
+      <div class="d-controls">
+        <span class="d-state" id="state" role="status"><span id="state-text">Connecting</span></span>
+        <button type="button" id="refresh" class="d-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-.6 6M20 4v6h-6"/></svg>Refresh</button>
+      </div>
+    </div>
+    <div class="d-card d-stats" role="group" aria-label="Public node counters">
+      <div class="d-stat"><span>Chain tip</span><b id="h-tip">—</b><small>Latest observed slot</small></div>
+      <div class="d-stat"><span>Nodes in gossip</span><b id="h-nodes">—</b><a href="#explorer">Explore nodes ↓</a></div>
+      <div class="d-stat"><span>Signatures verified</span><b id="h-sigs">—</b><small id="h-rate">Since startup</small></div>
+      <div class="d-stat"><span>Bad signatures</span><b id="h-bad">—</b><small>Rejected by this node</small></div>
+    </div>
+    <div class="d-grid">
+      <article class="d-card">
+        <h2 class="d-heading d-title"><svg class="d-pixel" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 0h2v1h3v1h1v5h-1v2H9v1H8v1H7v1H5v-1H4v-1H3V9H2V7H1V2h1V1h3zM3 4v2h1v1h1v1h1V7h1V6h1V5h1V3H8v1H7v1H6v1H5V5H4V4z"/></svg>Validator</h2>
+        <div class="d-big" id="v-status">Checking<small id="v-when">Waiting for the node and the mainnet vote account.</small></div>
+        <dl class="d-kv">
+          <dt>Epoch</dt><dd><span id="v-epoch">—</span><span class="d-progress" aria-hidden="true"><i id="epoch-fill"></i></span></dd>
+          <dt>Stake</dt><dd id="v-stake">—</dd>
+          <dt>Vote balance</dt><dd id="v-balance">—</dd>
+          <dt>Vote account</dt><dd id="v-chain">—</dd>
+        </dl>
+      </article>
+      <article class="d-card">
+        <div class="d-row">
+          <h2 class="d-heading d-title"><svg class="d-pixel" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M0 1h5v4H0zm7 0h5v4H7zM0 7h5v4H0zm7 0h5v4H7z"/></svg>Block executor</h2>
+          <span class="d-muted"><span id="h-exec">—</span><span id="h-exec-sub"></span></span>
         </div>
-      </div>
-      <div class="mark-big" id="mark-big" aria-hidden="true">
-        <svg viewBox="0 0 643 602" id="mark-svg" style="color: #fff"><use href="#lc"/></svg>
-      </div>
-    </div>
-
-    <div class="strip px" role="group" aria-label="Numbers from the public node">
-      <div class="who"><b>The validator's public node · <span id="h-cluster">mainnet</span></b>
-        <span class="state tag" id="state" role="status" aria-live="polite"><i></i><span id="state-text">connecting</span></span></div>
-      <div><span class="lab">nodes in gossip</span><span class="val" id="h-nodes">—</span></div>
-      <div><span class="lab">chain tip</span><span class="val" id="h-tip">—</span></div>
-      <div><span class="lab">signatures verified</span><span class="val" id="h-sigs">—<small id="h-rate">&nbsp;</small></span></div>
-      <div><span class="lab">bad signatures</span><span class="val" id="h-bad">—</span></div>
-      <div><span class="lab">block execution</span><span class="val words" id="h-exec">—<small id="h-exec-sub"></small></span></div>
-    </div>
-  </div>
-
-
-  <!-- ------------------------------------------------------------ 01 the parts -->
-  <section id="parts" aria-labelledby="parts-h"><span id="inside"></span>
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">01 · projects</span><h2 id="parts-h">Start here.</h2></div>
-        <p class="intro">Run a node, build a program, or open a market. Each project links to its docs and source in the
-        <a href="https://github.com/Lean-Client">Lean Client organization</a>.</p>
-      </div>
-
-      <p class="rowlab tag">for running Solana</p>
-      <div class="grid g2">
-        <article class="card px lift part">
-          <span class="tag">validator</span>
-          <h3>The validator</h3>
-          <p>A Solana validator client, written from scratch in Lean&nbsp;4. It follows mainnet, executes its blocks again
-            and checks each result against the one the block's leader signed. If one differs, it stops. It has voted on
-            mainnet.</p>
-          <p class="status"><span><b>Early.</b> A public node runs it on mainnet; <a href="#node">the panel below</a> shows
-            what it is doing right now.</span></p>
-          <p class="links"><a href="/docs#validator">Validator docs <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/Lean-Client/lean-Solana-client">Source <span aria-hidden="true">↗</span></a></p>
-        </article>
-        <article class="card px lift part">
-          <span class="tag">compiler</span>
-          <h3>The compiler</h3>
-          <p>Our own compiler, <code>leanc</code>. It turns a subset of Lean&nbsp;4 straight into a Linux program, and it
-            builds the validator. It does not build on-chain programs: those are built with another compiler, lean-svm (see below).</p>
-          <p class="status"><span><b>Usable today.</b> Written in C today; a rewrite in Lean is <b>in progress</b>.</span></p>
-          <p class="links"><a href="/docs#compiler">Compiler docs <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/leanc">Source <span aria-hidden="true">↗</span></a></p>
-        </article>
-      </div>
-
-      <p class="rowlab tag">for programs on Solana</p>
-      <div class="grid g3">
-        <article class="card px lift part">
-          <span class="tag">developer kit</span>
-          <h3>Lean Solana Kit</h3>
-          <p>For writing your own Solana programs in Lean. Building blocks that come with theorems, and a command,
-            <code>lsk</code>, that makes a new program, builds it, tests it and checks its proofs.</p>
-          <p class="status"><span><b>Usable today.</b> Tested on Linux x86&#8209;64.</span></p>
-          <p class="links"><a href="/docs#kit">Kit docs <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/Lean-Client/lean-solana-kit">Source <span aria-hidden="true">↗</span></a></p>
-        </article>
-        <article class="card px lift part">
-          <span class="tag">exchange</span>
-          <h3>Lean AMM v2</h3>
-          <p>Swap tokens, provide liquidity or open trading immediately. Choose a price curve and quote token, then seed a pool with your new token.</p>
-          <p class="status is-live"><span><b>Live</b> on Solana mainnet. The program remains upgradeable.</span></p>
-          <p class="links"><a href="https://amm.leanclient.app/#launch">Launch a token <span aria-hidden="true">↗</span></a>
-          <a href="https://amm.leanclient.app/docs#v2">AMM docs <span aria-hidden="true">↗</span></a>
-            <a href="https://github.com/Lean-Client/lean-amm">Source <span aria-hidden="true">↗</span></a></p>
-        </article>
-        <article class="card px lift part">
-          <span class="tag">verified builds</span>
-          <h3>Lean Verify</h3>
-          <p>On chain, people see only a program's compiled bytes. Lean Verify lets the public verifier rebuild a program
-            written in Lean from its source and match the two. A verified build says the source is the program. It is not
-            an audit.</p>
-          <p class="status"><span><b>Usable today.</b> One Lean version so far, 4.36.0.</span></p>
-          <p class="links"><a href="/verify">Open it <span aria-hidden="true">→</span></a>
-            <a href="/docs#verify">Verify docs <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/verify">Source <span aria-hidden="true">↗</span></a></p>
-        </article>
-      </div>
-
-      <p class="rowlab tag">Presales and program proofs</p>
-      <div class="grid">
-      <article class="card px lift part">
-        <span class="tag">presales</span>
-        <h3>Lean Launch</h3>
-        <p>Want a scheduled sale? Set the supply, fundraising limits and pool venue before the sale opens. Everyone pays the same final price.</p>
-        <p class="status"><span>If the minimum is missed, buyers can claim a full refund. The 5% fee applies only to accepted SOL.</span></p>
-        <p class="links"><a href="https://launch.leanclient.app">Explore presales ↗</a>
-        <a href="https://launch.leanclient.app/agents">Agents ↗</a>
-        <a href="https://github.com/Lean-Client/lean-launch">Source ↗</a></p>
+        <div class="d-big" id="v-run">—<small id="v-run-cap">Consecutive blocks matching the result each leader signed.</small></div>
+        <dl class="d-kv">
+          <dt>Latest slot</dt><dd id="v-slot">—</dd>
+          <dt>Behind tip</dt><dd id="v-behind">—</dd>
+          <dt>Finality</dt><dd id="v-early">—</dd>
+        </dl>
+        <p class="d-divider d-links"><a href="/programs">View time by program →</a></p>
       </article>
-      <article class="card px lift part">
-        <span class="tag">program evidence</span>
-        <h3>Lean Proofs</h3>
-        <p>Check whether a program can change, compare its build with the on-chain bytes and read the exact claims behind each proof.</p>
-        <p class="status"><span>Start with the AMM v2 evidence page to see which instruction paths are covered.</span></p>
-        <p class="links"><a href="https://proofs.leanclient.app">Directory ↗</a>
-        <a href="https://proofs.leanclient.app/amm-v2">AMM v2 proofs ↗</a>
-        <a href="https://github.com/Lean-Client/lean-proofs">Source ↗</a></p>
-      </article>
-      </div>
-
-      <p class="aside">The kit and Lean AMM build on <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>, Anatoly
-        Yakovenko's compiler from Lean to Solana programs.</p>
-      <p class="aside"><b>Live</b>: deployed on mainnet, and anyone can use it now. <b>Usable today</b>: you can get it and
-        use it now. <b>Early</b>: it runs, with known stops.</p>
+    </div>
+    <div class="d-caption">
+      <span id="updated">Node counters refresh every 2 seconds. Stake and votes refresh every 30 seconds.</span>
+      <div class="d-links"><a href="/api/summary.json">Node JSON ↗</a><a href="/api/validator">Vote account JSON ↗</a></div>
     </div>
   </section>
 
-
-  <!-- ------------------------------------------------------------ 02 the public node -->
-  <div class="slab-gap"></div>
-  <section class="paper" id="node" aria-labelledby="node-h">
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">02 · the public node</span><h2 id="node-h">One node, in public, on mainnet.</h2></div>
-        <p class="intro">We run one node in public so anyone can watch the validator work, also when it is behind or stopped.
-          These numbers are what it is doing right now.</p>
-      </div>
-      <div class="grid g2">
-        <div class="card px">
-          <span class="tag">validator</span>
-          <div class="big" id="v-status">…<small id="v-when">reading the node</small></div>
-          <dl class="kv">
-            <dt>epoch</dt><dd id="v-epoch">—</dd>
-            <dt>stake</dt><dd id="v-stake">—</dd>
-            <dt>vote account</dt><dd id="v-balance">—</dd>
-            <dt>mainnet lists it as</dt><dd id="v-chain">…</dd>
-          </dl>
-        </div>
-        <div class="card px">
-          <span class="tag">executor</span>
-          <div class="big" id="v-run">—<small id="v-run-cap">blocks executed in a row, each matching the result its leader signed</small></div>
-          <dl class="kv">
-            <dt>latest</dt><dd id="v-slot">—</dd>
-            <dt>behind the chain</dt><dd id="v-behind">—</dd>
-            <dt>before final</dt><dd id="v-early">—</dd>
-          </dl>
-        </div>
-      </div>
-      <p class="under"><a href="/programs">Where the executor's time goes, program by program <span aria-hidden="true">→</span></a>
-        · This panel's data is open: <a href="/api/summary.json">/api/summary.json</a></p>
-
-      <details class="all">
-        <summary>All of the node's numbers</summary>
-        <p class="under" style="margin: 0 0 20px">What the node knows of the network comes from records it verified itself; its stake is as mainnet's
-          public RPC reports it.</p>
-        <div class="val">
-          <div class="card px wide">
-            <span class="tag">votes</span>
-            <p id="v-votes">The vote service's record shows up here as soon as the node reports it.</p>
-          </div>
-          <div class="card px">
-            <span class="tag">accounts</span>
-            <dl class="kv">
-              <dt>vote</dt><dd><a href="https://explorer.solana.com/address/Ht7wK9baFqZe1SPAkQZWbBzrJWuwQvMWjjSozko1Z48t">Ht7wK9ba…ko1Z48t</a></dd>
-              <dt>identity</dt><dd><a href="https://explorer.solana.com/address/DBzsY3TC3PKrPhp43KJv9wzUkHYwttgVGSf72ZNJJeRi">DBzsY3TC…ZNJJeRi</a></dd>
-              <dt>stake</dt><dd><a href="https://explorer.solana.com/address/3oMBbp8SBE1iGW5aULKRjYohAMh9q8DRZnBLxcvmj2zT">3oMBbp8S…cvmj2zT</a></dd>
+  <section class="d-section" id="network" aria-labelledby="network-h">
+    <div class="d-row"><h2 id="network-h">Network activity</h2><a href="#limits" class="d-link">Known limits ↓</a></div>
+    <div class="d-grid">
+      <article class="d-card">
+        <h3>Validator clients</h3><p class="d-muted">Software reported by nodes in gossip.</p>
+        <div class="d-bars" id="clients"><p class="d-muted">No client counts yet.</p></div>
+      </article>
+      <article class="d-card">
+        <h3>Client versions</h3><p class="d-muted">The ten most common releases reported by peers.</p>
+        <div class="d-bars" id="versions"><p class="d-muted">No version counts yet.</p></div>
+      </article>
+    </div>
+    <div class="d-space">
+      <details class="d-card d-fold"><summary>Votes and validator accounts</summary>
+        <div class="d-grid">
+          <div><h3>Vote service</h3><p id="v-votes">Waiting for a vote service record.</p></div>
+          <div><h3>Public accounts</h3><dl class="d-kv"><dt>Vote</dt><dd><a href="https://explorer.solana.com/address/Ht7wK9baFqZe1SPAkQZWbBzrJWuwQvMWjjSozko1Z48t">Ht7wK9ba…ko1Z48t</a></dd>
+              <dt>Identity</dt><dd><a href="https://explorer.solana.com/address/DBzsY3TC3PKrPhp43KJv9wzUkHYwttgVGSf72ZNJJeRi">DBzsY3TC…ZNJJeRi</a></dd>
+              <dt>Stake</dt><dd><a href="https://explorer.solana.com/address/3oMBbp8SBE1iGW5aULKRjYohAMh9q8DRZnBLxcvmj2zT">3oMBbp8S…cvmj2zT</a></dd>
               <dt>BLS key</dt><dd>7T3E5hCc…D8m5iqM</dd>
-              <dt>commission</dt><dd id="v-commission">—</dd>
-              <dt>client</dt><dd>leansol, gossip id 19534 ("LN")</dd>
-            </dl>
-          </div>
-          <div class="card px span2"><h3>Blocks verified</h3><p class="cap" id="b-cap">Each block, received as shreds and checked down to every signature.</p>
-            <dl class="kv">
-              <dt>verified</dt><dd id="b-ok">—</dd>
-              <dt>latest</dt><dd id="b-slot">—</dd>
-              <dt>its leader</dt><dd id="b-leader">—</dd>
-              <dt>its blockhash</dt><dd id="b-hash">—</dd>
-              <dt>it held</dt><dd id="b-size">—</dd>
-              <dt>in all</dt><dd id="b-total">—</dd>
-              <dt>chained</dt><dd id="b-linked">—</dd>
-              <dt>shreds</dt><dd id="b-shreds">—</dd>
-              <dt>rejected (failed a check)</dt><dd id="b-bad">—</dd>
-              <dt>executed</dt><dd id="b-run">—</dd>
+              <dt>Commission</dt><dd id="v-commission">—</dd>
+              <dt>Client</dt><dd>leansol, gossip id 19534 ("LN")</dd>
             </dl></div>
-          <div class="card px"><h3>The node</h3><p class="cap">Separate processes, shared memory, one futex each.</p>
-            <dl class="kv">
-              <dt>identity</dt><dd id="n-id">—</dd>
-              <dt>cluster</dt><dd id="n-cluster">—</dd>
-              <dt>verifying</dt><dd id="n-verify">—</dd>
-              <dt>receiving</dt><dd id="n-rx">—</dd>
-              <dt>sending</dt><dd id="n-tx">—</dd>
-              <dt>records held</dt><dd id="n-stored">—</dd>
-              <dt>pings answered</dt><dd id="n-pongs">—</dd>
-              <dt>uptime</dt><dd id="f-uptime">—</dd>
-            </dl></div>
-          <div class="card px"><h3>Validator clients</h3><p class="cap">The software each node in gossip says it runs.</p><div class="bars" id="clients"></div></div>
-          <div class="card px"><h3>Versions</h3><p class="cap">The ten most common releases.</p><div class="bars" id="versions"></div></div>
-          <div class="card px wide"><h3>Records accepted</h3><p class="cap">Signed gossip records, by type.</p><div class="chips" id="records"></div></div>
-          <div class="card px wide"><h3>Node explorer</h3><p class="cap">Every node this one holds a verified contact record for.</p>
-            <div class="tools">
-              <button class="btn solid" id="load" type="button">Load the node list</button>
-              <input id="filter" type="search" placeholder="Filter by identity, client, version or address" aria-label="Filter nodes" disabled>
-              <span class="tally" id="tally"></span>
-            </div>
-            <div class="scroll"><table aria-label="Nodes in gossip">
-              <thead><tr><th>Identity</th><th>Client</th><th>Version</th><th>Gossip address</th><th class="r">Latest snapshot slot</th></tr></thead>
-              <tbody id="rows"></tbody>
-            </table></div></div>
         </div>
       </details>
-      <p class="fund-note">The live node's hardware is funded by <a href="#support">$LEAN</a>.</p>
+      <details class="d-card d-fold"><summary>Block verification and node traffic</summary>
+        <div class="d-grid">
+          <div><h3>Blocks verified</h3><p class="d-muted" id="b-cap">The node receives blocks as shreds and checks their signatures.</p>
+            <dl class="d-kv"><dt>Verified</dt><dd id="b-ok">—</dd>
+              <dt>Latest</dt><dd id="b-slot">—</dd>
+              <dt>Leader</dt><dd class="d-mono" id="b-leader">—</dd>
+              <dt>Blockhash</dt><dd class="d-mono" id="b-hash">—</dd>
+              <dt>Contents</dt><dd id="b-size">—</dd>
+              <dt>Totals</dt><dd id="b-total">—</dd>
+              <dt>Parent links</dt><dd id="b-linked">—</dd>
+              <dt>Shreds</dt><dd id="b-shreds">—</dd>
+              <dt>Rejected</dt><dd id="b-bad">—</dd>
+              <dt>Execution</dt><dd id="b-run">—</dd>
+            </dl></div>
+          <div><h3>Node traffic</h3><p class="d-muted">Separate processes share memory to verify and relay messages.</p>
+            <dl class="d-kv"><dt>Identity</dt><dd class="d-mono" id="n-id">—</dd>
+              <dt>Cluster</dt><dd id="n-cluster">—</dd>
+              <dt>Verification</dt><dd id="n-verify">—</dd>
+              <dt>Receiving</dt><dd id="n-rx">—</dd>
+              <dt>Sending</dt><dd id="n-tx">—</dd>
+              <dt>Records held</dt><dd id="n-stored">—</dd>
+              <dt>Pings answered</dt><dd id="n-pongs">—</dd>
+              <dt>Uptime</dt><dd id="f-uptime">—</dd>
+            </dl></div>
+          <div class="d-wide"><h3>Accepted gossip records</h3><div class="d-chips d-space" id="records"></div></div>
+        </div>
+      </details>
     </div>
   </section>
 
-
-  <!-- ------------------------------------------------------------ 03 proven and tested -->
-  <section id="proven" aria-labelledby="proven-h"><span id="why"></span><span id="works"></span>
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">03 · proven and tested</span><h2 id="proven-h">What is proven. What is only tested.</h2></div>
-        <p class="intro">Proven means a statement whose proof Lean has checked by machine. It covers what the statement says
-          and nothing more. Tested means compared with a reference: evidence, not proof.</p>
+  <section class="d-section" id="explorer" aria-labelledby="explorer-h">
+    <div class="d-row"><h2 id="explorer-h">Node explorer</h2><span class="d-muted">Peers with a verified contact record</span></div>
+    <div class="d-card d-data">
+      <div class="d-tools">
+        <button class="d-action d-primary" id="load" type="button">Load nodes</button>
+        <input class="d-field" id="filter" type="search" placeholder="Identity, client, version or address" aria-label="Filter nodes" disabled>
+        <span class="d-muted" role="status" id="tally">Load the list to search peers.</span>
       </div>
-      <div class="rows">
-        <div class="claim cols" aria-hidden="true"><span></span><span class="tag">proven</span><span class="tag">tested, not proven</span></div>
-        <div class="claim">
-          <h3>The validator</h3>
-          <div><span class="tag lab">proven</span><p>Every array access in its source stays in bounds. Its voting rules never
-            contradict themselves, also after a restart, and decide every slot by its deadline.</p></div>
-          <div><span class="tag lab">tested, not proven</span><p>Everything else, including that it computes the right
-            results. It is compared with Agave, the reference client, and with mainnet itself, block after block.</p></div>
-        </div>
-        <div class="claim">
-          <h3>The compiler</h3>
-          <div><span class="tag lab">proven</span><p>Nothing about the compiler itself. Its part in the validator's proofs:
-            the build refuses an array access written without a proof, and Lean checks those proofs in CI.</p></div>
-          <div><span class="tag lab">tested, not proven</span><p>That it translates Lean faithfully. Its output on most of its
-            test programs is compared with the official Lean toolchain's in CI.</p></div>
-        </div>
-        <div class="claim">
-          <h3>Lean Solana Kit</h3>
-          <div><span class="tag lab">proven</span><p>Each building block comes with a theorem. For the starter program and
-            small programs like it, including ones that pay through the System or Token program, the compiled program is proven
-            to match its Lean source on every run that finishes; with calls, under two stated assumptions.</p></div>
-          <div><span class="tag lab">tested, not proven</span><p>Every other program, including larger programs that call other
-            programs.</p></div>
-        </div>
-        <div class="claim">
-          <h3>Lean AMM v1</h3>
-          <div><span class="tag lab">proven</span><p>For the original AMM, a swap never lowers the product of the pool's reserves, a
-            deposit pays for its shares, a withdrawal is paid no more than its shares are worth. <span data-amm-bytes>And its compiled bytes: for the build on mainnet, on the
-            instruction shapes the theorem lists, every run that finishes gives the same result as the Lean source, assuming
-            stated properties of Solana's calls to other programs (argued from Agave's code, not proven). As first published,
-            that assumption was too strong to cover any real call; it was corrected on 6 December 2026.</span></p></div>
-          <div><span class="tag lab">scope</span><p>The app and its backend are outside this proof. The v2 program has separate
-          <a href="https://proofs.leanclient.app/amm-v2">proofs for selected instruction paths</a>. Check the revision before relying on a result.</p></div>
-        </div>
-        <div class="claim">
-          <h3>Lean Verify</h3>
-          <div><span class="tag lab">proven</span><p>Nothing. It is not a proof tool: a verified build says the source is the
-            program, not that the program is right.</p></div>
-          <div><span class="tag lab">tested, not proven</span><p>It is new: no program is on record as verified through it
-            yet. Lean AMM is verified by the same method, with its own earlier build image.</p></div>
-        </div>
+      <div class="d-scroll" tabindex="0" id="node-table" hidden>
+        <table aria-label="Nodes in gossip">
+          <thead><tr><th>Identity</th><th>Client</th><th>Version</th><th>Gossip address</th><th class="r">Snapshot slot</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
       </div>
-
-      <span id="limits"></span><span id="roadmap"></span><p class="sublab tag">not yet</p>
-      <div class="limits">
-        <div><h3>No leader slot yet</h3><p>Block production is written and tested on mainnet blocks. The public node has not
-          yet had a leader slot.</p></div>
-        <div><h3>It stops when it does not know</h3><p>When mainnet does something the validator does not model, it stops
-          instead of going on wrong. That has happened several times, sometimes for hours, and each fix needed a person. It
-          can also fall behind without stopping. While stopped or behind, it does not vote usefully.</p></div>
-        <div><h3>No audit</h3><p>No security audit of any part has been published. Proofs and verified builds are not an
-          audit.</p></div>
-        <div><h3>Linux on x86&#8209;64</h3><p>The validator and the compiler run on Linux x86&#8209;64 only. The kit is tested there
-          only.</p></div>
-      </div>
-      <p class="onward"><a href="/docs">The details, part by part <span aria-hidden="true">→</span></a></p>
-    </div>
-  </section>
-
-
-  <!-- ------------------------------------------------------------ 04 start -->
-  <div class="slab-gap"></div>
-  <section class="paper" id="start" aria-labelledby="start-h"><span id="build"></span>
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">04 · start</span><h2 id="start-h">Where to go next.</h2></div>
-        <p class="intro">Read, use, build or run.</p>
-      </div>
-      <div class="grid g2">
-        <div class="card px start"><span class="tag">read</span><h3>The docs</h3>
-          <p>One page. One level deeper into each part, with every repository and app linked.</p>
-          <p class="go"><a class="btn solid" href="/docs">Read the docs</a><a class="btn ghost" href="/docs#map">All repositories</a></p></div>
-        <div class="card px start"><span class="tag">use</span><h3>Lean AMM</h3>
-          <p>Swap, open a pool or launch a token. Your own wallet signs every transaction.</p>
-          <p class="go"><a class="btn solid" href="https://amm.leanclient.app">Open Lean AMM <span aria-hidden="true">↗</span></a></p></div>
-        <div class="card px start"><span class="tag">build</span><h3>Write a program</h3>
-          <p>Lean Solana Kit: four lines to a proven starter program, about five minutes the first time. Linux x86&#8209;64.</p>
-          <p class="go"><a class="btn solid" href="/docs#kit">Start with the kit <span aria-hidden="true">→</span></a></p></div>
-        <div class="card px start"><span class="tag">run</span><h3>Run the validator</h3>
-          <p>Needs Linux x86&#8209;64, git and make. It joins mainnet's gossip and shows what it sees. Executing the chain and
-            voting take more; the docs say what.</p>
-          <div class="cmd"><code><span>git clone https://github.com/<wbr>Lean-Client/<wbr>lean-Solana-client</span>
-<span>cd lean-Solana-client</span>
-<span>make &amp;&amp; ./build/leansol</span></code></div>
-          <p class="go"><a href="/docs#validator">Validator docs <span aria-hidden="true">→</span></a></p></div>
-      </div>
-      <div class="card px support" id="support" style="margin-top: 20px">
-        <div><span class="tag">support</span><h3>$LEAN funds the work</h3>
-          <p>Development and the live node's hardware are paid for by the $LEAN token on Solana. The validator client itself is free and
-            MIT licensed, for anyone to run.</p></div>
-        <div class="mint"><code id="mint">B2HU7PEkoKmhkMhfZa5tFN3YJdwLeLq6Fg85saoo111</code><button class="copy" type="button" data-copy="mint">copy</button></div>
+      <div class="d-pager d-row" id="pager" hidden>
+        <span class="d-muted" id="page-info"></span>
+        <div class="d-controls"><button class="d-action" id="back" type="button">Previous</button><button class="d-action" id="next" type="button">Next</button></div>
       </div>
     </div>
   </section>
 
+  <section class="d-section" id="proven" aria-labelledby="proven-h">
+    <span id="why"></span><span id="works"></span>
+    <div class="d-row"><h2 id="proven-h">What the node checks</h2><a class="d-link" href="/docs#validator">Validator docs →</a></div>
+    <div class="d-grid">
+      <div class="d-card"><h3>Machine-checked proofs</h3>
+        <p>Lean checks the bounds of every array access in the validator source. The voting rules decide each slot by its deadline and stay consistent across restarts.</p>
+        <p class="d-muted d-space">The compiler requires these bounds proofs. Lean checks them in continuous integration.</p>
+      </div>
+      <div class="d-card"><h3>Execution tests</h3>
+        <p>We compare execution results with Agave and mainnet block by block. The node stops if a result differs from the signed hash.</p>
+        <p class="d-muted d-space">The compiler’s output is tested against the official Lean toolchain. Its translation and the validator’s execution have no general proof of correctness.</p>
+      </div>
+    </div>
+    <span id="roadmap"></span>
+    <article class="d-card d-space" id="limits">
+      <h3>Known limits</h3>
+      <p>This node has yet to lead a slot. Block production has been tested on mainnet blocks. Unmodeled behavior has stopped the executor for hours and required manual fixes. A stopped or lagging node can miss votes.</p>
+      <p class="d-muted d-space">The validator and compiler require Linux on x86-64. No security audit has been published.</p>
+    </article>
+    <details class="d-card d-fold d-space">
+      <summary>Related proofs and build checks</summary>
+      <div>
+        <p><b>Lean Solana Kit.</b> The kit includes theorems for its building blocks. For the starter and similar small programs, completed runs match the source. Calls rely on two stated assumptions. Larger programs require separate evidence.</p>
+        <p><b>Lean AMM v1.</b> Proofs cover the reserve product on swaps, the cost of deposit shares and withdrawal limits. <span data-amm-bytes>For the listed instruction shapes, the mainnet build matches the source on completed runs under assumptions about Solana calls. The original assumption excluded real calls and was corrected on 6 December 2026.</span> The app and backend are outside that scope. <a href="https://proofs.leanclient.app/amm-v2">Review v2 evidence ↗</a></p>
+        <p><b>Lean Verify.</b> A verified build ties deployed bytes to source. Correctness depends on separate evidence. <a href="/verify">Check a build →</a></p>
+      </div>
+    </details>
+  </section>
+
+  <section class="d-section" id="start" aria-labelledby="start-h">
+    <span id="build"></span>
+    <div class="d-row"><h2 id="start-h">Run the validator</h2><a class="d-link" href="https://github.com/Lean-Client/lean-Solana-client">Source ↗</a></div>
+    <div class="d-card">
+      <p>With Git and Make on Linux x86-64, run these commands to join mainnet gossip. <a href="/docs#validator">Execution and voting require additional setup.</a></p>
+      <div class="d-code"><pre>git clone https://github.com/Lean-Client/lean-Solana-client
+cd lean-Solana-client
+make &amp;&amp; ./build/leansol</pre><button class="copy" type="button">Copy</button></div>
+      <div id="support" class="d-divider">
+        <h3 class="d-subtitle">Node funding</h3>
+        <p class="d-muted">The $LEAN token funds development and hardware. The validator client is free and MIT licensed.</p>
+        <div class="d-code"><code id="mint">B2HU7PEkoKmhkMhfZa5tFN3YJdwLeLq6Fg85saoo111</code><button class="copy" type="button" aria-label="Copy LEAN mint">Copy</button></div>
+      </div>
+    </div>
+  </section>
+  <section class="d-section" id="parts" aria-labelledby="parts-h">
+    <span id="inside"></span>
+    <div class="d-row"><h2 id="parts-h">Lean Client projects</h2><a class="d-link" href="https://github.com/Lean-Client">GitHub ↗</a></div>
+    <div class="d-card">
+      <div class="d-directory"><a href="/docs#compiler">Compiler</a><p>Build Linux programs from a subset of Lean 4 with <code>leanc</code>.</p><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/leanc">Source ↗</a></div>
+      <div class="d-directory"><a href="/docs#kit">Lean Solana Kit</a><p>Write, test and prove programs with <code>lsk</code> and <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>.</p><a href="https://github.com/Lean-Client/lean-solana-kit">Source ↗</a></div>
+      <div class="d-directory"><a href="/verify">Lean Verify</a><p>Compare a rebuilt program with its deployed bytes.</p><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/verify">Source ↗</a></div>
+      <div class="d-directory"><a href="https://amm.leanclient.app">Lean AMM</a><p>Swap tokens, provide liquidity or <a href="https://amm.leanclient.app/#launch">launch a market</a>.</p><a href="https://github.com/Lean-Client/lean-amm">Source ↗</a></div>
+      <div class="d-directory"><a href="https://launch.leanclient.app">Lean Launch</a><p>Schedule a presale and choose the funding limits and pool venue.</p><a href="https://github.com/Lean-Client/lean-launch">Source ↗</a></div>
+      <div class="d-directory"><a href="https://proofs.leanclient.app">Lean Proofs</a><p>Check program authority, builds and the scope of proofs.</p><a href="https://github.com/Lean-Client/lean-proofs">Source ↗</a></div>
+    </div>
+  </section>
 </main>
 
 <!-- shared footer -->
-<footer>
+<footer class="lc-foot">
   <div class="wrap">
-    <div class="lc"><svg viewBox="0 0 643 602" style="color: #fff" aria-hidden="true"><use href="#lc"/></svg></div>
-    <p><b>Lean Client</b>Open-source software for Solana, built around Lean 4. Each part says what is proven and what is only tested.</p>
-    <nav aria-label="Site">
-      <span class="tag">Site</span>
-      <a href="/">Home</a>
-      <a href="/docs">Docs</a>
+    <div class="lc-intro">
+      <a class="lc-mark" href="/"><img src="/s/logo.svg" width="31" height="31" alt="">Lean Client</a>
+      <p>Open-source Solana software built with Lean.</p>
+    </div>
+    <nav aria-label="Products">
+      <strong>Products</strong>
+      <a href="/#swap">Swap</a>
+      <a href="/pairs">New pairs</a>
+      <a href="/#launch">Launchpad</a>
+      <a href="https://launch.leanclient.app/">Presales ↗</a>
+      <a href="/#stake">Stake SOL</a>
+    </nav>
+    <nav aria-label="Developers">
+      <strong>Developers</strong>
+      <a href="/docs">Project docs</a>
+      <a href="https://amm.leanclient.app/docs">AMM guide</a>
+      <a href="https://amm.leanclient.app/agents">Agent tools</a>
+      <a href="https://github.com/Lean-Client">GitHub ↗</a>
+    </nav>
+    <nav aria-label="Verification">
+      <strong>Verification</strong>
+      <a href="https://proofs.leanclient.app/">Program proofs ↗</a>
+      <a href="/verify">Verify a build</a>
       <a href="/node#node">Public node</a>
       <a href="/programs">Executor profile</a>
-      <a href="/verify">Lean Verify</a>
     </nav>
-    <nav aria-label="Apps">
-      <span class="tag">Apps</span>
-      <a href="https://amm.leanclient.app">Lean AMM <span aria-hidden="true">↗</span></a>
-      <a href="https://amm.leanclient.app/stake">Stake pool <span aria-hidden="true">↗</span></a>
-      <a href="https://proofs.leanclient.app">Lean Proofs <span aria-hidden="true">↗</span></a>
-            <a href="https://launch.leanclient.app">Lean Launch <span aria-hidden="true">↗</span></a>
-    </nav>
-    <nav aria-label="Code">
-      <span class="tag">Code</span>
-      <a href="https://github.com/Lean-Client/lean-Solana-client">lean-Solana-client</a>
-      <a href="https://github.com/Lean-Client/lean-solana-kit">lean-solana-kit</a>
-      <a href="https://github.com/Lean-Client/lean-amm">lean-amm</a>
-      <a href="https://github.com/Lean-Client/lean-proofs">lean-proofs</a>
-      <a href="https://github.com/Lean-Client/lean-Solana-client/releases">Releases</a>
-    </nav>
-    <p class="fine">The validator, the compiler, Lean Verify and this site are MIT licensed. Lean Solana Kit and Lean AMM are
-      Apache-2.0. The kit and Lean AMM build on <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>, Anatoly Yakovenko's
-      compiler from Lean to Solana programs. Proofs and verified builds are not an audit.</p>
   </div>
 </footer>
 <!-- /shared footer -->
 
 <script>
 const $ = (id) => document.getElementById(id);
-const fmt = (n) => Number(n).toLocaleString('en-US');
+const fmt = (n) => Number.isFinite(n) ? n.toLocaleString('en-US') : '—';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let prev = null, lastOk = 0;
 
 // ---- blue and night
@@ -634,38 +298,12 @@ $('theme').addEventListener('click', () => {
 });
 addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 8), { passive: true });
 
-// ---- the LC assembles itself, pixel by pixel, on the logo's own grid
-const GX = [0, 37, 74, 108, 140, 172, 213, 246, 281, 315, 342, 376, 409, 506, 539, 574, 608, 643];
-const GY = [0, 34, 67, 100, 130, 166, 197, 231, 260, 297, 367, 399, 433, 464, 498, 510, 538, 569, 602];
-const LC = ['.....###.........', '...#####.........', '..#####..........', '.#####...........', '.####.....#####..', '####.....#######.',
-  '####....#########', '####...#####..###', '####..#####...###', '####..####.......', '####.............', '###########......',
-  '###########...###', '.###########.####', '.################', '......##########.', '........#######..', '.........#####...'];
-if (!still) {
-  const svg = $('mark-svg'), ns = 'http://www.w3.org/2000/svg';
-  svg.replaceChildren();
-  LC.forEach((row, j) => [...row].forEach((c, i) => {
-    if (c !== '#') return;
-    const r = document.createElementNS(ns, 'rect');
-    r.setAttribute('x', GX[i]); r.setAttribute('y', GY[j]); r.setAttribute('width', GX[i + 1] - GX[i] + 0.5); r.setAttribute('height', GY[j + 1] - GY[j] + 0.5);
-    r.setAttribute('fill', 'currentColor'); r.setAttribute('class', 'cell'); r.setAttribute('shape-rendering', 'crispEdges');
-    r.style.animationDelay = ((i + j) * 34 + Math.random() * 60) + 'ms';
-    svg.append(r);
-  }));
-  $('mark-big').classList.add('assembling');
-}
-
-// ---- copy buttons on every command
-document.querySelectorAll('.cmd, .get pre').forEach((box) => {
-  const b = el('button', 'copy', 'copy'); b.type = 'button'; box.append(b);
-});
-document.addEventListener('click', async (e) => {
-  const b = e.target.closest('.copy'); if (!b) return;
-  const src = b.dataset.copy ? $(b.dataset.copy) : b.parentElement.querySelector('code') || b.parentElement;
-  const text = [...src.childNodes].filter((n) => !(n.classList && n.classList.contains('copy'))).map((n) => n.textContent).join('')
-    .split('\n').map((l) => l.replace(/\s+#.*$/, '').trimEnd()).join('\n').trim();
-  try { await navigator.clipboard.writeText(text); b.textContent = 'copied'; b.classList.add('done'); }
-  catch (err) { b.textContent = 'select it'; }
-  setTimeout(() => { b.textContent = 'copy'; b.classList.remove('done'); }, 1600);
+document.querySelectorAll('.d-code .copy').forEach(button => {
+  button.onclick = async () => {
+    try { await navigator.clipboard.writeText(button.previousElementSibling.textContent); button.textContent = "Copied"; }
+    catch { button.textContent = "Select text"; }
+    setTimeout(() => { button.textContent = "Copy"; }, 1600);
+  };
 });
 
 showTheme();
@@ -680,13 +318,14 @@ function rate(bytes) {
   return bytes >= 1e6 ? (bytes / 1e6).toFixed(1) + ' MB/s' : bytes >= 1e3 ? (bytes / 1e3).toFixed(1) + ' kB/s' : Math.round(bytes) + ' B/s';
 }
 function bars(target, entries, total) {
-  const max = Math.max(1, ...entries.map(([, v]) => v));
+  if (!entries.length) return target.replaceChildren(el('span','d-muted','No records reported.'));
+  const max = entries.reduce((n, [, v]) => Math.max(n, v), 1);
   target.replaceChildren(...entries.map(([name, v]) => {
     const row = el('div', 'bar-row');
     const label = el('span', 'name', name); label.title = name;
     const track = el('div', 'track'), fill = el('div', 'fill');
     fill.style.width = (100 * v / max).toFixed(1) + '%'; track.append(fill);
-    const qty = el('span', 'qty'); qty.append(el('b', null, fmt(v)), ` ${(100 * v / total).toFixed(1)}%`);
+    const qty = el('span', 'qty'); qty.append(el('b', null, fmt(v)), ` ${(100 * v / Math.max(1,total)).toFixed(1)}%`);
     row.append(label, track, qty);
     return row;
   }));
@@ -712,26 +351,31 @@ function execState(d) {               // 'none' | 'stopped' | 'stale' | 'unknown
   const r = d.replay;
   if (!r) return 'none';
   if (r.stopped) return 'stopped';                       // first: a stopped executor writes its record once, so it is old by construction
-  if (d.timestampMs - r.at > 60000) return 'stale';      // its record is over a minute old: not running now
+  if (!Number.isFinite(r.at) || d.timestampMs - r.at > 60000) return 'stale';      // its record is over a minute old: not running now
   const b = behindOf(d);
   return b == null ? 'unknown' : b <= NEAR ? 'tip' : 'behind';
 }
 function showValidator() {
-  const say = (word, sentence) => { $('v-status').firstChild.textContent = word; $('v-when').textContent = sentence; };
-  const back = chain && chain.lastVote > 0 ? `: its last vote was ${fmt(Math.max(0, chain.slot - chain.lastVote))} slots back, at slot ${fmt(chain.lastVote)}` : '';
+  const say = (word, sentence) => {
+    $('v-status').firstChild.textContent = word;
+    $('v-status').classList.toggle('alarm',word === 'Stopped' || word === 'Not running');
+    $('v-when').textContent = sentence;
+  };
+  const back = chain && chain.lastVote > 0 ? ` · last vote at slot ${fmt(chain.lastVote)} (${fmt(Math.max(0, chain.slot - chain.lastVote))} slots ago)` : '';
+  $('v-chain').classList.toggle('alarm', chain?.delinquent === true);
   $('v-chain').textContent =
-      !chain ? (chainAsked ? "mainnet's RPC did not answer; trying again" : '…')
-    : chain.delinquent === false ? 'current' + back
-    : chain.delinquent === true  ? 'delinquent' + back
+      !chain ? (chainAsked ? "Mainnet response unavailable" : '…')
+    : chain.delinquent === false ? 'Current' + back
+    : chain.delinquent === true  ? 'Delinquent' + back
     : '—';
-  if (!node) return say('…', nodeFailed ? 'the node does not answer' : 'reading the node');
-  if (Date.now() - lastOk > 60000) return say('…', 'the node does not answer');
+  if (!node) return nodeFailed ? say('Unavailable','The node did not respond. Retrying automatically.') : say('Checking','Waiting for the node.');
+  if (Date.now() - lastOk > 60000) return say('Last known state', 'The figures below are over a minute old.');
   const s = execState(node), r = node.replay, v = node.vote;
   if (s === 'none')    return say('Not running', 'The node reports no executor.');
-  if (s === 'stopped') return say('Stopped', `The executor stopped at slot ${fmt(r.slot)}; its card says why. It does not vote usefully until it runs again and is back at the tip.`);
+  if (s === 'stopped') return say('Stopped', `The executor stopped at slot ${fmt(r.slot)}. Votes can resume once the node catches up.`);
   if (s === 'stale')   return say('Not running', `The executor's last report is from slot ${fmt(r.slot)}.`);
-  if (s === 'unknown') return say('…', 'reading the node');
-  if (s === 'behind')  return say('Catching up', `The executor is ${fmt(behindOf(node))} slots behind the chain, so it is not voting usefully.`);
+  if (s === 'unknown') return say('Checking', 'Waiting for a chain tip.');
+  if (s === 'behind')  return say('Catching up', `The executor is ${fmt(behindOf(node))} slots behind the chain. Votes may arrive late.`);
   if (!v)               return say('At the tip', 'The node reports no vote service.');
   if (!v.sending)       return say('At the tip', 'Its vote service is not sending.');
   if (!(v.cast > 0))    return say('At the tip', 'Its vote service has not cast a vote in this run.');
@@ -746,54 +390,65 @@ function showValidator() {
 async function validator() {
   let v = null;
   try {
-    const res = await fetch('/api/validator', { cache: 'no-store' });
+    const res = await fetch('/api/validator', { cache: 'no-store', signal:AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(res.status);
     v = await res.json();
     if (!v || typeof v.epoch !== 'number') v = null;
   } catch (err) { v = null; }
   chain = v; chainAsked = true;
   showValidator();
-  if (!v) return;
+  if (!v) {
+    for (const id of ['v-epoch','v-stake','v-balance','v-commission']) $(id).textContent = '—';
+    $('epoch-fill').style.width = '0';
+    return;
+  }
   const sol = (l) => (l / 1e9).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' SOL';
-  $('v-epoch').textContent = `${fmt(v.epoch)} · ${(100 * v.slotIndex / v.slotsInEpoch).toFixed(1)}% through`;
+  const percent = v.slotsInEpoch > 0 ? 100 * v.slotIndex / v.slotsInEpoch : 0;
+  $('v-epoch').textContent = `${fmt(v.epoch)} · ${percent.toFixed(1)}% complete`;
+  $('epoch-fill').style.width = Math.min(100, Math.max(0,percent)) + '%';
   const activating = Math.max(0, (v.totalDelegated || v.delegated) - v.activeStake);
   $('v-stake').textContent = (v.activeStake > 0 ? `${sol(v.activeStake)} active` : '') + (activating > 1e6
     ? `${v.activeStake > 0 ? ' · ' : ''}${sol(activating)} activating at epoch ${fmt(v.epoch + 1)}` : (v.activeStake > 0 ? '' : `${sol(v.delegated)} delegated`));
   $('v-balance').textContent = sol(v.voteBalance);
   $('v-commission').textContent = v.commission == null ? '—' : v.commission + '%';
 }
-validator();
-setInterval(validator, 30000);
 
-function setState(kind, text) { $('state').className = 'state tag ' + kind; $('state-text').textContent = text; }
+
+function setState(kind, text) { $('state').className = 'd-state ' + kind;
+  if ($('state-text').textContent !== text) $('state-text').textContent = text; }
 
 // the node's own summary, through /api/summary.json
 async function tick() {
   try {
-    const res = await fetch('/api/summary.json', { cache: 'no-store' });
+    const res = await fetch('/api/summary.json', { cache: 'no-store', signal:AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
-    lastOk = Date.now();
+    if (!Number.isFinite(d.timestampMs) || !Number.isFinite(d.nodeCount)) throw Error();
+    lastOk = Math.min(Date.now(), d.timestampMs);
     node = d; nodeFailed = false;
-    setState('live', 'connected');
+    const stale = Date.now() - lastOk > 60000;
+    setState(stale ? 'stale' : 'live', stale ? 'Stale data' : 'Feed connected');
+    $('updated').textContent = 'Node report ' + new Date(d.timestampMs).toLocaleTimeString() + ' · Node every 2 s · Vote account every 30 s';
     $('h-cluster').textContent = d.cluster;
     $('h-nodes').textContent = fmt(d.nodeCount);
     $('h-tip').textContent = d.tipSlot ? fmt(d.tipSlot) : '…';
-    $('h-sigs').firstChild.textContent = fmt(d.signaturesVerified);
+    $('h-sigs').textContent = fmt(d.signaturesVerified);
     $('h-bad').textContent = fmt(d.signaturesBad);
     $('h-bad').className = 'val' + (d.signaturesBad === 0 ? '' : ' alarm');
     const r = d.replay, s = execState(d), behind = behindOf(d);
-    $('h-exec').firstChild.textContent = s === 'none' || s === 'stale' ? 'not running' : s === 'stopped' ? 'stopped' : s === 'tip' ? 'at the tip'
+    $('h-exec').textContent = s === 'none' || s === 'stale' || s === 'stopped' ? '' : s === 'tip' ? 'At the tip'
       : s === 'behind' ? fmt(behind) : '—';
     $('h-exec').className = 'val' + (s === 'behind' ? '' : ' words');
     $('h-exec-sub').textContent = s === 'behind' ? ' slots behind' : '';
-    $('v-run').firstChild.textContent = !r ? '—' : s === 'stopped' ? 'Stopped' : s === 'stale' ? 'Not running' : fmt(r.executed);
-    $('v-run-cap').textContent = s === 'stopped' ? 'why is in the last row of this card' : s === 'stale' ? 'its last report is below'
-      : 'blocks executed in a row, each matching the result its leader signed';
+    $('v-run').firstChild.textContent = !r ? 'Not running' : s === 'stopped' ? 'Stopped' : s === 'stale' ? 'Not running' : fmt(r.executed);
+    $('v-run').classList.toggle('alarm',s === 'stopped' || s === 'stale' || !r);
+    $('v-run-cap').textContent = !r ? 'No executor data reported.' : s === 'stopped' ? 'See the last reported reason below.' : s === 'stale' ? 'The last report is over a minute old.'
+      : 'Consecutive blocks matching the result each leader signed.';
     $('v-slot').textContent = r ? fmt(r.slot) : '—';
     $('v-behind').textContent = behind != null ? `${fmt(behind)} slots` : '—';
+    $('v-early').previousElementSibling.textContent = r?.stopped ? 'Reason' : 'Finality';
     $('v-early').textContent = !r ? '—'
-      : r.stopped && r.why ? `Stopped: ${r.why.split('. The state')[0]}.`
+      : r.stopped ? r.why || 'No stop reason reported.'
       : r.recentFinal >= 200 ? `${(100 * r.recentEarly / r.recentFinal).toFixed(1)}% of the last ${r.recentFinal.toLocaleString('en-US')} blocks executed before mainnet made them final`
       : r.early != null && r.executed > 0 ? `${Math.round(100 * r.early / r.executed)}% of blocks executed before mainnet made them final (since the executor started, catching up included)`
       : '—';
@@ -816,6 +471,8 @@ async function tick() {
     $('n-cluster').textContent = `${d.cluster}, shred version ${d.shredVersion}${d.net ? `, datagrams by ${d.net}` : ''}`;
     $('n-stored').textContent = fmt(d.recordsStored);
     $('n-pongs').textContent = fmt(d.pingsAnswered);
+    for (const id of ['b-ok','b-bad','b-total','b-linked','b-shreds','b-slot','b-leader','b-hash','b-size']) $(id).textContent = '—';
+    $('b-cap').textContent = 'The node receives blocks as shreds and checks their signatures.';
     if (d.blocks) {
       const b = d.blocks;
       $('b-ok').textContent = `${fmt(b.verified)} blocks`;
@@ -841,16 +498,20 @@ async function tick() {
       : s === 'stale' ? `up to slot ${fmt(r.slot)}; not running now`
       : `slot ${fmt(r.slot)}: ${fmt(r.executed)} blocks in a row to the bank hashes their leaders signed${r.certificates ? `, ${fmt(r.certificates)} certificates of finality checked` : ''}` +
         (behind != null ? `; ${fmt(behind)} slots behind the chain` : '');
-    bars($('clients'), Object.entries(d.clients), d.nodeCount);
-    bars($('versions'), Object.entries(d.versions).slice(0, 10), d.nodeCount);
-    $('records').replaceChildren(...Object.entries(d.records).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
+    bars($('clients'), Object.entries(d.clients || {}).sort((a,b)=>b[1]-a[1]), d.nodeCount);
+    bars($('versions'), Object.entries(d.versions || {}).sort((a,b)=>b[1]-a[1]).slice(0, 10), d.nodeCount);
+    $('records').replaceChildren(...Object.entries(d.records || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
       const chip = el('span', 'chip'); chip.append(k + ' ', el('b', null, fmt(v))); return chip;
     }));
+    if (!prev || d.uptimeSeconds < prev.uptimeSeconds) {
+      $('h-rate').textContent = 'Since startup';
+      for (const id of ['n-verify','n-rx','n-tx']) $(id).textContent = 'Waiting for another sample';
+    }
     if (prev && d.timestampMs - prev.timestampMs >= 1000 && d.uptimeSeconds >= prev.uptimeSeconds) {
       const dt = (d.timestampMs - prev.timestampMs) / 1000;
       const sig = Math.round((d.signaturesVerified - prev.signaturesVerified) / dt);
       $('h-rate').textContent = `${fmt(sig)} per second`;
-      const load = d.verifyBusyMicros.map((u, i) => Math.round((u - prev.verifyBusyMicros[i]) / (dt * 1e4)) + '%');
+      const load = (d.verifyBusyMicros || []).map((u, i) => Math.round((u - (prev.verifyBusyMicros?.[i] ?? u)) / (dt * 1e4)) + '%');
       $('n-verify').textContent = `${fmt(sig)} signatures/s on ${load.length} processes, load ${load.join(' ')}`;
       $('n-rx').textContent = `${rate((d.rxBytes - prev.rxBytes) / dt)}, ${fmt(d.rxPackets)} packets`;
       $('n-tx').textContent = `${rate((d.txBytes - prev.txBytes) / dt)}, ${fmt(d.txPackets)} packets`;
@@ -859,27 +520,37 @@ async function tick() {
   } catch (err) {
     nodeFailed = true;
     const age = lastOk ? (Date.now() - lastOk) / 1000 : Infinity;
-    if (age > 60) setState('down', 'unreachable'); else if (age > 10) setState('', 'reconnecting');
+    setState(age > 60 ? 'down' : 'stale', age > 60 ? 'Unreachable' : 'Reconnecting');
+    $('updated').textContent = lastOk ? 'Last report ' + new Date(lastOk).toLocaleString() + ' · Retrying automatically' : 'Waiting for a node report. Retrying automatically.';
   }
   showValidator();
 }
 
-let nodes = [];
+let nodes = [], page = 0;
+const limit = 20;
 function renderRows() {
   const q = $('filter').value.trim().toLowerCase();
   const hits = q ? nodes.filter((n) => n.key.includes(q)) : nodes;
-  $('tally').textContent = `${fmt(hits.length)} of ${fmt(nodes.length)} nodes` + (hits.length > 200 ? ', showing 200' : '');
-  $('rows').replaceChildren(...hits.slice(0, 200).map((n) => {
+  $('node-table').hidden = !hits.length;
+  $('tally').textContent = hits.length ? `${fmt(hits.length)} of ${fmt(nodes.length)} nodes` : 'No nodes match.';
+  page = Math.max(0, Math.min(page, Math.ceil(hits.length / limit) - 1));
+  const start = page * limit;
+  $('back').disabled = !page;
+  $('next').disabled = start + limit >= hits.length;
+  $('pager').hidden = hits.length <= limit;
+  $('page-info').textContent = `${fmt(start+1)}–${fmt(Math.min(hits.length,start+limit))} of ${fmt(hits.length)}`;
+  $('rows').replaceChildren(...hits.slice(start, start + limit).map((n) => {
     const tr = el('tr');
-    tr.append(el('td', null, n.identity), el('td', null, n.client), el('td', null, n.version), el('td', null, n.gossip || '—'),
+    tr.append(el('td', 'd-mono', n.identity), el('td', null, n.client), el('td', null, n.version), el('td', null, n.gossip || '—'),
       el('td', 'r', n.snapshotSlot ? fmt(n.snapshotSlot) : '—'));
+    ['Identity','Client','Version','Gossip address','Snapshot slot'].forEach((label,i) => tr.cells[i].dataset.label = label);
     return tr;
   }));
 }
 async function loadNodes() {
   $('load').disabled = true; $('load').textContent = 'Loading…';
   try {
-    const res = await fetch('/api/nodes.json');
+    const res = await fetch('/api/nodes.json', { cache:'no-store', signal:AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
     nodes = d.nodes.map((n) => ({ ...n, key: `${n.identity} ${n.client} ${n.version} ${n.gossip || ''}`.toLowerCase() }))
@@ -892,8 +563,27 @@ async function loadNodes() {
   $('load').disabled = false;
 }
 $('load').addEventListener('click', loadNodes);
-$('filter').addEventListener('input', renderRows);
-tick(); setInterval(tick, 2000);
+$('filter').addEventListener('input', () => { page = 0; renderRows(); });
+$('back').onclick = () => { page--; renderRows(); $('explorer').scrollIntoView(); };
+$('next').onclick = () => { page++; renderRows(); $('explorer').scrollIntoView(); };
+
+// A manual refresh can join the current poll. Never let a slow response
+// overwrite a later sample or build up requests in a background tab.
+function single(fn) {
+  let pending;
+  return () => pending ??= fn().finally(() => { pending = null; });
+}
+const summary = single(tick), voteAccount = single(validator);
+async function refresh() {
+  $('refresh').disabled = true;
+  try { await Promise.all([summary(), voteAccount()]); }
+  finally { $('refresh').disabled = false; }
+}
+$('refresh').onclick = refresh;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+refresh();
+setInterval(() => { if (!document.hidden) summary(); }, 2000);
+setInterval(() => { if (!document.hidden) voteAccount(); }, 30000);
 </script>
 </body>
 </html>

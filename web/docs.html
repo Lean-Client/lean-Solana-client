@@ -24,133 +24,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Instrument+Sans:wght@400..600&family=Silkscreen&family=Geist+Mono:wght@400;500&display=swap">
 <script>try { const t = localStorage.getItem('theme'); if (t === 'night' || t === 'blue') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <link rel="stylesheet" href="/site.css">
-<style>
-  /* The docs page's own pieces. The palette, the nav, the footer, buttons, headings and the slab are in /site.css.
-     Every part has the same shape: a head with its status, the text on the left, a Start card and a Links card on the right. */
-  .hero { padding-top: 56px; padding-bottom: 72px; }
-  h1 { font-size: clamp(42px, 5.4vw, 72px); max-width: 900px; }
-  .lede { max-width: 760px; }
-  .jump { display: flex; flex-wrap: wrap; gap: 10px; }
-  .jump a { display: inline-flex; align-items: center; height: 38px; padding: 0 14px; font-size: 15px; font-weight: 600; text-decoration: none;
-    color: var(--on); box-shadow: inset 0 0 0 2px var(--on-line); }
-  .jump a:hover { box-shadow: inset 0 0 0 2px var(--on); }
-  .slab-gap { height: 28px; }
-  section { padding: 88px 0 96px; }
-  code { font-size: 0.9em; }
-
-  .card { background: var(--paper); color: var(--ink); padding: 28px; min-width: 0; }
-  .side .card { padding: 24px; }
-  .paper .card { background: var(--paper-2); }
-  .card .tag { color: var(--accent); display: block; margin-bottom: 18px; }
-  .card p { margin: 0; color: var(--ink-2); font-size: 15px; }
-  .card p + p, .card .cmd + p { margin-top: 12px; }
-  .card p b { color: var(--ink); font-weight: 600; }
-  .card a { color: var(--accent); }
-  .card code { color: var(--ink); }
-  .aside { margin: 24px 0 0; font-size: 14px; color: var(--ink-2); }
-  .aside a { color: var(--accent); }
-  .aside b { color: var(--ink); font-weight: 600; }
-
-  /* the map: every repository and app in one table; a small card per row on narrow screens */
-  .head.one { grid-template-columns: 1fr; }
-  table.map { width: 100%; border-collapse: collapse; font-size: 15px; }
-  table.map caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  table.map th, table.map td { text-align: left; vertical-align: top; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--paper-3); color: var(--ink-2); }
-  table.map thead th { font: 400 12px/1.2 var(--pixel); text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); white-space: nowrap;
-    border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
-  table.map tbody th { font-family: var(--display); font-weight: 600; font-size: 17px; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
-  table.map a { color: var(--accent); }
-  table.map td:last-child { white-space: nowrap; padding-right: 0; }
-  .st { white-space: nowrap; color: var(--ink); }
-  .st::before { content: ""; display: inline-block; width: 9px; height: 9px; background: var(--accent); margin-right: 8px; }
-  .st.is-live::before { background: var(--ok); }
-
-  /* the words */
-  .words { margin-top: 48px; }
-  .words .cols { columns: 2; column-gap: 44px; }
-  .words .cols p { break-inside: avoid; margin: 0 0 12px; }
-  .words .legend { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--paper-3); font-size: 14px; }
-
-  /* one part */
-  .status { margin: 0; font-size: 18px; color: var(--on-2); padding-left: 24px; position: relative; }
-  .status::before { content: ""; position: absolute; left: 0; top: 10px; width: 10px; height: 10px; background: var(--on); }
-  .status b { color: var(--on); font-weight: 600; }
-  .paper .status { color: var(--ink-2); }
-  .paper .status::before { background: var(--accent); }
-  .paper .status.is-live::before { background: var(--ok); }
-  .paper .status b { color: var(--ink); }
-  .paper .status a { color: var(--accent); }
-  .part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
-  .text p { margin: 0 0 18px; color: var(--on-2); }
-  .text p:last-child { margin-bottom: 0; }
-  .text p b { color: var(--on); font-weight: 600; }
-  .paper .text p { color: var(--ink-2); }
-  .paper .text p b { color: var(--ink); }
-  .paper .text a { color: var(--accent); }
-  .side { display: grid; gap: 20px; }
-
-  /* commands: one line each, with one copy button under the block */
-  .cmd { margin-top: 12px; display: flex; flex-direction: column; background: var(--paper-2); min-width: 0; }
-  .paper .cmd { background: var(--paper); }
-  .cmd code { display: block; padding: 12px; font-size: 12px; line-height: 1.65; color: var(--ink); min-width: 0; }
-  .cmd code span { display: block; padding-left: 2ch; text-indent: -2ch; white-space: pre-wrap; overflow-wrap: break-word; }
-  .cmd code span::before { content: "$ "; color: var(--ink-3); }
-  .copy { border: 0; background: transparent; color: var(--ink-3); cursor: pointer; padding: 8px 14px; font-family: var(--pixel); font-size: 11px;
-    text-transform: uppercase; letter-spacing: .06em; text-align: right; border-top: 1px solid var(--paper-3); }
-  .copy:hover { color: var(--accent); }
-  .copy.done { color: var(--ok-ink); }
-
-  /* links: what it is on the left, where it lives on the right, the whole row one link */
-  ul.links { list-style: none; margin: 0; padding: 0; }
-  ul.links a { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; text-decoration: none;
-    border-bottom: 1px solid var(--paper-3); }
-  ul.links li:last-child a { border-bottom: 0; padding-bottom: 0; }
-  ul.links li:first-child a { padding-top: 0; }
-  ul.links b { font-weight: 600; font-size: 15px; color: var(--accent); }
-  ul.links a:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-  ul.links span { font-family: var(--mono); font-size: 12px; color: var(--ink-3); text-align: right; overflow-wrap: anywhere; min-width: 0; }
-  @media (max-width: 480px) {
-    ul.links a { flex-wrap: wrap; row-gap: 2px; }
-    ul.links span { flex-basis: 100%; text-align: left; overflow-wrap: normal; }
-  }
-
-  .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-  .g3 .card p { font-size: 16px; }
-  .g3 .card h3 { margin-bottom: 14px; }
-  .g3 code { overflow-wrap: anywhere; }
-
-  @media (max-width: 1060px) {
-    .part { grid-template-columns: 1fr; gap: 36px; }
-    .text { max-width: 720px; }
-    .side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-    .g3 { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 900px) {
-    /* the map as cards: name, sentence, then the links */
-    table.map, table.map tbody { display: block; }
-    table.map thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    table.map tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    table.map tr { display: block; background: var(--paper-2); padding: 20px; }
-    table.map th, table.map td { display: block; border: 0; padding: 0; }
-    table.map tbody th { font-size: 19px; white-space: normal; margin-bottom: 6px; }
-    table.map td { margin-top: 8px; font-size: 14px; }
-    table.map td:first-of-type { margin-top: 0; font-size: 15px; }
-    table.map td:empty { display: none; }
-    table.map td[data-l]::before { content: attr(data-l) ": "; color: var(--ink-3); }
-    table.map td.st::before { content: ""; }
-    table.map td:last-child { white-space: normal; }
-    .side { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 660px) {
-    body { font-size: 16px; }
-    .hero { padding-top: 32px; padding-bottom: 56px; }
-    section { padding: 64px 0 72px; }
-    .card { padding: 22px; }
-    table.map tbody { grid-template-columns: 1fr; }
-    .words .cols { columns: 1; }
-    .status { font-size: 17px; }
-  }
-</style>
+<link rel="stylesheet" href="/docs.css">
+<script src="/docs.js" defer></script>
 </head>
 <body data-page="docs">
 <a class="skip" href="#top">Skip to the content</a>
@@ -162,644 +37,388 @@
 
 <header class="nav" id="nav">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Lean Client home: Docs"><svg viewBox="0 0 643 602" aria-hidden="true"><use href="#lc"/></svg><span class="word">Lean Client</span><span class="sub">DOCS</span></a>
-    <!-- shared nav -->
-    <nav class="links" aria-label="Main">
-      <a class="link" href="/docs">Docs</a>
-      <a class="link" href="/node#node">Node</a>
-      <a class="link wide" href="/verify">Verify</a>
-      <a class="link" href="https://amm.leanclient.app">AMM <span aria-hidden="true">↗</span></a>
+    <a class="brand" href="/" aria-label="Lean Client home"><img src="/s/logo.svg" alt="" width="33" height="33"><span>Lean Client</span></a>
+    <nav class="tabs" aria-label="Main">
+      <a href="/#swap" data-view="swap">Swap</a>
+      <a href="/pairs" data-view="pairs">New pairs</a>
+      <a href="/#pools" data-view="pools">Pools</a>
+      <a href="/#stake" data-view="stake">Stake</a>
+      <a href="/#launch" data-view="launch">Launch</a>
+      <a href="/docs" data-view="docs" aria-current="page">Docs</a>
+      <a href="https://amm.leanclient.app/agents" data-view="agents">Agents</a>
     </nav>
-    <a class="btn solid gh" href="https://github.com/Lean-Client" title="Browse all Lean Client repositories">GitHub</a>
-    <button class="theme" id="theme" type="button" aria-label="Switch between blue and night">
-      <svg viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="M2 0h3v1H2zM1 1h1v1H1zM0 2h1v3H0zM1 5h1v1H1zM2 6h3v1H2zM5 5h1v1H5zM6 4h1v1H6zM3 1h1v1H3zM2 2h1v3H2zM3 5h2v1H3z"/></svg>
-      <span id="theme-name">Night</span>
-    </button>
-    <!-- /shared nav -->
+    <div class="utilities">
+      <button class="iconbtn" id="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg>
+        <span id="theme-name" hidden>Night</span>
+      </button>
+      <a class="connect" href="https://github.com/Lean-Client">GitHub ↗</a>
+    </div>
   </div>
 </header>
 
-<main id="top">
-  <div class="wrap hero">
-    <span class="hello tag"><i></i>docs</span>
-    <h1>Lean Client guide</h1>
-    <p class="lede">Start with a <a href="/pairs">trading pair</a>, <a href="https://launch.leanclient.app/check">check a presale</a>
-      or <a href="https://proofs.leanclient.app">look up a program</a>. For pool math, fees and transaction examples,
-      open the <a href="https://amm.leanclient.app/docs">Lean AMM reference</a>.</p>
-    <nav class="jump" aria-label="On this page">
-      <a href="#map">Projects</a>
-      <a href="#markets">Pairs and swaps</a>
-      <a href="#launch">Lean Launch</a>
-      <a href="#proofs">Lean Proofs</a>
-      <a href="#agents">Agent tools</a>
-      <a href="#validator">Validator</a>
-      <a href="#compiler">Compiler</a>
-      <a href="#kit">Lean Solana Kit</a>
-      <a href="#amm">Lean AMM</a>
-      <a href="#verify">Lean Verify</a>
-      <a href="#data">Node and data</a>
-    </nav>
+<main id="top" class="docs wrap">
+  <aside class="d-side" aria-label="Guide navigation">
+    <div class="d-tools">
+      <div class="d-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0zm-2 4.5 6 6"/></svg>
+        <input type="search" id="doc-search" autocomplete="off" aria-label="Search docs" placeholder="Search docs" aria-controls="doc-hits" aria-keyshortcuts="/" maxlength="120">
+        <kbd>/</kbd>
+        <button type="button" id="doc-clear" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+      </div>
+      <button type="button" id="doc-menu" aria-expanded="false" aria-controls="doc-nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg> Topics</button>
+    </div>
+    <div id="doc-panel">
+      <nav id="doc-nav" aria-label="Documentation">
+        <div>
+          <strong>Getting started</strong>
+          <a href="#map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h5l4 2 4-2h5v15h-5l-4 2-4-2H3zM12 6v15"/></svg>Overview</a>
+          <a href="#words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l5-13 5 13M5 13h6M15 5h6l-6 13h6"/></svg>Glossary</a>
+        </div>
+        <div>
+          <strong>Markets &amp; launches</strong>
+          <a href="#markets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 14l5-5 4 3 6-7M15 5h5v5"/></svg>Pairs and swaps</a>
+          <a href="#amm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg>Lean AMM</a>
+          <a href="#launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10l5-1 4-5 6-1-1 6-5 4-1 5-3-3-1-2-2-1zM7 16l-4 4m1-5-1 1m5 4-1 1"/></svg>Lean Launch</a>
+        </div>
+        <div>
+          <strong>Proofs &amp; tools</strong>
+          <a href="#proofs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM8 11l3 3 5-6"/></svg>Lean Proofs</a>
+          <a href="#verify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5m11 5h5v-5M7 12l3 3 6-6"/></svg>Lean Verify</a>
+          <a href="#agents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 3v5M9 3h6M8 12v3m8-3v3"/></svg>Agent tools (MCP)</a>
+          <a href="#kit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>Lean Solana Kit</a>
+        </div>
+        <div>
+          <strong>Client &amp; network</strong>
+          <a href="#data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Node and data</a>
+          <a href="#validator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v7H3zM3 14h18v7H3zM6 6.5h2M6 17.5h2"/></svg>Validator</a>
+          <a href="#compiler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 9l3 3-3 3m6 0h4"/></svg>Compiler</a>
+        </div>
+      </nav>
+      <div id="doc-results" hidden>
+        <p id="doc-count" role="status"></p>
+        <nav id="doc-hits" aria-label="Search results"></nav>
+      </div>
+    </div>
+  </aside>
+  <div class="d-page">
+    <div class="d-trail">
+      <a href="#map">Docs</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span id="doc-section"></span>
+      <button id="doc-link" type="button" title="Copy a link to this topic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6m-4-3 2-2a5 5 0 0 1 7 7l-3 3M7 10l-3 3a5 5 0 0 0 7 7l2-2"/></svg><span>Copy link</span></button>
+    </div>
+    <article id="map" aria-labelledby="map-h" tabindex="-1">
+      <div class="d-cover">
+        <svg class="d-shore" viewBox="0 0 375 90" fill="none" aria-hidden="true" shape-rendering="crispEdges" preserveAspectRatio="xMaxYMid slice">
+        <defs>
+          <linearGradient id="d-air" x2="0" y2="1"><stop stop-color="#1437d8"/><stop offset=".58" stop-color="#4995ff"/><stop offset="1" stop-color="#cae8ff"/></linearGradient>
+          <linearGradient id="d-haze"><stop stop-color="#1638d6"/><stop offset=".35" stop-color="#183ee8"/><stop offset=".84" stop-color="#1c47ef" stop-opacity="0"/></linearGradient>
+          <linearGradient id="d-water" x2="0" y2="1"><stop stop-color="#219df6"/><stop offset="1" stop-color="#1448de"/></linearGradient>
+          <path id="d-spark" d="M2 0h1v2h2v1H3v2H2V3H0V2h2Z"/>
+          <path id="d-bird" d="M0 0h3v1h2v1h1V1h2V0h3v1H9v1H7v1H6v1H5V3H4V2H2V1H0Z"/>
+          <g id="d-fir"><path fill="#103a9a" d="M4 0h1v3h1v3h1v3h1v4h1v2H5v4H4v-4H0v-2h1V9h1V6h1V3h1z"/><path fill="#31dda8" d="M4 0h1v3H4v3H3v3H2v3H1V9h1V6h1V3h1zM0 13h3v1H0z"/><path fill="#1281b6" d="M4 4h1v3h1v1H4v3H3v2H2v-3h1V7h1z"/></g>
+        </defs>
+        <path fill="url(#d-air)" d="M0 0h375v90H0z"/>
+        <g fill="#daefff"><use href="#d-spark" x="215" y="15"/><use href="#d-spark" x="351" y="7"/><path d="M174 7h1v1h-1zm15 18h1v1h-1zm77-19h1v1h-1zm55 0h1v1h-1zm-57 17h1v1h-1zm69-4h1v1h-1zm32 11h2v2h-2z"/></g>
+        <path fill="#aad9ff" d="M165 38h18v-5h10v-2h7v-6h5v-4h14v3h4v6h8v4h10v3h9v2h-85zM333 36h10v-3h7v-6h4v-3h5v-2h9v2h7v15h-42z"/>
+        <path fill="#edf8ff" d="M186 34h8v-3h6v-6h5v-4h14v3h-8v2h-4v5h-5v3h-16zm158 1h6v-8h4v-3h5v-2h9v2h-6v3h-4v3h-4v5h-10z"/>
+        <path fill="#fff0b9" d="M255 34h10v2h3v2h3v3h2v9h-2v3h-3v2h-3v2h-10v-2h-3v-2h-3v-3h-2v-9h2v-3h3v-2h3z"/>
+        <path fill="#6099ed" d="M117 50h60v-5h17v-3h11v4h20v3h13v2h16v3h12v-2h14v-4h15v-5h10v-4h20v2h10v3h9v-2h13v-3h18v32H117z"/>
+        <path fill="#2c68d8" d="M190 54h32v-4h8v3h17v3h12v3h14v-3h14v-3h11v-3h10v-4h20v3h12v4h17v-6h18v18H190z"/>
+        <path fill="url(#d-water)" d="M0 59h375v31H0z"/>
+        <path fill="#85e6ff" d="M176 59h97v1h-97zm79 4h13v1h-13zm-17 3h7v1h-7zm-8 6h23v1h-23zm26 4h9v1h-9zm-45 5h22v1h-22zm54 3h16v1h-16zm14-14h10v1h-10zm-12 2h4v1h-4z"/>
+        <path fill="#fdf4db" d="M251 60h18v1h-18zm7 3h9v1h-9zm-4 3h10v1h-10zm7 3h8v1h-8zm-4 4h4v1h-4z"/>
+        <g fill="white"><use href="#d-bird" x="274" y="23"/><use href="#d-bird" x="287" y="19"/><use href="#d-bird" x="281" y="30"/></g>
+        <path fill="#12377d" d="M284 60h8v-4h8v-4h12v-4h12v2h8v3h16v-2h27v39h-46v-5h-15v-5h-12v-6h-9v-4h-6v-5h-3z"/>
+        <path fill="#1763ba" d="M287 60h9v-4h8v4h-4v8h-4v3h-4v-4h-5zm15 3h11v4h-6v8h-5zm13-4h9v9h-4v4h-5z"/>
+        <path fill="#13ae9d" d="M283 59h8v-4h8v-4h13v-4h19v4h21v6h-32v-2h-10v3h-9v3h-18z"/>
+        <path fill="#7cf0bd" d="M284 59h7v-4h8v-4h13v-4h18v2h-17v4h-13v3h-8v4h-8z"/>
+        <path fill="#f0f7ff" d="M311 22h8v7h-8zm0 9h8v10h2v7h-12v-7h2z"/>
+        <path fill="#9cbafa" d="M316 31h3v10h2v7h-5z"/>
+        <path fill="#1844ac" d="M309 29h12v3h-12zm2 7h8v4h-8z"/>
+        <path fill="#0a235d" d="M308 22h2v-2h2v-2h2v-4h2v4h2v2h2v2h2v2h-14zm1 6h12v2h-12zm2-4h1v4h-1zm7 0h1v4h-1zm-5 20h3v4h-3z"/>
+        <path fill="#ffe694" d="M313 24h4v4h-4z"/>
+        <use href="#d-fir" x="323" y="32"/><use href="#d-fir" x="333" y="38"/>
+        <path fill="#092a74" d="M299 90v-3h15v-5h10v-6h6v-5h9v-6h8v-4h3v-7h25v36z"/>
+        <use href="#d-fir" transform="translate(345 27) scale(2.1)"/><use href="#d-fir" transform="translate(362 13) scale(2.8)"/><use href="#d-fir" transform="translate(332 50) scale(1.3)"/>
+        <path fill="url(#d-haze)" d="M0 0h375v90H0z"/>
+      </svg>
+        <h1 id="map-h">Lean Client docs</h1>
+      </div>
+      <p class="d-lead">Lean Client brings together Solana markets, a validator and tools for writing programs in <a href="https://lean-lang.org">Lean&nbsp;4</a>. With Lean you can state a property of your code and have a computer check the proof.</p>
+      <h2 id="start">Where to start</h2>
+      <div class="d-paths">
+        <a href="#markets"><span><b>Compare trading pairs</b>Read a chart and check a swap quote.</span></a>
+        <a href="#launch"><span><b>Review a presale</b>Follow the SOL from contribution through settlement.</span></a>
+        <a href="#proofs"><span><b>Check a program</b>Match a deployed build to its proof statements.</span></a>
+        <a href="#kit"><span><b>Build with Lean</b>Compile, test and check a small Solana program.</span></a>
+      </div>
+      <h2 id="apps">Use the apps</h2>
+      <p>Open <a href="/pairs">New pairs</a> to find a market or go straight to <a href="/">Swap</a>. To create a token, choose a <a href="#amm">live price curve</a> or a <a href="#launch">scheduled sale</a> with one final price. The <a href="https://amm.leanclient.app/docs">AMM reference</a> walks through fees, liquidity and transaction examples.</p>
+      <p>For a program you already know, paste its address into <a href="https://proofs.leanclient.app">Lean Proofs</a>. The <a href="#agents">MCP guides</a> show how to read pool data, check presales or work through a proof with an agent.</p>
+      <h2 id="network">Explore the network</h2>
+      <p>The <a href="/node#node">public node</a> runs an early version of the <a href="#validator">Lean validator</a> on mainnet. Follow its progress or inspect the <a href="#data">executor profile and open data</a>.</p>
+      <h2 id="repositories">Source code</h2>
+      <p>All five repositories live under <a href="https://github.com/Lean-Client">Lean Client on GitHub</a>.</p>
+      <dl>
+        <dt><a href="https://github.com/Lean-Client/lean-Solana-client">lean-Solana-client</a></dt>
+        <dd>The validator, <a href="#compiler">Linux compiler</a>, <a href="#verify">Lean Verify</a> and this site. MIT licence.</dd>
+        <dt><a href="https://github.com/Lean-Client/lean-solana-kit">lean-solana-kit</a></dt>
+        <dd>Libraries, templates and a bytecode prover for Solana. Apache-2.0 licence.</dd>
+        <dt><a href="https://github.com/Lean-Client/lean-amm">lean-amm</a></dt>
+        <dd>Exchange, token launchpad and <a href="/stake">stake pool interface</a>. Apache-2.0 licence.</dd>
+        <dt><a href="https://github.com/Lean-Client/lean-launch">lean-launch</a></dt>
+        <dd>Presale terms and settlement for the frozen mainnet v5 programs.</dd>
+        <dt><a href="https://github.com/Lean-Client/lean-proofs">lean-proofs</a></dt>
+        <dd>Program directory, evidence and checker. See the Launch and Proofs repositories for licensing details.</dd>
+      </dl>
+      <p>Both the kit and the AMM use <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>, Anatoly Yakovenko’s compiler from Lean to Solana programs.</p>
+    </article>
+
+    <article id="words" aria-labelledby="words-h" tabindex="-1">
+      <h1 id="words-h">Glossary</h1>
+      <p class="d-lead">These terms tell you what a project has checked and what you can use today.</p>
+      <h2 id="evidence-terms">Evidence</h2>
+      <dl>
+        <dt>Lean 4</dt><dd>A programming language that can express mathematical statements and proofs. The Lean kernel checks those proofs.</dd>
+        <dt>Proven</dt><dd>Lean has checked a proof of the stated property. The result applies to every case in its scope under its listed assumptions.</dd>
+        <dt>Tested</dt><dd>A check passed for particular examples. A test can compare results against Agave, the official Lean toolchain or mainnet.</dd>
+        <dt>Verified build</dt><dd>An independent service rebuilt the program from public source and obtained the bytes deployed on chain. Read the <a href="#proofs">proof statements</a> separately to see which behaviors have been checked.</dd>
+        <dt>Frozen</dt><dd>The program has no upgrade authority. Programs it calls may have their own upgrade authorities.</dd>
+      </dl>
+      <h2 id="status-terms">Project status</h2>
+      <p><strong>Live</strong> programs run on mainnet. <strong>Usable today</strong> tools are available to install. <strong>Early</strong> software can stop when it encounters network behavior it does not yet support.</p>
+    </article>
+
+    <article id="markets" aria-labelledby="markets-h" tabindex="-1">
+      <h1 id="markets-h">Pairs and swaps</h1>
+      <p class="d-lead">Browse markets and compare quotes without connecting a wallet. Connect when you’re ready to review a trade.</p>
+      <h2 id="market-address">Find the right pool</h2>
+      <p>In <a href="/pairs">New pairs</a>, search by mint or pool address. A mint identifies a token. A pool identifies one market for it. Two pairs with the same symbols can hold different tokens or charge different fees.</p>
+      <dl>
+        <dt>Age</dt><dd>Time since the pool opened. The token may have traded elsewhere for longer.</dd>
+        <dt>Liquidity</dt><dd>Lean counts real reserves with a verified dollar price. A virtual reserve affects the price but cannot pay for a withdrawal.</dd>
+        <dt>Fully diluted valuation (FDV)</dt><dd>The current price multiplied by total token supply. Reported market cap can differ if only part of the supply circulates. Neither figure tells you how much you can sell at that price.</dd>
+      </dl>
+      <h2 id="charts">Read the chart</h2>
+      <p>Check the venue and quote token first. Each candle shows the opening, highest, lowest and closing prices over one interval. Switch to the line view to compare closing prices. The trade list shows recent buys and sells of the first token in the pair.</p>
+      <p>Lean v1 charts use prices after swaps. Lean v2 charts use recent finalized trades. The LEAN/SOL pool on Meteora has a separate history. Where the chart uses today’s quote conversion, the dollar value can differ from what it was at the time of the trade.</p>
+      <aside class="d-note">A dash means data is unavailable. The symbol <b>≥</b> marks a lower bound when only part of the trading volume is known.</aside>
+      <h2 id="router">Compare routes</h2>
+      <p>Enter the amount you want to spend on <a href="/">Swap</a>. The router compares available outputs from direct swaps, two-pool routes, <a href="https://amm.leanclient.app/docs#lsol">lSOL staking or redemption</a> and supported Jupiter quotes. The selected route can differ from the pool you charted.</p>
+      <p>A larger order can move the price. Your <a href="https://amm.leanclient.app/docs#fees">slippage setting</a> limits how much less you’ll accept if the quote changes. Check the route, fees, price impact and minimum received against the wallet transaction before signing.</p>
+    </article>
+
+    <article id="amm" aria-labelledby="amm-h" tabindex="-1">
+      <h1 id="amm-h">Lean AMM</h1>
+      <p class="d-lead">Use <a href="https://amm.leanclient.app">Lean AMM</a> to create a market or provide liquidity on Solana mainnet. New pools use the upgradeable v2 program. Existing v1 pools remain available.</p>
+      <h2 id="curve">Launch on a curve</h2>
+      <p>In <a href="/#launch">Launch</a>, choose the quote token and initial valuation. Deposit the new token supply. Buyers provide the quote token as they trade, and the price changes along the curve. Budget SOL for account rent and network fees.</p>
+      <p>See the <a href="https://amm.leanclient.app/docs#v2-launch">v2 launch guide</a> for curve settings. If you want all contributors to pay one price, see <a href="#launch">Lean Launch</a>.</p>
+      <h2 id="positions">Manage a position</h2>
+      <p>Open <a href="/#pools">Pools</a> and check the pair, fees, price range and lock terms. A <a href="https://amm.leanclient.app/docs#v2-positions">v2 position</a> has its own NFT. The holder can claim fees and withdraw unlocked liquidity. In an adjustable pool, the sole holder can change the price and reserves while the position is fully unlocked.</p>
+      <p>The v2 protocol share comes out of the pool fee. The rate can vary with time or volatility. Read the <a href="https://amm.leanclient.app/docs#v2-fees">fee split</a>, then check mint controls and any transfer fees separately.</p>
+      <h2 id="stake-pool">Stake SOL</h2>
+      <p>The <a href="https://amm.leanclient.app/stake">Stake view</a> uses a separate SPL stake pool. Its receipt token is lSOL. Check the reserve before requesting an immediate withdrawal. This pool delegates to the <a href="/node#node">public validator</a> and falls outside the AMM proofs.</p>
+      <h2 id="v1-checks">Reproduce v1 checks</h2>
+      <p>V1 pools use LP tokens. The <a href="https://amm.leanclient.app/docs#proofs">v1 arithmetic proofs</a> cover <a href="https://github.com/Lean-Client/lean-amm/blob/main/LeanAmm/Math.lean">swap, deposit and withdrawal formulas</a>. <span data-amm-bytes>A <a href="https://github.com/Lean-Client/lean-amm/blob/main/AmmSpec/Amm/AmmFinal.lean">separate theorem</a> compares one compiled build with its Lean source on specified inputs under assumptions about calls to other programs. It excludes some account layouts and compute exhaustion. Tests cover end-to-end fund movements.</span></p>
+      <p>Run these commands on the main branch of the <a href="https://github.com/Lean-Client/lean-amm">AMM repository</a>. The first compares the build with mainnet. The second checks the proofs. Both need Lean through elan. The first also needs the Solana CLI.</p>
+      <pre data-kind="Terminal"><code>make onchain PROGRAM=AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E
+lake build AmmProofs.Deployed</code></pre>
+      <p>Compare the <a href="https://verify.osec.io/status/AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E">v1 verifier record</a> or read the separate <a href="https://proofs.leanclient.app/amm-v2">v2 evidence</a>.</p>
+    </article>
+
+    <article id="launch" aria-labelledby="launch-h" tabindex="-1">
+      <h1 id="launch-h">Lean Launch</h1>
+      <p class="d-lead">A scheduled presale lets contributors share one final price. <a href="https://launch.leanclient.app">Lean Launch</a> v5 accepts SOL only on mainnet.</p>
+      <h2 id="sale-terms">Read the terms</h2>
+      <p>The creator deposits the token supply and announces the terms at least a day before contributions open. <a href="https://launch.leanclient.app/check">Check the sale address</a>, mint, token allocations, minimum raise, hard cap and closing time.</p>
+      <p>Read how much goes to liquidity, who can withdraw the position and whether a named protocol can receive proceeds or mint authority. All three v5 venue builds are frozen.</p>
+      <h2 id="sale-cap">Check how the sale fills</h2>
+      <p>The hard cap applies to the whole sale. Mainnet v5 has no per-wallet limit.</p>
+      <ul>
+        <li><strong>Pro rata.</strong> The sale stays open through its window. Contributors receive their share of the tokens and can reclaim excess SOL proportionally.</li>
+        <li><strong>Stop at cap.</strong> The last contribution fills only the remaining room. The sale can finalize as soon as it fills.</li>
+      </ul>
+      <h2 id="launch-fee">Calculate the fee</h2>
+      <p><strong>Lean takes 5% of accepted SOL at successful finalization.</strong> No launch fee applies to sale tokens, excess SOL or failed sales. Account rent and network fees are separate.</p>
+      <aside class="d-note"><strong>Example</strong> A pro rata sale collects 60 SOL and accepts 50 SOL. Contributors can claim back 10 SOL between them. The fee is 2.5 SOL. The remaining 47.5 SOL goes to liquidity unless the terms direct a share to a named protocol.</aside>
+      <h2 id="refunds">Claim tokens or request a refund</h2>
+      <p>After finalization, claim tokens and any excess SOL. If the sale misses its minimum at closing or no one finalizes within two days of the scheduled end, contributors can reclaim their full deposits. Payments go to the contributor recorded on each receipt.</p>
+      <h2 id="venues">Confirm the liquidity terms</h2>
+      <p>The venue can be a frozen copy of Lean AMM, Raydium CPMM or Meteora DAMM v2. For Raydium, check <code>lpDone</code> after finalization. Applying the liquidity terms takes a separate transaction.</p>
+      <p>Read the <a href="https://github.com/Lean-Client/lean-launch#what-to-check">allocation and LP rules</a>, <a href="https://github.com/Lean-Client/lean-launch#replay-v5">replay the v5 build comparison</a> and check the <a href="#launch-proofs">limits of the presale proofs</a>.</p>
+    </article>
+
+    <article id="proofs" aria-labelledby="proofs-h" tabindex="-1">
+      <h1 id="proofs-h">Lean Proofs</h1>
+      <p class="d-lead">Start with the program address. Check who can change the code, which build was checked and what the theorem actually says.</p>
+      <h2 id="deployment">Find the deployment</h2>
+      <p>Search the <a href="https://proofs.leanclient.app">directory</a> for the program. An upgrade authority can change its code without changing its address. If the build differs, treat earlier evidence as historical. If the chain check is unavailable, the match is unresolved.</p>
+      <p><a href="/verify">Lean Verify</a> compares a public build with the deployed bytes. A match alone establishes no claim about how funds move.</p>
+      <h2 id="statements">Read the statement</h2>
+      <p>The <a href="https://proofs.leanclient.app/#read">directory’s evidence levels</a> tell you which part of the system the statement describes.</p>
+      <ul>
+        <li>A <strong>model proof</strong> concerns an abstraction of the program.</li>
+        <li>A <strong>source proof</strong> describes a Lean function.</li>
+        <li>A <strong>bytecode proof</strong> concerns specified instructions under a model of Solana’s runtime.</li>
+      </ul>
+      <p>Look for the inputs, vaults and external calls in the assumptions. A proof of a price formula leaves questions about token authorities, liquidity and the issuer’s actions open. See <a href="https://proofs.leanclient.app/checker">how the checker works</a>.</p>
+      <h2 id="swap-proofs">Inspect an AMM v2 proof</h2>
+      <p>Open the <a href="https://proofs.leanclient.app/amm-v2">AMM v2 evidence</a>, check the mainnet result and choose a swap or fee calculation. Compare its source and compiled claims. The compiled proofs cover selected paths. Replay examples show individual executions.</p>
+      <h2 id="launch-proofs">Check presale coverage</h2>
+      <p>The <a href="https://github.com/Lean-Client/lean-launch#proof-coverage">v5 source proofs</a> cover selected terms, receipt accounting, claims and refunds.</p>
+      <aside class="d-note">The proofs exclude <code>Finalize</code> and <code>LockLp</code>. Fee transfers, pool funding and the final disposition of liquidity remain outside those proofs.</aside>
+    </article>
+
+    <article id="verify" aria-labelledby="verify-h" tabindex="-1">
+      <h1 id="verify-h">Lean Verify</h1>
+      <p class="d-lead">Learn whether the public source builds to the exact bytes on Solana. The <a href="/verify">verification page</a> explains how to check a deployed program.</p>
+      <h2 id="verify-method">How verification works</h2>
+      <p>OtterSec’s public verifier rebuilds the program from its repository and compares the result with the deployed bytes. It expects a Rust build inside Docker. The <a href="https://github.com/users/MidTermDev/packages/container/package/lean-verify">Lean Verify image</a> runs the Lean build at that step. It supports Lean 4.36.0 on Linux AMD64.</p>
+      <p>A verified build establishes a match between public source and deployed bytes. If the build runs <code>lake build</code>, Lean checks the theorems in the modules it builds before compiling them. Review their <a href="#proofs">scope and assumptions</a> separately.</p>
+      <p>Lean AMM used the same method with its own earlier image. No program has yet been recorded as verified through this image.</p>
+      <h2 id="verify-commands">Check a build locally</h2>
+      <p>Install Docker and run the following from your program’s repository. Substitute your program name, build command and deployment address.</p>
+      <pre data-kind="Terminal"><code>alias lean-verify='docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/build" ghcr.io/midtermdev/lean-verify:4.36.0'
+lean-verify init &lt;name&gt; '&lt;your build command&gt;'
+lean-verify check &lt;PROGRAM ADDRESS&gt;</code></pre>
+      <p><code>init</code> records the build recipe. <code>check</code> builds the program, compares it with mainnet and prints the two commands for publication.</p>
+      <h2 id="verify-publish">Publish a result</h2>
+      <p>Publishing requires the <a href="https://github.com/solana-foundation/solana-verifiable-build">solana-verify tool</a> and the program’s upgrade authority. In a kit project, <code>lsk verify &lt;PROGRAM&gt;</code> prints the steps for you to run.</p>
+      <p>See the <a href="https://github.com/Lean-Client/lean-Solana-client#verify-your-lean-program">verification walkthrough</a> and the <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/verify">image source</a>.</p>
+    </article>
+
+    <article id="agents" aria-labelledby="agents-h" tabindex="-1">
+      <h1 id="agents-h">Agent tools (MCP)</h1>
+      <p class="d-lead">Choose Streamable HTTP in your Model Context Protocol client and enter a server URL. Start with a read-only request.</p>
+      <h2 id="amm-mcp">Compare pools</h2>
+      <pre data-kind="Lean AMM"><code>https://amm.leanclient.app/mcp</code></pre>
+      <p>Use <code>list_v2_pools</code> to find a pair by mint. Ask <code>get_v2_pool</code> for its fees and reserves, then <code>quote_v2_swap</code> for a specific input. Unversioned pool tools use v1. See <a href="https://amm.leanclient.app/agents#v2-tools">AMM tools and examples</a>.</p>
+      <h2 id="launch-mcp">Check a presale</h2>
+      <pre data-kind="Lean Launch"><code>https://launch.leanclient.app/mcp</code></pre>
+      <p>Give <code>check_presale</code> the sale address. Ask for the network, token allocations, fee on accepted SOL, refund conditions and liquidity destination. Use <code>proof_status</code> to review coverage. See <a href="https://launch.leanclient.app/agents">Launch prompts and tools</a>.</p>
+      <h2 id="proofs-mcp">Practice a proof</h2>
+      <pre data-kind="Lean Proofs"><code>https://proofs.leanclient.app/mcp</code></pre>
+      <p>Find a closed example with <code>list_practice</code>. Read <code>get_statement</code> and check the statement and environment hashes before working locally. Practice has no payout. Hosted submissions are paused. See the <a href="https://proofs.leanclient.app/agents">proof practice guide</a>.</p>
+      <h2 id="wallet-review">Review wallet requests</h2>
+      <p>The AMM and Launch tools can prepare unsigned instructions or transactions. Review the programs, accounts, recipients and amounts. Simulate independently before signing in your wallet. Keep recovery phrases and signing keys out of prompts.</p>
+    </article>
+
+    <article id="kit" aria-labelledby="kit-h" tabindex="-1">
+      <h1 id="kit-h">Lean Solana Kit</h1>
+      <p class="d-lead">Write a Solana program in Lean, state a property of the program and check a proof. The kit builds on <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>, Anatoly Yakovenko’s compiler from Lean to Solana programs.</p>
+      <h2 id="kit-start">Run the starter</h2>
+      <p>Use Linux x86-64 with Git, curl, Node.js and Rust. Clone the tagged release from the <a href="https://github.com/Lean-Client/lean-solana-kit">kit repository</a>. The packages named <code>lsk</code> on npm and crates.io are unrelated.</p>
+      <pre data-kind="Terminal"><code>curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+git clone --branch v0.2.0 https://github.com/Lean-Client/lean-solana-kit
+export PATH="$HOME/.elan/bin:$PWD/lean-solana-kit/bin:$PATH"
+lsk new hello &amp;&amp; cd hello &amp;&amp; lsk test &amp;&amp; lsk prove</code></pre>
+      <p>The <a href="https://github.com/Lean-Client/lean-solana-kit/tree/main/templates/program">starter program</a> is a counter with a proof describing a successful addition. The first run can take about five minutes. Look for <code>bytecode: PROVEN</code>.</p>
+      <h2 id="kit-tools">Work through the toolchain</h2>
+      <p>The <a href="https://github.com/Lean-Client/lean-solana-kit/blob/main/docs/kit.md">Kit library</a> supplies signer, owner and key checks, overflow-checked arithmetic, lamport transfers and token calls. Some functions come from lean-svm, with theorems supplied by the kit.</p>
+      <p>The <a href="https://github.com/Lean-Client/lean-solana-kit/blob/main/docs/getting-started.md">six commands</a> are <code>new</code>, <code>build</code>, <code>test</code>, <code>prove</code>, <code>deploy</code> and <code>verify</code>. The last two print instructions for you to run and leave your wallet untouched. The kit first shipped in December 2026.</p>
+      <h2 id="kit-limits">Understand the result</h2>
+      <p>Each building block has a theorem. Calls to other programs depend on stated assumptions about those programs. The automated prover uses a Lean model of Solana bytecode to compare compiled code with the source without assuming the compiler is correct.</p>
+      <p>For the starter and similar small programs, a terminating compiled run gives the same result and account bytes as the source. Since v0.2.0 this includes small payments through the System or Token program. The theorem assumes Solana’s input layout and that a call’s contents determine its response. The second assumption rests on Agave’s implementation.</p>
+      <aside class="d-note">Most loops, larger programs with external calls and some Kit blocks are outside the <a href="https://github.com/Lean-Client/lean-solana-kit/blob/main/Spec/AUTO.md">prover’s current scope</a>. A result of <code>NOT PROVEN</code> leaves the property unresolved. Test individual cases in LiteSVM, a local runtime built from Agave code.</aside>
+    </article>
+
+    <article id="data" aria-labelledby="data-h" tabindex="-1">
+      <h1 id="data-h">Node and data</h1>
+      <p class="d-lead">Follow the <a href="/node#node">public mainnet node</a> and see how the Lean validator receives, verifies and executes blocks.</p>
+      <h2 id="node-progress">Follow the node</h2>
+      <p>The dashboard shows peers discovered through gossip, verified blocks and transactions replayed by the executor. Check its vote account separately to see whether the <a href="#validator">validator</a> is voting.</p>
+      <h2 id="execution-profile">Inspect execution</h2>
+      <p>The <a href="/programs">executor profile</a> ranks programs by time since the last restart. Compare call count, time per compute unit and share of execution time. These measurements describe one machine.</p>
+      <h2 id="node-feeds">Read the data</h2>
+      <p>These feeds power the <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/web">dashboard</a>. Their fields can change as the client evolves.</p>
+      <dl>
+        <dt><a href="/api/summary.json">/api/summary.json</a></dt><dd>Current node progress.</dd>
+        <dt><a href="/api/programs.json">/api/programs.json</a></dt><dd>Program execution statistics.</dd>
+        <dt><a href="/api/nodes.json">/api/nodes.json</a></dt><dd>Peer list. This can be a large response.</dd>
+        <dt><a href="/metrics">/metrics</a></dt><dd>Raw node metrics.</dd>
+      </dl>
+    </article>
+
+    <article id="validator" aria-labelledby="validator-h" tabindex="-1">
+      <h1 id="validator-h">The validator</h1>
+      <p class="d-lead">The <a href="/node#node">public mainnet node</a> runs <code>leansol</code>, an independent Solana validator client written in Lean 4. It is early software and can stop or fall behind.</p>
+      <h2 id="validator-role">How it works</h2>
+      <p>The validator joins the gossip network, checks each signature it hears and assembles and verifies blocks from their pieces. It loads the chain state from a snapshot, executes transactions and compares its result with the one signed by the block leader.</p>
+      <p>It can vote under Solana’s Alpenglow consensus rules. It has voted on mainnet. Block production has been tested on mainnet blocks, although the public node has yet to receive a leader slot.</p>
+      <h2 id="validator-build">Build from source</h2>
+      <p>Use Linux x86-64 with Git and Make. The <a href="https://github.com/Lean-Client/lean-Solana-client">repository</a> includes a compiler, so you can build without installing Lean or a C compiler.</p>
+      <pre data-kind="Terminal"><code>git clone https://github.com/Lean-Client/lean-Solana-client
+cd lean-Solana-client
+make &amp;&amp; make test
+./build/leansol</code></pre>
+      <p>The program joins mainnet gossip and displays a dashboard. It requires no inbound ports to be opened.</p>
+      <h2 id="validator-binary">Try the release binary</h2>
+      <p>The <a href="https://github.com/Lean-Client/lean-Solana-client/releases">release binary</a> can join gossip and verify blocks. Execution and voting require a source build.</p>
+      <pre data-kind="Terminal"><code>curl -LO https://github.com/Lean-Client/lean-Solana-client/releases/latest/download/leansol-x86_64-linux
+chmod +x leansol-x86_64-linux &amp;&amp; ./leansol-x86_64-linux</code></pre>
+      <h2 id="validator-proof">What the checks cover</h2>
+      <p>Every array access in the source needs a <a href="https://github.com/Lean-Client/lean-Solana-client#what-is-proven-about-it">bounds proof</a>. The build rejects missing proofs. Lean’s kernel checks them in continuous integration. The <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/proofs/Proofs">voting theorems</a> rule out contradictory votes across restarts and require a decision for each slot by its deadline.</p>
+      <p>Execution, cryptography, networking and block production rely on tests. On 5 December 2026, execution <a href="https://github.com/Lean-Client/lean-Solana-client#checked-against-the-shared-conformance-fixtures">agreed with Agave</a> on all 47,071 shared instruction fixtures.</p>
+      <h2 id="validator-operations">Execute and vote</h2>
+      <p>An execution mismatch stops the validator. Unmodeled behavior has caused stops lasting hours and required manual fixes. The node can also fall behind while running. Either condition interrupts useful voting.</p>
+      <p>Operating a voting node requires a large server and someone who can diagnose logs and rebuild from source. Read the <a href="https://github.com/Lean-Client/lean-Solana-client#install">installation instructions</a> and <a href="https://github.com/Lean-Client/lean-Solana-client#limits-and-roadmap">current limits</a> first.</p>
+    </article>
+
+    <article id="compiler" aria-labelledby="compiler-h" tabindex="-1">
+      <h1 id="compiler-h">The compiler</h1>
+      <p class="d-lead">Lean Client’s <code>leanc</code> compiles a subset of Lean 4 to a single Linux x86-64 executable. It builds the validator. The official Lean distribution has an unrelated tool with the same name.</p>
+      <h2 id="compiler-use">Compile a program</h2>
+      <p>Build the validator using the <a href="https://github.com/Lean-Client/lean-Solana-client/blob/main/bootstrap/README.md">checked-in compiler</a>. Before the final command, create <code>hello.lean</code> in the repository using the <a href="https://github.com/Lean-Client/lean-Solana-client#compile-your-own-lean">example in the README</a>.</p>
+      <pre data-kind="Terminal"><code>git clone https://github.com/Lean-Client/lean-Solana-client &amp;&amp; cd lean-Solana-client &amp;&amp; make
+./build/leanc -I rt -o hello hello.lean &amp;&amp; ./hello</code></pre>
+      <p>The compiler accepts a <a href="https://github.com/Lean-Client/lean-Solana-client#the-lean-you-can-write">deliberately small subset of Lean</a>. It writes machine code directly, without generating C or invoking an assembler or linker. For on-chain programs, the kit and AMM use <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>.</p>
+      <h2 id="compiler-proof">Bounds and overflow</h2>
+      <p>The compiler refuses an array access without a bounds proof and removes the corresponding runtime check. Lean’s kernel checks these proofs in continuous integration using the official toolchain. The compiler’s own overflow prover is tested, and its correctness remains unproven.</p>
+      <h2 id="compiler-status">Implementation and tests</h2>
+      <p>The compiler itself has no correctness proof. Continuous integration <a href="https://github.com/Lean-Client/lean-Solana-client#checked-against-the-real-lean">compares outputs with official Lean</a> for the test programs, except four that use raw system calls.</p>
+      <p>The <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/leanc">current compiler</a> is written in C. The team is rewriting it in Lean so it can compile itself. The <a href="https://github.com/Lean-Client/lean-Solana-client/blob/main/rt/Rt.lean">runtime</a> is already written in Lean.</p>
+    </article>
+    <nav class="d-turn" aria-label="Adjacent chapters"></nav>
   </div>
-
-
-  <!-- ------------------------------------------------------------ the map, and the words -->
-  <section class="paper" id="map" aria-labelledby="map-h">
-    <div class="wrap">
-      <div class="head one">
-        <div><span class="tag">the map</span><h2 id="map-h">Projects and source code</h2></div>
-      </div>
-      <table class="map">
-        <caption>Every part of Lean Client: what it is, its status, its repository, where to open it, and its licence</caption>
-        <thead><tr><th scope="col">part</th><th scope="col">what it is</th><th scope="col">status</th><th scope="col">repository</th><th scope="col">open it</th><th scope="col">licence</th></tr></thead>
-        <tbody>
-          <tr>
-            <th scope="row"><a href="#validator">The validator</a></th>
-            <td>a Solana validator client written in Lean&nbsp;4</td>
-            <td class="st">early</td>
-            <td data-l="repository"><a href="https://github.com/Lean-Client/lean-Solana-client">lean-Solana-client</a></td>
-            <td data-l="open it"><a href="/node#node">Public node</a></td>
-            <td data-l="licence">MIT</td>
-          </tr>
-          <tr>
-            <th scope="row"><a href="#compiler">The compiler</a></th>
-            <td>compiles a subset of Lean&nbsp;4 to Linux executables, including the validator</td>
-            <td class="st">usable today</td>
-            <td data-l="repository"><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/leanc">lean-Solana-client, <code>leanc/</code></a></td>
-            <td data-l="open it"><a href="https://github.com/Lean-Client/lean-Solana-client#compile-your-own-lean">Compile your own</a></td>
-            <td data-l="licence">MIT</td>
-          </tr>
-          <tr>
-            <th scope="row"><a href="#kit">Lean Solana Kit</a></th>
-            <td>for writing Solana programs in Lean</td>
-            <td class="st">usable today</td>
-            <td data-l="repository"><a href="https://github.com/Lean-Client/lean-solana-kit">lean-solana-kit</a></td>
-            <td data-l="open it"><a href="https://github.com/Lean-Client/lean-solana-kit/blob/main/docs/getting-started.md">Getting started</a></td>
-            <td data-l="licence">Apache-2.0</td>
-          </tr>
-          <tr>
-            <th scope="row"><a href="#amm">Lean AMM</a></th>
-            <td>a token exchange and launchpad</td>
-            <td class="st is-live">live</td>
-            <td data-l="repository"><a href="https://github.com/Lean-Client/lean-amm">lean-amm</a></td>
-            <td data-l="open it"><a href="/">Swap</a> · <a href="/pairs">Pairs</a> · <a href="/stake">Stake</a></td>
-            <td data-l="licence">Apache-2.0</td>
-          </tr>
-          <tr>
-            <th scope="row"><a href="#verify">Lean Verify</a></th>
-            <td>verified builds for programs written in Lean</td>
-            <td class="st">usable today</td>
-            <td data-l="repository"><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/verify">lean-Solana-client, <code>verify/</code></a></td>
-            <td data-l="open it"><a href="/verify">leanclient.app/verify</a></td>
-            <td data-l="licence">MIT</td>
-          </tr>
-          <tr>
-            <th scope="row"><a href="#launch">Lean Launch</a></th>
-            <td>scheduled SOL presales with one final price</td><td class="st is-live">mainnet v5</td>
-            <td data-l="repository"><a href="https://github.com/Lean-Client/lean-launch">lean-launch</a></td>
-            <td data-l="open it"><a href="https://launch.leanclient.app">Presales</a> · <a href="https://launch.leanclient.app/check">Check terms</a></td><td data-l="licence">See repository</td>
-          </tr>
-          <tr>
-            <th scope="row"><a href="#proofs">Lean Proofs</a></th>
-            <td>program evidence and checks</td><td class="st">directory</td>
-            <td data-l="repository"><a href="https://github.com/Lean-Client/lean-proofs">lean-proofs</a></td>
-            <td data-l="open it"><a href="https://proofs.leanclient.app">Directory</a> · <a href="https://proofs.leanclient.app/amm-v2">AMM v2</a></td><td data-l="licence">See repository</td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="aside">Find all five repositories and developer guides at <a href="https://github.com/Lean-Client">github.com/Lean-Client</a>.</p>
-      <p class="aside">The kit and Lean AMM use <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>,
-        Anatoly Yakovenko’s compiler from <a href="https://lean-lang.org">Lean 4</a> to Solana programs.</p>
-
-      <div class="card px words" id="words">
-        <span class="tag">words</span>
-        <h3>Words used on this page</h3>
-        <div class="cols">
-          <p><b>Lean 4</b> is a programming language in which code can carry mathematical proofs. Lean's kernel is the part of
-            Lean that checks them.</p>
-          <p><b>Proven</b> means a statement whose proof Lean has checked by machine. It holds for every case the statement
-            covers, and for nothing the statement leaves out.</p>
-          <p><b>Tested</b> means a check passed for specific examples, sometimes by comparison with Agave,
-            the official Lean toolchain or mainnet.</p>
-          <p><b>Verified build</b> means an independent service rebuilt a program from its public source and got exactly the
-            bytes on chain. The build record identifies the code that ran.</p>
-          <p><b>Frozen</b> means the program has no upgrade authority. Check the status of any other programs it calls separately.</p>
-        </div>
-        <p class="legend"><b>Live</b> programs run on mainnet. <b>Usable today</b> tools are available to install.
-          <b>Early</b> software can stop as it encounters network behavior it does not yet support.</p>
-      </div>
-    </div>
-  </section>
-  <div class="slab-gap"></div>
-
-
-  <!-- ------------------------------------------------------------ 01 markets -->
-  <section id="markets" aria-labelledby="markets-h">
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">01 · trading</span><h2 id="markets-h">Pairs and swaps</h2></div>
-        <p class="status"><b>Start without a wallet.</b> Browse pools and compare quotes. Connect when you’re ready to review a trade.</p>
-      </div>
-      <div class="part">
-        <div class="text">
-          <p><b>Find a market.</b> In <a href="/pairs">New pairs</a>, search by mint or pool address.
-            A mint identifies a token. A pool identifies one market for it. Two pools with the same symbols
-            can hold different tokens or charge different fees.</p>
-          <p><b>Read the chart.</b> Check the venue and quote token above the chart. Each candle shows the opening,
-            highest, lowest and closing prices for one interval. Switch to the line view for closing prices.
-            The trade list shows recent buys and sells of the first token in the pair.</p>
-          <p><b>Check the sample.</b> Lean v1 charts use prices after swaps. Lean v2 charts use recent finalized trades.
-            A dollar chart using today’s quote conversion can differ from the dollar price at the time of the trade.
-            LEAN/SOL on Meteora has its own history. A dash means data is unavailable and <b>≥</b> marks a lower bound.</p>
-          <p><b>Get a quote.</b> On <a href="/">Swap</a>, enter the amount you want to spend. The router compares
-            how much you could receive from direct swaps, two-pool routes, lSOL staking or redemption
-            and supported Jupiter quotes. The selected route can differ from the market you charted.</p>
-          <p><b>Before signing,</b> compare the route, price impact, fees and minimum received with your wallet’s
-            transaction. A larger order can move the price. Slippage sets how much less you’ll accept if the quote changes.</p>
-        </div>
-        <div class="side">
-          <div class="card px">
-            <span class="tag">compare pairs</span>
-            <p><b>Age</b> measures time since the pool opened. A token may have traded elsewhere for longer.</p>
-            <p><b>Liquidity</b> on Lean counts real reserves with a verified dollar price. The curve’s virtual
-              reserves affect price but cannot fund a withdrawal.</p>
-            <p><b>FDV</b> uses price times the current total token supply. Reported market cap can differ when
-              only part of the supply circulates. Neither figure measures available exit liquidity.</p>
-          </div>
-          <div class="card px">
-            <span class="tag">open</span>
-            <ul class="links">
-              <li><a href="/pairs"><b>Explore new pairs</b><span>Charts and trades</span></a></li>
-              <li><a href="/"><b>Compare routes</b><span>Swap</span></a></li>
-              <li><a href="https://amm.leanclient.app/docs#fees"><b>Fees and slippage</b><span>AMM guide</span></a></li>
-              <li><a href="https://amm.leanclient.app/docs#lsol"><b>lSOL conversions</b><span>AMM guide</span></a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <div class="slab-gap"></div>
-
-
-  <!-- ------------------------------------------------------------ 02 presales -->
-  <section class="paper" id="launch" aria-labelledby="launch-h">
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">02 · presales</span><h2 id="launch-h">Lean Launch</h2></div>
-        <p class="status is-live"><b>Mainnet v5 accepts SOL only.</b> The three venue builds are frozen. The cap applies to the whole sale. There is no per-wallet limit.</p>
-      </div>
-      <div class="part">
-        <div class="text">
-          <p><b>Choose how to launch.</b> In <a href="https://launch.leanclient.app">Lean Launch</a>, contributors
-            share one final sale price. For trading on a curve where each swap moves the price,
-            <a href="https://amm.leanclient.app/docs#v2-launch">open a v2 pool</a>.</p>
-          <p><b>Read the terms.</b> The creator deposits the supply and announces the terms at least a day
-            before contributions open. Check the mint, token allocations, minimum raise, hard cap and closing time.
-            Check the share going to liquidity, any protocol receiving funds or mint authority, and who can withdraw the position.</p>
-          <p><b>Check how the sale fills.</b> A pro rata sale stays open through its window and returns excess SOL
-            proportionally. A stop-at-cap sale accepts only the remaining room on the last contribution and can finalize when full.</p>
-          <p><b>Claim or recover SOL.</b> After finalization, claim the tokens and any excess SOL.
-            If the minimum is missed at closing or no one finalizes within two days of the scheduled end,
-            the contributor can reclaim the full deposit. Payments go to the contributor recorded on the receipt.</p>
-          <p><b>Check the venue.</b> A launch can use a frozen copy of Lean AMM, Raydium CPMM or Meteora DAMM v2.
-            For Raydium, check <code>lpDone</code> after finalization. Applying the liquidity terms takes a separate transaction.</p>
-        </div>
-        <div class="side">
-          <div class="card px">
-            <span class="tag">how the fee works</span>
-            <p><b>Lean takes 5% of accepted SOL at successful finalization.</b> No launch fee applies to sale tokens,
-              excess SOL or failed sales. Network fees and account rent are separate.</p>
-            <p>Suppose a pro rata sale collects 60 SOL and accepts 50 SOL. Contributors can claim back 10 SOL
-              between them. The fee is 2.5 SOL. The remaining 47.5 SOL goes to liquidity unless the terms
-              direct a share to a named protocol.</p>
-          </div>
-          <div class="card px">
-            <span class="tag">review a sale</span>
-            <ul class="links">
-              <li><a href="https://launch.leanclient.app/check"><b>Check a launch address</b><span>Lean Launch</span></a></li>
-              <li><a href="https://launch.leanclient.app"><b>Browse or plan a presale</b><span>Mainnet</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-launch#what-to-check"><b>Allocations and LP terms</b><span>v5 guide</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-launch#replay-v5"><b>Compare deployed builds</b><span>Replay v5</span></a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <div class="slab-gap"></div>
-
-
-  <!-- ------------------------------------------------------------ 03 evidence -->
-  <section id="proofs" aria-labelledby="proofs-h">
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">03 · program evidence</span><h2 id="proofs-h">Lean Proofs</h2></div>
-        <p class="status"><b>Start with the program address.</b> Check who can change the code, which build was checked and what the theorem says.</p>
-      </div>
-      <div class="part">
-        <div class="text">
-          <p><b>Find the deployment.</b> Search the <a href="https://proofs.leanclient.app">directory</a> for the program.
-            An upgrade authority can change the code at the same address. If the build differs, treat the earlier
-            evidence as historical. If a chain check is unavailable, the match is unresolved.</p>
-          <p><b>Read the statement.</b> A model proof describes an abstraction. A source proof concerns a Lean function.
-            A bytecode proof concerns specified instructions under a model of Solana’s runtime.
-            Open the assumptions to see which inputs, accounts and external calls the proof covers.</p>
-          <p><b>Try AMM v2.</b> On the <a href="https://proofs.leanclient.app/amm-v2">evidence page</a>, check the mainnet
-            result, choose a swap or fee calculation and compare its source and compiled claims.
-            The compiled proofs cover selected paths. Replay examples show individual executions.</p>
-          <p><b>Try Lean Launch.</b> The <a href="https://github.com/Lean-Client/lean-launch#proof-coverage">v5 source proofs</a>
-            cover selected terms, receipt accounting, claim and refund behavior. They exclude
-            <code>Finalize</code> and <code>LockLp</code>. Fee transfers, pool funding and liquidity disposition
-            therefore remain outside those proofs.</p>
-        </div>
-        <div class="side">
-          <div class="card px">
-            <span class="tag">before relying on a result</span>
-            <p>Check which vaults the statement names and what it assumes about token transfers. A proof of a
-              price formula leaves questions about token authorities, liquidity and the issuer’s actions open.</p>
-            <p>For a source-to-build comparison, use <a href="/verify">Lean Verify</a>. A matching build alone
-              establishes no claim about how funds move.</p>
-          </div>
-          <div class="card px">
-            <span class="tag">read further</span>
-            <ul class="links">
-              <li><a href="https://proofs.leanclient.app/#read"><b>Read directory entries</b><span>Evidence levels</span></a></li>
-              <li><a href="https://proofs.leanclient.app/amm-v2"><b>AMM v2 evidence</b><span>Statements and replay</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-launch#proof-coverage"><b>Presale proofs</b><span>Scope and exclusions</span></a></li>
-              <li><a href="https://proofs.leanclient.app/checker"><b>How checking works</b><span>Checker</span></a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <div class="slab-gap"></div>
-
-
-  <!-- ------------------------------------------------------------ 04 agent tools -->
-  <section class="paper" id="agents" aria-labelledby="agents-h">
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">04 · agent tools</span><h2 id="agents-h">Connect with MCP</h2></div>
-        <p class="status">Choose <b>Streamable HTTP</b> in a Model Context Protocol client and enter one server URL.
-          Start with a read-only request.</p>
-      </div>
-      <div class="g3">
-        <div class="card px">
-          <h3>Compare pools</h3>
-          <p><code>https://amm.leanclient.app/mcp</code></p>
-          <p>Use <code>list_v2_pools</code> to find a pair by mint. Ask <code>get_v2_pool</code> for its fees and
-            reserves, then <code>quote_v2_swap</code> for a specific input. Unversioned pool tools use v1.</p>
-          <p><a href="https://amm.leanclient.app/agents#v2-tools">AMM tools and examples</a></p>
-        </div>
-        <div class="card px">
-          <h3>Check a presale</h3>
-          <p><code>https://launch.leanclient.app/mcp</code></p>
-          <p>Give <code>check_presale</code> the sale address. Ask for the network, token allocations,
-            fee on accepted SOL, refund conditions and liquidity destination. Use <code>proof_status</code> to review coverage.</p>
-          <p><a href="https://launch.leanclient.app/agents">Launch prompts and tools</a></p>
-        </div>
-        <div class="card px">
-          <h3>Practice a proof</h3>
-          <p><code>https://proofs.leanclient.app/mcp</code></p>
-          <p>Find a closed example with <code>list_practice</code>. Read <code>get_statement</code> and check
-            the statement and environment hashes before working locally. Practice has no payout.
-            Hosted submissions are paused.</p>
-          <p><a href="https://proofs.leanclient.app/agents">Proof practice guide</a></p>
-        </div>
-      </div>
-      <p class="aside">The AMM and Launch tools can prepare unsigned instructions or transactions. Review the
-        programs, accounts, recipients and amounts, then simulate independently before signing in your wallet.
-        Keep recovery phrases and signing keys out of prompts.</p>
-    </div>
-  </section>
-  <div class="slab-gap"></div>
-
-
-  <!-- ------------------------------------------------------------ 05 the validator -->
-  <section id="validator" aria-labelledby="validator-h">
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">05 · validator</span><h2 id="validator-h">The validator</h2></div>
-        <p class="status"><b>Early.</b> Follow the <a href="/node#node">public mainnet node</a> to see its
-          current progress and voting activity.</p>
-      </div>
-      <div class="part">
-        <div class="text">
-          <p>A validator client is the software a machine runs to take part in Solana: receive blocks, check them, run their
-            transactions, and vote on the result. Ours is an independent implementation, written from scratch in Lean&nbsp;4,
-            in one program, <code>leansol</code>. It joins the gossip network and checks every signature it hears. It receives
-            each block in pieces and verifies it. It loads Solana's state from a snapshot, executes every transaction of every
-            block, and compares its result with the one the block's leader signed. It can vote under Alpenglow, Solana's
-            consensus rules, and has the code to build blocks as a leader.</p>
-          <p><b>What is proven.</b> Every array access in its source is proven in bounds: the build refuses one written without
-            a proof, and Lean's kernel checks the proofs in CI. The voting rules carry theorems: no two votes
-            that contradict each other, also after a restart, and a decision for every slot by its deadline.</p>
-          <p><b>What is tested, not proven.</b> Everything else: execution, cryptography, networking, block production.
-            Execution agreed with Agave, the reference client, on all 47,071 shared instruction fixtures (run of 5 December
-            2026), and it is checked against mainnet block after block: if a result differs, it stops.</p>
-          <p><b>Where it stands.</b> It has voted on mainnet. Block production is written and tested on mainnet blocks; the
-            public node has not yet had a leader slot. When mainnet does something the validator does not model, it stops
-            instead of going on wrong. That has happened several times, sometimes for hours, and each fix needed a person. It
-            can also fall behind the chain without stopping. While stopped or behind, it does not vote usefully.</p>
-        </div>
-        <div class="side">
-          <div class="card px">
-            <span class="tag">start</span>
-            <p><b>1. Build it and watch the network.</b> Needs Linux x86&#8209;64, git and make. No C compiler and no Lean
-              installation.</p>
-            <div class="cmd"><code><span>git clone https://github.com/Lean-Client/lean-Solana-client</span><span>cd lean-Solana-client</span><span>make &amp;&amp; make test</span><span>./build/leansol</span></code></div>
-            <p>It joins mainnet's gossip and shows a dashboard. Nothing has to be opened inbound.</p>
-            <p><b>2. Or download the release.</b></p>
-            <div class="cmd"><code><span>curl -LO https://github.com/Lean-Client/lean-Solana-client/releases/latest/download/leansol-x86_64-linux</span><span>chmod +x leansol-x86_64-linux &amp;&amp; ./leansol-x86_64-linux</span></code></div>
-            <p>The release binary joins gossip and verifies blocks. To execute and vote, build from source (step 1).</p>
-            <p><b>3. Execute the chain and vote.</b> This needs a build from source, a large server, and someone to look after
-              it: someone who can read a log and rebuild from source when it stops. The README has the commands.</p>
-          </div>
-          <div class="card px">
-            <span class="tag">links</span>
-            <ul class="links">
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client"><b>Repository</b><span>lean-Solana-client</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client#install"><b>Install, and the steps after it</b><span>README</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client#what-is-proven-about-it"><b>What is proven about it</b><span>README</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/proofs/Proofs"><b>The vote theorems</b><span>proofs/Proofs/</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client#limits-and-roadmap"><b>Limits</b><span>README</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client#checked-against-the-shared-conformance-fixtures"><b>Compared with Agave</b><span>README</span></a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-
-  <!-- ------------------------------------------------------------ 06 the compiler -->
-  <div class="slab-gap"></div>
-  <section class="paper" id="compiler" aria-labelledby="compiler-h">
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">06 · compiler</span><h2 id="compiler-h">The compiler</h2></div>
-        <p class="status"><b>Usable today.</b> It builds the validator.</p>
-      </div>
-      <div class="part">
-        <div class="text">
-          <p><code>leanc</code> is our own compiler. (Lean itself ships an unrelated tool of the same name.) It turns a small,
-            deliberately simple subset of Lean&nbsp;4 into a single Linux program for x86&#8209;64. It writes the machine code
-            itself: no C is generated, and no assembler or linker is run. It builds the validator. It does not build on-chain
-            programs: the kit and Lean AMM use lean-svm for those. A copy of the compiler is checked into the repository, so
-            building the validator needs only git and make.</p>
-          <p><b>What is proven.</b> Nothing about the compiler itself. Its part in the validator's proofs: the build refuses an
-            array access written without a proof that it stays in bounds, and leaves out the check that the proof makes
-            unnecessary, so a proven check costs nothing when the program runs. Lean's kernel checks those proofs in CI, with
-            the official Lean toolchain. Number overflow is ruled out by the compiler's own prover, which is tested, not
-            proven.</p>
-          <p><b>What is tested, not proven.</b> That the compiler translates Lean faithfully. Its output on its test programs,
-            except four that use raw system calls, is compared with the official Lean toolchain's in CI.</p>
-          <p><b>Where it stands.</b> The compiler is written in C today. We are rewriting it in Lean, so that it can compile
-            itself: that rewrite is <b>in progress</b>. Until it is done, the C compiler is the one in use.</p>
-        </div>
-        <div class="side">
-          <div class="card px">
-            <span class="tag">start</span>
-            <div class="cmd" style="margin-top: 0"><code><span>git clone https://github.com/Lean-Client/lean-Solana-client &amp;&amp; cd lean-Solana-client &amp;&amp; make</span><span>./build/leanc -I rt -o hello hello.lean &amp;&amp; ./hello</span></code></div>
-            <p>The first line builds the validator with the checked-in compiler. The second compiles a program of your own, a
-              <code>hello.lean</code> that you write (<a href="https://github.com/Lean-Client/lean-Solana-client#compile-your-own-lean">the README
-              has one to copy</a>). The compiler accepts a subset of Lean&nbsp;4 and makes programs for Linux
-              x86&#8209;64 only; the README lists what you can write.</p>
-          </div>
-          <div class="card px">
-            <span class="tag">links</span>
-            <ul class="links">
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/leanc"><b>Source</b><span>leanc/</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client#the-lean-you-can-write"><b>The Lean you can write</b><span>README</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client#checked-against-the-real-lean"><b>Checked against official Lean</b><span>README</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client/blob/main/bootstrap/README.md"><b>The checked-in copy</b><span>bootstrap/README.md</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client/blob/main/rt/Rt.lean"><b>The runtime, in Lean</b><span>rt/Rt.lean</span></a></li>
-              <li><a href="https://lean-lang.org"><b>Lean 4</b><span>lean-lang.org</span></a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <div class="slab-gap"></div>
-
-
-  <!-- ------------------------------------------------------------ 07 Lean Solana Kit -->
-  <section id="kit" aria-labelledby="kit-h">
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">07 · developer kit</span><h2 id="kit-h">Lean Solana Kit</h2></div>
-        <p class="status"><b>Usable today.</b> Tested on Linux x86&#8209;64.</p>
-      </div>
-      <div class="part">
-        <div class="text">
-          <p>Lean Solana Kit is for writing your own Solana programs in Lean, where you can also state what a program must do
-            and have the computer check it. It has three pieces. <b>Kit</b> is a library of the small building blocks every
-            program needs: signer, owner and key checks, overflow-checked math, lamport moves, token calls.
-            Some of them are lean-svm's own functions; for those, Kit supplies the theorems.
-            <b><code>lsk</code></b> is a command with six steps: <code>new</code>, <code>build</code>, <code>test</code>,
-            <code>prove</code>, <code>deploy</code>, <code>verify</code>. The last two print the commands for you to run; they
-            touch no wallet. <b>The prover</b> holds a description, in Lean, of Solana's bytecode (the compiled form its
-            programs run in). With no proof written by hand, it tries to prove that your compiled program matches your
-            source.</p>
-          <p><b>What is proven.</b> Each building block comes with a theorem that says what it does; the blocks that call other
-            programs are proven under stated assumptions about those programs. And, for the starter program and small programs
-            like it: whenever the compiled program finishes, the Lean source gives the same result and leaves the same account
-            bytes. That proof does not rest on the compiler being right. Since v0.2.0 this includes small programs that pay
-            through the System or Token program, under two stated assumptions: inputs laid out as Solana lays them out, and a
-            call answered from what it contains (argued from Agave's code, not proven).</p>
-          <p><b>What is tested, not proven.</b> Every other program. The prover does not yet handle larger programs that call
-            other programs, most loops, or every Kit block. Then <code>lsk prove</code> says <code>NOT PROVEN</code>, and the program
-            is tested in LiteSVM, a local test runtime built from Agave's code.</p>
-          <p><b>Where it stands.</b> New: first released in December 2026. It builds on lean-svm, Anatoly Yakovenko's
-            compiler from Lean to Solana programs; that compiler is his work, not ours. Proofs are not an audit.</p>
-        </div>
-        <div class="side">
-          <div class="card px">
-            <span class="tag">start</span>
-            <div class="cmd" style="margin-top: 0"><code><span>curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none</span><span>git clone --branch v0.2.0 https://github.com/Lean-Client/lean-solana-kit</span><span>export PATH="$HOME/.elan/bin:$PWD/lean-solana-kit/bin:$PATH"</span><span>lsk new hello &amp;&amp; cd hello &amp;&amp; lsk test &amp;&amp; lsk prove</span></code></div>
-            <p>Needs Linux x86&#8209;64, git, curl, Node.js and Rust. About five minutes the first time; it ends with
-              <code>bytecode: PROVEN</code>. The starter is a counter, with a proof of what a successful add does. You install
-              the kit by cloning the tag. There is no package: the packages named <code>lsk</code> on npm and crates.io are
-              not ours.</p>
-          </div>
-          <div class="card px">
-            <span class="tag">links</span>
-            <ul class="links">
-              <li><a href="https://github.com/Lean-Client/lean-solana-kit"><b>Repository</b><span>lean-solana-kit</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-solana-kit/blob/main/docs/getting-started.md"><b>Getting started, six steps</b><span>docs/getting-started.md</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-solana-kit/blob/main/docs/kit.md"><b>Kit reference</b><span>docs/kit.md</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-solana-kit/blob/main/Spec/AUTO.md"><b>What the prover covers</b><span>Spec/AUTO.md</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-solana-kit/tree/main/templates/program"><b>The starter program</b><span>templates/program/</span></a></li>
-              <li><a href="https://github.com/aeyakovenko/lean-svm"><b>lean-svm</b><span>aeyakovenko/lean-svm</span></a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-
-  <!-- ------------------------------------------------------------ 08 Lean AMM -->
-  <div class="slab-gap"></div>
-  <section class="paper" id="amm" aria-labelledby="amm-h">
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">08 · liquidity</span><h2 id="amm-h">Lean AMM</h2></div>
-        <p class="status is-live"><b>Live</b> on Solana mainnet. The AMM v2 program is upgradeable.</p>
-      </div>
-      <div class="part">
-        <div class="text">
-          <p><b>Launch on a curve.</b> In <a href="/#launch">Launch</a>, choose the quote token and initial valuation.
-            Deposit the new token supply. Buyers bring the quote token as they trade. Budget SOL for account rent and
-            transaction fees. For contributions at one price, see <a href="#launch">Lean Launch presales</a>.</p>
-          <p><b>Provide liquidity.</b> Open <a href="/#pools">Pools</a> and check the pair, fees, range and lock terms.
-            A v2 position has its own NFT. Its holder can claim fees and withdraw unlocked liquidity. In an adjustable
-            pool, the sole holder can change the price and reserves while the position is fully unlocked.</p>
-          <p><b>Read the fee.</b> The v2 protocol share comes out of the pool fee. The rate can change over time
-            or with volatility. Check mint controls and any transfer fees separately.
-            The <a href="https://amm.leanclient.app/docs#v2-fees">fee reference</a> shows how each split works.</p>
-          <p><b>Check the version.</b> Existing v1 pools use LP tokens. The <a href="https://amm.leanclient.app/docs#proofs">v1 arithmetic proofs</a>
-            cover swap, deposit and withdrawal formulas. <span data-amm-bytes>A separate theorem compares one compiled build
-            with its Lean source on specified inputs under assumptions about calls to other programs. It excludes some account layouts
-            and compute exhaustion. End-to-end fund movements are covered by tests.</span>
-            Use the <a href="https://proofs.leanclient.app/amm-v2">v2 evidence</a> for newer pools.</p>
-          <p><b>Stake SOL.</b> The <a href="/stake">Stake view</a> uses a separate SPL stake pool. Its receipt token is lSOL.
-            Check the reserve before requesting an immediate withdrawal. The pool delegates to the
-            <a href="/node#node">public validator</a> and falls outside the AMM proofs.</p>
-        </div>
-        <div class="side">
-          <div class="card px">
-            <span class="tag">reproduce v1 checks</span>
-            <p>Run these commands from the <a href="https://github.com/Lean-Client/lean-amm">AMM repository</a> on main.</p>
-            <div class="cmd"><code><span>make onchain PROGRAM=AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E</span><span>lake build AmmProofs.Deployed</span></code></div>
-            <p>The first command compares the local build with mainnet. The second checks the proofs.
-              Both need Lean through elan. The first also needs the Solana CLI.</p>
-          </div>
-          <div class="card px">
-            <span class="tag">links</span>
-            <ul class="links">
-              <li><a href="https://amm.leanclient.app/docs"><b>Lean AMM reference</b><span>amm.leanclient.app/docs</span></a></li>
-              <li><a href="https://amm.leanclient.app/docs#v2-positions"><b>Manage positions</b><span>V2 guide</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-amm"><b>Repository</b><span>lean-amm</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-amm/blob/main/LeanAmm/Math.lean"><b>The proven formulas</b><span>LeanAmm/Math.lean</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-amm/blob/main/AmmSpec/Amm/AmmFinal.lean"><b>Bytecode against source</b><span>AmmSpec/Amm/AmmFinal.lean</span></a></li>
-              <li><a href="https://verify.osec.io/status/AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E"><b>The verifier's record</b><span>verify.osec.io</span></a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <div class="slab-gap"></div>
-
-
-  <!-- ------------------------------------------------------------ 09 Lean Verify -->
-  <section id="verify" aria-labelledby="verify-h">
-    <div class="wrap">
-      <div class="head">
-        <div><span class="tag">09 · verified builds</span><h2 id="verify-h">Lean Verify</h2></div>
-        <p class="status"><b>Usable today.</b> One image, for one Lean version, on linux/amd64.</p>
-      </div>
-      <div class="part">
-        <div class="text">
-          <p>When you deploy a program on Solana, people can see only its compiled bytes. A public verifier, run by OtterSec,
-            rebuilds a program from its public repository and reports whether the result is exactly the bytes on chain. That
-            verifier rebuilds programs inside a Docker image and expects a Rust build. Lean Verify is an image in which that
-            build step runs your Lean build instead, with the official Lean release (4.36.0, the only version offered today).</p>
-          <p><b>What is proven.</b> Nothing: Lean Verify is not a proof tool. A verified build says one thing: the public
-            source builds to the bytes on chain. It is not an audit. If your build runs <code>lake build</code>, the theorems
-            in the modules it builds are checked before anything is compiled.</p>
-          <p><b>What is tested, not proven.</b> The method. Lean AMM is verified by the same method, with its own earlier
-            image.</p>
-          <p><b>Where it stands.</b> New: no program is on record as verified through this image yet.</p>
-        </div>
-        <div class="side">
-          <div class="card px">
-            <span class="tag">start</span>
-            <p>From your program's repository:</p>
-            <div class="cmd"><code><span>alias lean-verify='docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/build" ghcr.io/midtermdev/lean-verify:4.36.0'</span><span>lean-verify init &lt;name&gt; '&lt;your build command&gt;'</span><span>lean-verify check &lt;PROGRAM ADDRESS&gt;</span></code></div>
-            <p><code>init</code> records how your program builds. <code>check</code> builds it, compares it with the program on
-              chain, and prints the two commands that publish the result. Needs Docker. Publishing also needs the
-              solana-verify tool and the program's upgrade authority. In a kit
-              project, <code>lsk verify &lt;PROGRAM&gt;</code> prints these steps; you run them.</p>
-          </div>
-          <div class="card px">
-            <span class="tag">links</span>
-            <ul class="links">
-              <li><a href="/verify"><b>The Verify page</b><span>leanclient.app/verify</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client#verify-your-lean-program"><b>Guide</b><span>README</span></a></li>
-              <li><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/verify"><b>Source</b><span>verify/</span></a></li>
-              <li><a href="https://github.com/users/MidTermDev/packages/container/package/lean-verify"><b>The image</b><span>ghcr.io</span></a></li>
-              <li><a href="https://github.com/solana-foundation/solana-verifiable-build"><b>solana-verify</b><span>solana-foundation</span></a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-
-  <!-- ------------------------------------------------------------ 10 node and data -->
-  <div class="slab-gap"></div>
-  <section class="paper" id="data" aria-labelledby="data-h">
-    <div class="wrap">
-      <div class="head one">
-        <div><span class="tag">10 · node and data</span><h2 id="data-h">Node and data</h2></div>
-      </div>
-      <div class="g3">
-        <div class="card px"><h3>Follow the node</h3>
-          <p>The <a href="/node#node">mainnet dashboard</a> shows peers discovered through gossip,
-            verified blocks and transactions replayed by the executor. Check the vote account separately
-            to see whether the validator is voting.</p>
-          <p><a href="/api/summary.json">Node summary in JSON</a></p></div>
-        <div class="card px"><h3>Inspect execution</h3>
-          <p>The <a href="/programs">executor profile</a> ranks programs by time since the last restart.
-            Compare call count, time per compute unit and share of execution time. These measurements
-            describe one machine.</p>
-          <p><a href="/api/programs.json">Program data in JSON</a></p></div>
-        <div class="card px"><h3>Use the raw data</h3>
-          <p>Read <a href="/metrics">node metrics</a> or the larger <a href="/api/nodes.json">peer list</a>.
-            These feeds power the dashboard. Their fields can change as the client evolves.</p>
-          <p><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/web">Dashboard source</a></p></div>
-      </div>
-    </div>
-  </section>
-
+  <aside class="d-outline" aria-label="Chapter outline">
+    <strong>On this page</strong>
+    <nav id="doc-outline" aria-label="Article sections"></nav>
+    <a href="#top" class="d-up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg>Back to top</a>
+  </aside>
+  <div class="d-sr" id="doc-notice" role="status"></div>
 </main>
 
 <!-- shared footer -->
-<footer>
+<footer class="lc-foot">
   <div class="wrap">
-    <div class="lc"><svg viewBox="0 0 643 602" style="color: #fff" aria-hidden="true"><use href="#lc"/></svg></div>
-    <p><b>Lean Client</b>Open-source software for Solana, built around Lean 4. Each part says what is proven and what is only tested.</p>
-    <nav aria-label="Site">
-      <span class="tag">Site</span>
-      <a href="/">Home</a>
-      <a href="/docs">Docs</a>
+    <div class="lc-intro">
+      <a class="lc-mark" href="/"><img src="/s/logo.svg" width="31" height="31" alt="">Lean Client</a>
+      <p>Open-source Solana software built with Lean.</p>
+    </div>
+    <nav aria-label="Products">
+      <strong>Products</strong>
+      <a href="/#swap">Swap</a>
+      <a href="/pairs">New pairs</a>
+      <a href="/#launch">Launchpad</a>
+      <a href="https://launch.leanclient.app/">Presales ↗</a>
+      <a href="/#stake">Stake SOL</a>
+    </nav>
+    <nav aria-label="Developers">
+      <strong>Developers</strong>
+      <a href="/docs">Project docs</a>
+      <a href="https://amm.leanclient.app/docs">AMM guide</a>
+      <a href="https://amm.leanclient.app/agents">Agent tools</a>
+      <a href="https://github.com/Lean-Client">GitHub ↗</a>
+    </nav>
+    <nav aria-label="Verification">
+      <strong>Verification</strong>
+      <a href="https://proofs.leanclient.app/">Program proofs ↗</a>
+      <a href="/verify">Verify a build</a>
       <a href="/node#node">Public node</a>
       <a href="/programs">Executor profile</a>
-      <a href="/verify">Lean Verify</a>
     </nav>
-    <nav aria-label="Apps">
-      <span class="tag">Apps</span>
-      <a href="https://amm.leanclient.app">Lean AMM <span aria-hidden="true">↗</span></a>
-      <a href="https://amm.leanclient.app/stake">Stake pool <span aria-hidden="true">↗</span></a>
-      <a href="https://proofs.leanclient.app">Lean Proofs <span aria-hidden="true">↗</span></a>
-            <a href="https://launch.leanclient.app">Lean Launch <span aria-hidden="true">↗</span></a>
-    </nav>
-    <nav aria-label="Code">
-      <span class="tag">Code</span>
-      <a href="https://github.com/Lean-Client/lean-Solana-client">lean-Solana-client</a>
-      <a href="https://github.com/Lean-Client/lean-solana-kit">lean-solana-kit</a>
-      <a href="https://github.com/Lean-Client/lean-amm">lean-amm</a>
-      <a href="https://github.com/Lean-Client/lean-proofs">lean-proofs</a>
-      <a href="https://github.com/Lean-Client/lean-Solana-client/releases">Releases</a>
-    </nav>
-    <p class="fine">The validator, the compiler, Lean Verify and this site are MIT licensed. Lean Solana Kit and Lean AMM are
-      Apache-2.0. The kit and Lean AMM build on <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>, Anatoly Yakovenko's
-      compiler from Lean to Solana programs. Proofs and verified builds are not an audit.</p>
   </div>
 </footer>
 <!-- /shared footer -->
@@ -818,17 +437,6 @@ $('theme').addEventListener('click', () => {
 showTheme();
 addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 8), { passive: true });
 
-for (const box of document.querySelectorAll('.cmd')) {
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'copy'; b.textContent = 'copy';
-  b.setAttribute('aria-label', 'Copy these commands');
-  b.addEventListener('click', async () => {
-    const text = [...box.querySelectorAll('code span')].map((l) => l.textContent).join('\n');
-    try { await navigator.clipboard.writeText(text); b.textContent = 'copied'; b.classList.add('done'); }
-    catch (err) { b.textContent = 'select it'; }
-    setTimeout(() => { b.textContent = 'copy'; b.classList.remove('done'); }, 1600);
-  });
-  box.append(b);
-}
 </script>
 </body>
 </html>
