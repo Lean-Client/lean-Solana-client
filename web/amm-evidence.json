@@ -1,0 +1,674 @@
+{
+  "program": "E7t84KhzNoYonT5UmzYKPVvW3WJKazj2Q34A1fhiCDJs",
+  "sha256": "487a7a9b77bdb4a2f12bea1482d107440af0ebce31aad5214338e36756d8e640",
+  "size": 44616,
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "sourceRef": "7aea48c4d4a68fee",
+  "sourceSha256": "7aea48c4d4a68feea3c3961c8510efa05207e5994d32a590d5c2d8d4588acd5a",
+  "archive": "/amm-evidence/lean-amm-v2-487a7a9b77bd-7aea48c4d4a68fee.tar.gz",
+  "archiveSha256": "b1b08390554d6c1a9fbff44bbf9386bb39aed09170a317eeb1f9459a5222a4bc",
+  "replay": "(\n  set -eu\n  work=$(mktemp -d)\n  cd \"$work\"\n  curl -fsSL 'https://proofs.leanclient.app/amm-evidence/lean-amm-v2-487a7a9b77bd-7aea48c4d4a68fee.tar.gz' -o proofs.tar.gz\n  printf '%s  %s\\n' 'b1b08390554d6c1a9fbff44bbf9386bb39aed09170a317eeb1f9459a5222a4bc' proofs.tar.gz | sha256sum -c -\n  tar -xzf proofs.tar.gz\n  cd lean-amm-v2-487a7a9b77bd-7aea48c4d4a68fee\n  nice -n 19 sh replay.sh\n)",
+  "dependencies": [
+    {
+      "name": "lean-svm",
+      "revision": "0b534f9df7dbb53c39579a1c89f827b26ae20e42",
+      "url": "https://github.com/aeyakovenko/lean-svm"
+    },
+    {
+      "name": "lean-solana-kit",
+      "revision": "490190a5da8e195a93a172203863c15a6e5abf7f",
+      "url": "https://github.com/Lean-Client/lean-solana-kit"
+    }
+  ],
+  "limitations": [
+    "The release record identifies the program deployed at mainnet slot 480,486,410. Offline replay checks its build hash. Verify current on-chain bytes separately because the program can be upgraded.",
+    "Lean checks specific source functions and conditional theorems about the kit’s sBPF interpreter. General equivalence between the source and every compiled execution remains open.",
+    "The ELF decoder, interpreter and modeled external calls determine what the compiled checks mean. The nested write monitor checks replay runs. Unmonitored swaps still require helper-call assumptions or a proof of the write bounds.",
+    "Replay compares synthetic inputs and account bytes before error rollback. Signatures, token extensions, transfer hooks and settlement in the full runtime need independent checks."
+  ],
+  "handlers": [
+    {
+      "tag": 0,
+      "name": "Create pool",
+      "summary": "Fund the two vaults and issue the first position NFT.",
+      "limits": "The funding and NFT checks use example accounts. Arbitrary mint and authority configurations remain open."
+    },
+    {
+      "tag": 1,
+      "name": "Add liquidity",
+      "summary": "Compute the new liquidity and round each required deposit up.",
+      "limits": "The arithmetic starts with the amounts received. Refunds and token transfers only have example coverage."
+    },
+    {
+      "tag": 2,
+      "name": "Remove liquidity",
+      "summary": "Round each proportional withdrawal down and check both minimums.",
+      "limits": "Minimums apply to gross amounts. A token can withhold part of the transfer."
+    },
+    {
+      "tag": 3,
+      "name": "Swap",
+      "summary": "Price against real plus virtual reserves, split the fee and check the output balance.",
+      "limits": "The strongest minimum check assumes specific helper calls preserve memory. Actual token behavior remains external."
+    },
+    {
+      "tag": 4,
+      "name": "Claim LP fees",
+      "summary": "Use the position’s fee checkpoint to calculate earnings and pay accrued fees.",
+      "limits": "The rounding theorem covers one distribution. It does not establish solvency across an arbitrary sequence of claims."
+    },
+    {
+      "tag": 5,
+      "name": "Lock liquidity",
+      "summary": "Move unlocked units into permanent and vesting balances.",
+      "limits": "The compiled result covers permanent locking without current or requested vesting. General schedules and later operations remain open."
+    },
+    {
+      "tag": 6,
+      "name": "Claim protocol fees",
+      "summary": "Check the configured recipient and clear the selected fee balance.",
+      "limits": "The compiled proof follows the checks and transfer arguments. Final settlement depends on the token program."
+    },
+    {
+      "tag": 7,
+      "name": "Adjust range",
+      "summary": "Check the liquidity restrictions and apply the new reserve settings.",
+      "limits": "Excluding other holders requires a consistent total across positions. Account relationships depend on additional assumptions."
+    },
+    {
+      "tag": 8,
+      "name": "Open position",
+      "summary": "Create an empty position and issue its NFT in a fixed pool.",
+      "limits": "NFT issuance uses a model of mint authority removal. Full token-program execution remains outside this check."
+    }
+  ],
+  "claims": [
+    {
+      "id": "source-add-step-ok",
+      "kind": "source",
+      "title": "Deposits cover the new shares",
+      "statement": "The liquidity increase is positive and meets the requested minimum. Each required payment rounds up in proportion to reserves and stays within the amount supplied.",
+      "assumptions": "The source addStep calculation succeeds with the observed deposits, real reserves and outstanding liquidity.",
+      "limits": "This statement ends at the computed payments. External token movements and refunds are separate steps.",
+      "name": "LeanAmmV2.Proofs.addStep_ok",
+      "file": "LeanAmmV2/Proofs/Steps.lean",
+      "line": 187,
+      "tags": [
+        1
+      ]
+    },
+    {
+      "id": "source-remove-step-ok",
+      "kind": "source",
+      "title": "Withdrawals round down",
+      "statement": "Each gross payout equals the position’s proportional share rounded down. It meets the specified minimum and stays within the corresponding reserve.",
+      "assumptions": "The source removeStep calculation succeeds for the requested liquidity reduction.",
+      "limits": "A transfer fee may reduce the amount that reaches the recipient.",
+      "name": "LeanAmmV2.Proofs.removeStep_ok",
+      "file": "LeanAmmV2/Proofs/Steps.lean",
+      "line": 233,
+      "tags": [
+        2
+      ]
+    },
+    {
+      "id": "source-swap-in-ok",
+      "kind": "source",
+      "title": "Swaps with the fee on input",
+      "statement": "The total fee rounds up on received input. The curve prices the remainder. The protocol cut fits inside the fee, the output is positive and below the real reserve, and the effective reserve product cannot fall.",
+      "assumptions": "The swapIn calculation succeeds and the compounding share is at most 10,000 basis points.",
+      "limits": "This covers the supplied reserves and rates. The token transfers and the origin of those inputs are separate questions.",
+      "name": "LeanAmmV2.Proofs.swapIn_ok",
+      "file": "LeanAmmV2/Proofs/Steps.lean",
+      "line": 47,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "source-swap-out-ok",
+      "kind": "source",
+      "title": "Swaps with the fee on output",
+      "statement": "Gross output is the constant-product quote rounded down and stays below the real reserve. The fee rounds up on that output, includes the protocol cut and leaves a positive payout. The effective reserve product cannot fall.",
+      "assumptions": "The swapOut calculation succeeds and the compounding share is at most 10,000 basis points.",
+      "limits": "The computed payout can differ from the receiving account’s net increase.",
+      "name": "LeanAmmV2.Proofs.swapOut_ok",
+      "file": "LeanAmmV2/Proofs/Steps.lean",
+      "line": 118,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "source-protocol-rate-to-nat",
+      "kind": "source",
+      "title": "The protocol share follows three brackets",
+      "statement": "Below 0.5% the protocol takes half the fee rate. From 0.5% through 1% it takes 0.25%. Above 1% it adds one tenth of the excess over 1% to that 0.25%.",
+      "assumptions": "The input is a 64-bit rate in parts per billion. Integer division rounds down.",
+      "limits": "This formula splits the pool fee. Conversion from rates to integer token amounts is a separate operation.",
+      "name": "LeanAmmV2.Proofs.protocolRate_toNat",
+      "file": "LeanAmmV2/Proofs/Fees.lean",
+      "line": 15,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "source-protocol-rate-le",
+      "kind": "source",
+      "title": "The protocol share fits inside the fee",
+      "statement": "For every possible fee word, the protocol rate is at most the supplied fee rate.",
+      "assumptions": "Both rates use the same parts-per-billion units.",
+      "limits": "Account transfers and rounding of charged amounts require separate checks.",
+      "name": "LeanAmmV2.Proofs.protocolRate_le",
+      "file": "LeanAmmV2/Proofs/Fees.lean",
+      "line": 69,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "source-protocol-rate-step",
+      "kind": "source",
+      "title": "A one-unit fee change has a bounded effect",
+      "statement": "Increasing the fee by one part per billion changes the protocol rate by zero or one part per billion.",
+      "assumptions": "Adding one to the 64-bit input must fit without wrapping.",
+      "limits": "The bound applies to the rate. A token payment also depends on trade size.",
+      "name": "LeanAmmV2.Proofs.protocolRate_step",
+      "file": "LeanAmmV2/Proofs/Fees.lean",
+      "line": 57,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "source-lp-rate-le",
+      "kind": "source",
+      "title": "The combined rate has a ceiling",
+      "statement": "The rate returned by lpRate is at most 890 million parts per billion, or 89%.",
+      "assumptions": "The base and variable inputs are 64-bit words.",
+      "limits": "This proves the ceiling on the output. It leaves the time schedule and volatility calculation open.",
+      "name": "LeanAmmV2.Proofs.lpRate_le",
+      "file": "LeanAmmV2/Proofs/Fees.lean",
+      "line": 73,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "source-earned-to-nat",
+      "kind": "source",
+      "title": "Position earnings use a precise rounding rule",
+      "statement": "The accumulator difference wraps modulo 2¹²⁸. Multiplying it by position liquidity and dividing by 2⁶⁴ rounds down, with the result capped at 2⁶⁴ − 1.",
+      "assumptions": "The current and checkpoint accumulators each use two 64-bit words.",
+      "limits": "Whether those checkpoints represent the correct historical fees requires a separate accounting argument.",
+      "name": "LeanAmmV2.Proofs.Wide.earned_toNat",
+      "file": "LeanAmmV2/Proofs/Wide.lean",
+      "line": 392,
+      "tags": [
+        4
+      ]
+    },
+    {
+      "id": "source-distribute-le",
+      "kind": "source",
+      "title": "One distribution stays within its budget",
+      "statement": "Summing the rounded earnings across a list of positions gives at most the fee amount allocated for that distribution.",
+      "assumptions": "All positions use the same fee increment, computed from their summed liquidity with 64 fractional bits.",
+      "limits": "Repeated updates, checkpoint changes and withdrawals are outside this single-step result.",
+      "name": "LeanAmmV2.Proofs.Wide.distribute_le",
+      "file": "LeanAmmV2/Proofs/Wide.lean",
+      "line": 475,
+      "tags": [
+        4
+      ]
+    },
+    {
+      "id": "source-lock-step-ok",
+      "kind": "source",
+      "title": "Locking preserves liquidity",
+      "statement": "Permanent and vesting balances increase by precisely the units taken from unlocked liquidity. At least one unit moves. A positive new vesting amount requires an empty vesting balance.",
+      "assumptions": "The lockStep function reports success.",
+      "limits": "The proof concerns balances. Schedule dates and position ownership are separate inputs.",
+      "name": "LeanAmmV2.Proofs.lockStep_ok",
+      "file": "LeanAmmV2/Proofs/Locks.lean",
+      "line": 23,
+      "tags": [
+        5
+      ]
+    },
+    {
+      "id": "source-vest-step-keeps",
+      "kind": "source",
+      "title": "Vesting moves units without creating them",
+      "statement": "The vesting balance cannot grow, and the sum of unlocked and vesting units stays constant.",
+      "assumptions": "The two original balances sum to less than 2⁶⁴.",
+      "limits": "This statement does not determine which release time a clock should supply.",
+      "name": "LeanAmmV2.Proofs.vestStep_keeps",
+      "file": "LeanAmmV2/Proofs/Locks.lean",
+      "line": 50,
+      "tags": [
+        5
+      ]
+    },
+    {
+      "id": "source-adjust-ok-spec",
+      "kind": "source",
+      "title": "An adjustment requires all liquidity to be free",
+      "statement": "The pool is adjustable. Its permanent lock is zero. The position has no permanent or vesting lock and its unlocked units equal total liquidity.",
+      "assumptions": "The adjustOk predicate accepts the supplied fields.",
+      "limits": "The predicate checks values. Their correspondence to the intended accounts requires separate evidence.",
+      "name": "LeanAmmV2.Proofs.adjustOk_spec",
+      "file": "LeanAmmV2/Proofs/Locks.lean",
+      "line": 72,
+      "tags": [
+        7
+      ]
+    },
+    {
+      "id": "source-adjust-no-other-liquidity",
+      "kind": "source",
+      "title": "Other positions have zero liquidity",
+      "statement": "Every other position has zero units when the adjustment gate accepts and all position balances add up to the pool total.",
+      "assumptions": "The supplied list includes all other liquidity and the position-sum invariant holds.",
+      "limits": "This uses the invariant as a premise. It leaves preservation of that invariant across all instructions open.",
+      "name": "LeanAmmV2.Proofs.adjust_no_other_liquidity",
+      "file": "LeanAmmV2/Proofs/Locks.lean",
+      "line": 92,
+      "tags": [
+        7
+      ]
+    },
+    {
+      "id": "source-mul-div-ok",
+      "kind": "source",
+      "title": "Rounded-down multiplication is exact",
+      "statement": "The quotient equals the full mathematical product divided by a positive denominator, rounded down. The calculation leaves program state unchanged.",
+      "assumptions": "The source mulDiv helper succeeds on 64-bit inputs.",
+      "limits": "The theorem gives the result on success. Large products can lead to a rejected quotient.",
+      "name": "LeanAmmV2.Proofs.mulDiv_ok",
+      "file": "LeanAmmV2/Proofs/Wide.lean",
+      "line": 593,
+      "tags": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "source-mul-div-ceil-ok",
+      "kind": "source",
+      "title": "Rounded-up multiplication is exact",
+      "statement": "The quotient equals the full mathematical product divided by a positive denominator, rounded up. The calculation leaves program state unchanged.",
+      "assumptions": "The source mulDivCeil helper succeeds on 64-bit inputs.",
+      "limits": "This covers the arithmetic primitive. Each caller still has to supply the correct values.",
+      "name": "LeanAmmV2.Proofs.mulDivCeil_ok",
+      "file": "LeanAmmV2/Proofs/Wide.lean",
+      "line": 605,
+      "tags": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "compiled-entry",
+      "kind": "compiled",
+      "title": "The entry code reaches the right branch",
+      "statement": "After traversing the serialized accounts, the interpreter reaches the branch for the instruction tag with the expected account count, first account pointer, instruction length and stack pointer.",
+      "assumptions": "The program starts at zero, passes entryOK and receives a nonempty instruction in the kit’s InputLaidOut format.",
+      "limits": "This establishes dispatch. Each branch has its own behavior after that point.",
+      "name": "LeanAmmV2.Compiled.Flow.entry",
+      "file": "LeanAmmV2/Proofs/CompiledEntry.lean",
+      "line": 147,
+      "tags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": "compiled-no-payload",
+      "kind": "compiled",
+      "title": "Empty instructions leave input unchanged",
+      "statement": "With no instruction bytes the source and interpreter return the same invalid-instruction error. All bytes in the input region stay unchanged.",
+      "assumptions": "The decoded entry and empty-instruction blocks match the specified instructions and the parsed length is zero.",
+      "limits": "This covers the early error before any handler is entered.",
+      "name": "LeanAmmV2.Compiled.Flow.no_payload",
+      "file": "LeanAmmV2/Proofs/CompiledReject.lean",
+      "line": 64,
+      "tags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": "compiled-malformed",
+      "kind": "compiled",
+      "title": "Malformed instruction headers are rejected",
+      "statement": "The source and interpreter agree on the error for an unknown tag, a short instruction for tags 0–7, or an account count other than seven for tag 8. Every input-region byte remains unchanged.",
+      "assumptions": "The entry point is zero, earlyOK passes and the kit can identify a tag in the serialized input.",
+      "limits": "Errors deeper inside a well-formed request need separate analysis.",
+      "name": "LeanAmmV2.Compiled.Flow.malformed",
+      "file": "LeanAmmV2/Proofs/CompiledHeaders.lean",
+      "line": 195,
+      "tags": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "id": "compiled-records",
+      "kind": "compiled",
+      "title": "The swap parser binds the supplied accounts",
+      "statement": "The parser requires at least 11 accounts. The first ten are full records. The pool, authority, mints, vaults, user token accounts and input token program point to their corresponding input records.",
+      "assumptions": "The checked swap parser starts at instruction 3246 with the supplied layout, saved pointers and stack frame, and the run succeeds.",
+      "limits": "This binds addresses to record positions. Ownership, signatures and the token programs’ behavior are separate checks.",
+      "name": "LeanAmmV2.Compiled.Flow.records",
+      "file": "LeanAmmV2/Proofs/CompiledRecords.lean",
+      "line": 213,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "compiled-swap-success",
+      "kind": "compiled",
+      "title": "Every successful swap passes the balance check",
+      "statement": "Both pricing branches compute the protocol share from the observed fee word and read length-checked token balances around payout. The later reading covers the earlier reading plus the observed minimum, without wrapping.",
+      "assumptions": "The decoded instructions pass the stated checks. The kit starts at entry zero with a valid input layout and the given tag, then exits with code zero.",
+      "limits": "This result concerns observed values. Identifying the same account and the original minimum requires further evidence.",
+      "name": "LeanAmmV2.Compiled.Flow.swap_success",
+      "file": "LeanAmmV2/Proofs/CompiledSwap.lean",
+      "line": 192,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "compiled-swap-minimum",
+      "kind": "compiled",
+      "title": "The minimum comes from the original request",
+      "statement": "Both payout readings use input record 8, the user’s output token account. Their increase covers the exact 64-bit minimum at byte offset 10 of the original instruction.",
+      "assumptions": "The decoded instructions pass the stated checks. The kit starts at entry zero with a valid input layout and the given tag, then exits with code zero. The swapWritesOK check and SwapCalls condition preserve the relevant pointers and minimum across direct stores and helper calls.",
+      "limits": "SwapCalls is an explicit assumption about external effects. This alone does not bind the pointer to the intended token owner.",
+      "name": "LeanAmmV2.Compiled.Flow.swap_minimum",
+      "file": "LeanAmmV2/Proofs/CompiledMemory.lean",
+      "line": 169,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "compiled-checked-run-sound",
+      "kind": "compiled",
+      "title": "The write monitor preserves the interpreter result",
+      "statement": "An accepted monitored execution has the same result as the ordinary interpreter at the same step budget. Every visited instruction nested below the handler satisfies the monitor’s access check.",
+      "assumptions": "The monitored interpreter returns an outcome. Nested stores, clock writes and cross-program account writebacks must satisfy the stated bounds.",
+      "limits": "The monitor runs in the replay checker. A deployed execution need not pass it.",
+      "name": "LeanAmmV2.Compiled.Flow.checkedRun_sound",
+      "file": "LeanAmmV2/Proofs/CompiledIsolation.lean",
+      "line": 245,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "compiled-checked-swap",
+      "kind": "compiled",
+      "title": "Monitored swaps respect the original minimum",
+      "statement": "Both payout readings use the output account at input record 8. The balance increase covers the exact minimum at instruction offset 10. The ordinary interpreter reaches the same successful exit.",
+      "assumptions": "The program starts at zero with a valid swap layout. Both swap instruction checks pass and the monitored interpreter returns a successful exit.",
+      "limits": "The monitor discharges the memory-preservation premise for accepted runs. Unmonitored runs still need independent write bounds or SwapCalls.",
+      "name": "LeanAmmV2.Compiled.Flow.checked_swap",
+      "file": "LeanAmmV2/Proofs/CompiledIsolation.lean",
+      "line": 279,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "compiled-setup",
+      "kind": "compiled",
+      "title": "Lock setup preserves the input",
+      "statement": "After account parsing, validation, the clock read and position refresh, the interpreter reaches the lock calculation with the original input bytes and the expected pool, position and instruction pointers.",
+      "assumptions": "The decoded instructions pass the stated checks. The kit starts at entry zero with a valid input layout and the given tag, then exits with code zero. The tag 5 request has four accounts and at least 49 bytes. The existing vesting balance, cliff amount, per-period amount and period count are zero.",
+      "limits": "This follows a successful path. It leaves open which signers and account combinations can reach that path.",
+      "name": "LeanAmmV2.Compiled.Flow.Lock.setup",
+      "file": "LeanAmmV2/Proofs/CompiledLockEntry.lean",
+      "line": 280,
+      "tags": [
+        5
+      ]
+    },
+    {
+      "id": "compiled-lock-success",
+      "kind": "compiled",
+      "title": "Permanent locks update both counters exactly",
+      "statement": "The source lock step accepts a positive request. The pool and position permanent counters each rise by that amount without wrapping. Available liquidity falls by the same amount, and every input-region byte agrees with the source ledger update.",
+      "assumptions": "The decoded instructions pass the stated checks. The kit starts at entry zero with a valid input layout and the given tag, then exits with code zero. The tag 5 request has four accounts and at least 49 bytes. The existing vesting balance, cliff amount, per-period amount and period count are zero.",
+      "limits": "The theorem describes the immediate ledger update. It does not establish subsequent behavior or arbitrary vesting schedules.",
+      "name": "LeanAmmV2.Compiled.Flow.Lock.lock_success",
+      "file": "LeanAmmV2/Proofs/CompiledLock.lean",
+      "line": 413,
+      "tags": [
+        5
+      ]
+    },
+    {
+      "id": "compiled-conserved",
+      "kind": "compiled",
+      "title": "A permanent lock preserves the position total",
+      "statement": "Available liquidity plus permanently locked liquidity has exactly the same total before and after the lock.",
+      "assumptions": "The outcome satisfies the compiled permanent-lock theorem. The tag 5 request has four accounts and at least 49 bytes. The existing vesting balance, cliff amount, per-period amount and period count are zero.",
+      "limits": "The result covers the two balances of this position. It makes no claim about other positions in the pool.",
+      "name": "LeanAmmV2.Compiled.Flow.Lock.Outcome.conserved",
+      "file": "LeanAmmV2/Proofs/CompiledLock.lean",
+      "line": 394,
+      "tags": [
+        5
+      ]
+    },
+    {
+      "id": "compiled-all-locked",
+      "kind": "compiled",
+      "title": "A full permanent lock leaves no free balance",
+      "statement": "Locking all available liquidity leaves both the position’s unlocked balance and its vesting balance at zero.",
+      "assumptions": "The compiled permanent-lock outcome holds and the requested amount equals the original available liquidity. The tag 5 request has four accounts and at least 49 bytes. The existing vesting balance, cliff amount, per-period amount and period count are zero.",
+      "limits": "This concerns the immediate result. Later operations require their own proofs.",
+      "name": "LeanAmmV2.Compiled.Flow.Lock.Outcome.allLocked",
+      "file": "LeanAmmV2/Proofs/CompiledLock.lean",
+      "line": 435,
+      "tags": [
+        5
+      ]
+    },
+    {
+      "id": "compiled-claim-success",
+      "kind": "compiled",
+      "title": "Fee claims check the recipient before clearing",
+      "statement": "A successful claim checks all four words of the configured token owner and clears the selected fee word. A zero claim exits there. A positive claim forwards the amount and checked destination to the transfer helper.",
+      "assumptions": "The decoded instructions pass the stated checks. The kit starts at entry zero with a valid input layout and the given tag, then exits with code zero. The claim check uses the configured public fee destination.",
+      "limits": "This traces the selected values. Actual credit to the recipient depends on the external transfer.",
+      "name": "LeanAmmV2.Compiled.Flow.claim_success",
+      "file": "LeanAmmV2/Proofs/CompiledClaim.lean",
+      "line": 261,
+      "tags": [
+        6
+      ]
+    },
+    {
+      "id": "compiled-adjust-success",
+      "kind": "compiled",
+      "title": "A range change must retain real funding",
+      "statement": "A successful adjustment passes the positive-liquidity and adjustment gates. At least one real reserve is positive, each real-plus-virtual reserve fits in 1 through 2⁶⁴ − 1, and five final writes determine the exit state.",
+      "assumptions": "The decoded instructions pass the stated checks. The kit starts at entry zero with a valid input layout and the given tag, then exits with code zero.",
+      "limits": "The theorem follows registers and memory readings. Other positions require the position-sum premise.",
+      "name": "LeanAmmV2.Compiled.Flow.adjust_success",
+      "file": "LeanAmmV2/Proofs/CompiledAdjust.lean",
+      "line": 287,
+      "tags": [
+        7
+      ]
+    },
+    {
+      "id": "compiled-no-other",
+      "kind": "compiled",
+      "title": "The compiled gate excludes competing liquidity",
+      "statement": "Every other listed position has zero liquidity at the accepted adjustment gate.",
+      "assumptions": "The gate is authorized, the two relevant reads are disjoint from a temporary stack word and the positions sum to pool liquidity.",
+      "limits": "The theorem assumes complete position totals and the specified memory separation.",
+      "name": "LeanAmmV2.Compiled.Flow.no_other",
+      "file": "LeanAmmV2/Proofs/CompiledAdjust.lean",
+      "line": 134,
+      "tags": [
+        7
+      ]
+    },
+    {
+      "id": "replay-create-case",
+      "kind": "replay",
+      "title": "A funded pool issues its first NFT",
+      "statement": "With deposits of 10,000 and 20,000 units, vault coverage and balance conservation pass. The first position holds all positive liquidity, the NFT supply is one and mint authority is removed.",
+      "assumptions": "Fresh accounts use a modeled token program with an added mint-authority removal operation.",
+      "limits": "A separate empty-funding example fails. Other mint configurations remain open.",
+      "name": "LeanAmmV2.Compiled.Replay.createCase",
+      "file": "LeanAmmV2/Proofs/CompiledReplay.lean",
+      "line": 270,
+      "tags": [
+        0
+      ]
+    },
+    {
+      "id": "replay-add-case",
+      "kind": "replay",
+      "title": "A proportional deposit adds 10,000 units",
+      "statement": "The position and pool gain 10,000 liquidity units for deposits of 10,000 and 20,000. Both vaults cover their obligations and the paired balances reconcile.",
+      "assumptions": "The source and interpreter use the same serialized accounts and modeled token transfers.",
+      "limits": "One additional case raises the requested minimum by one and fails. Other deposit ratios need separate evidence.",
+      "name": "LeanAmmV2.Compiled.Replay.addCase",
+      "file": "LeanAmmV2/Proofs/CompiledReplay.lean",
+      "line": 241,
+      "tags": [
+        1
+      ]
+    },
+    {
+      "id": "replay-remove-case",
+      "kind": "replay",
+      "title": "A proportional withdrawal reduces liquidity",
+      "statement": "Removing 10,000 liquidity units reduces the pool and position totals together. The vaults still cover their obligations and paired balances reconcile.",
+      "assumptions": "The source and interpreter use the same serialized accounts and modeled token transfers.",
+      "limits": "The example uses a transferable balance and gross minimums. Transfer fees could reduce the net amount.",
+      "name": "LeanAmmV2.Compiled.Replay.removeCase",
+      "file": "LeanAmmV2/Proofs/CompiledReplay.lean",
+      "line": 247,
+      "tags": [
+        2
+      ]
+    },
+    {
+      "id": "replay-swap-case",
+      "kind": "replay",
+      "title": "A swap is checked against an independent calculation",
+      "statement": "For a 10,000-unit input, the test recomputes the curve output, rounded fee, protocol split, LP accrual and balance changes. Source and interpreter agree on the result.",
+      "assumptions": "The base case uses a flat fee, zero virtual reserves and an output-side charge.",
+      "limits": "All 15 swap cases also pass the nested write monitor. The modeled transfers sample reverse trades, compounding, withholding and a falling balance.",
+      "name": "LeanAmmV2.Compiled.Replay.swapCase",
+      "file": "LeanAmmV2/Proofs/CompiledReplay.lean",
+      "line": 218,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "replay-fees-case",
+      "kind": "replay",
+      "title": "A position collects 15 units",
+      "statement": "The payout increases the recipient’s A balance by 15 and clears both the position’s pending amount and the pool’s matching obligation.",
+      "assumptions": "The position starts with 15 pending units and the vault holds funds to cover them.",
+      "limits": "A pending amount above the pool credit fails in a second example. Longer claim histories remain open.",
+      "name": "LeanAmmV2.Compiled.Replay.feesCase",
+      "file": "LeanAmmV2/Proofs/CompiledReplay.lean",
+      "line": 252,
+      "tags": [
+        4
+      ]
+    },
+    {
+      "id": "replay-lock-case",
+      "kind": "replay",
+      "title": "Permanent and vesting balances reconcile",
+      "statement": "The fixture moves 100,000 units to the permanent lock and 20,000 into vesting. The three position balances sum to the original unlocked amount.",
+      "assumptions": "The position starts with one million unlocked units and the fixture supplies a fixed schedule.",
+      "limits": "Separate cases cover locking the entire position, adding to existing locks and rejecting overflowing counters.",
+      "name": "LeanAmmV2.Compiled.Replay.lockCase",
+      "file": "LeanAmmV2/Proofs/CompiledReplay.lean",
+      "line": 236,
+      "tags": [
+        5
+      ]
+    },
+    {
+      "id": "replay-claim",
+      "kind": "replay",
+      "title": "A protocol payout clears the balance",
+      "statement": "A claim for 600 units clears the A fee balance and credits that amount to the designated account. The vault and recipient balances reconcile.",
+      "assumptions": "The destination’s token owner matches the configured public address.",
+      "limits": "Other cases cover zero and positive B payouts and a mismatch in each owner word. They use a token model.",
+      "name": "LeanAmmV2.Compiled.Replay.claim",
+      "file": "LeanAmmV2/Proofs/CompiledReplay.lean",
+      "line": 212,
+      "tags": [
+        6
+      ]
+    },
+    {
+      "id": "replay-adjust-case",
+      "kind": "replay",
+      "title": "An adjustment updates the range",
+      "statement": "The test checks the requested real reserves, virtual reserves of 3,000 and 4,000, the B reference balance, liquidity and both vaults.",
+      "assumptions": "A single unlocked position owns all liquidity in an adjustable pool.",
+      "limits": "A second success case moves funds on both sides. Failures include locked funds, a partial holder and overflow.",
+      "name": "LeanAmmV2.Compiled.Replay.adjustCase",
+      "file": "LeanAmmV2/Proofs/CompiledReplay.lean",
+      "line": 229,
+      "tags": [
+        7
+      ]
+    },
+    {
+      "id": "replay-create-position-case",
+      "kind": "replay",
+      "title": "A new position starts empty",
+      "statement": "The position count increases by one, unlocked liquidity starts at zero and the holder receives one NFT with mint authority removed.",
+      "assumptions": "The pool has a fixed range. The model adds mint-authority removal to the kit’s token operations.",
+      "limits": "A second position on an adjustable pool fails in another case. The full token runtime is outside this test.",
+      "name": "LeanAmmV2.Compiled.Replay.createPositionCase",
+      "file": "LeanAmmV2/Proofs/CompiledReplay.lean",
+      "line": 265,
+      "tags": [
+        8
+      ]
+    }
+  ]
+}

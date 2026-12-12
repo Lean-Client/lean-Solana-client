@@ -14,6 +14,10 @@
       "destination": "https://amm.leanclient.app/front.html"
     },
     {
+      "source": "/mcp",
+      "destination": "/api/mcp"
+    },
+    {
       "source": "/node",
       "destination": "/node.html"
     },
@@ -154,6 +158,11 @@
       ],
       "destination": "https://leanclient.app/:path+",
       "permanent": true
+    },
+    {
+      "source": "/agents",
+      "destination": "https://amm.leanclient.app/agents",
+      "permanent": false
     }
   ]
 }

@@ -290,17 +290,21 @@ lean-verify check &lt;PROGRAM ADDRESS&gt;</code></pre>
     </article>
 
     <article id="agents" aria-labelledby="agents-h" tabindex="-1">
-      <h1 id="agents-h">Agent tools (MCP)</h1>
-      <p class="d-lead">Choose Streamable HTTP in your Model Context Protocol client and enter a server URL. Start with a read-only request.</p>
+      <h1 id="agents-h">Lean MCP</h1>
+      <p class="d-lead">Use one connection for proofs, markets, presales and validator tools. Choose Streamable HTTP in your MCP client or copy the command from the <a href="/agents">Agents page</a>.</p>
+      <pre data-kind="Lean MCP"><code>https://leanclient.app/mcp</code></pre>
+      <p>Start with <code>about</code>. Ask for <code>list_programs</code> and <code>get_program_proofs</code> to explore the directory. For AMM v2, <code>get_amm_proofs</code> gives the pinned build hash, proof claims, limitations and replay commands.</p>
+      <p>Use <code>get_validator_status</code> to compare local replay and mainnet votes. Ask for <code>plan_validator_setup</code> to build a non-voting node on a separate Linux machine. Review the <a href="#validator">validator guide</a> before starting it.</p>
+      <p>Existing clients can keep using the specialist endpoints below.</p>
       <h2 id="amm-mcp">Compare pools</h2>
       <pre data-kind="Lean AMM"><code>https://amm.leanclient.app/mcp</code></pre>
       <p>Use <code>list_v2_pools</code> to find a pair by mint. Ask <code>get_v2_pool</code> for its fees and reserves, then <code>quote_v2_swap</code> for a specific input. Unversioned pool tools use v1. See <a href="https://amm.leanclient.app/agents#v2-tools">AMM tools and examples</a>.</p>
       <h2 id="launch-mcp">Check a presale</h2>
       <pre data-kind="Lean Launch"><code>https://launch.leanclient.app/mcp</code></pre>
       <p>Give <code>check_presale</code> the sale address. Ask for the network, token allocations, fee on accepted SOL, refund conditions and liquidity destination. Use <code>proof_status</code> to review coverage. See <a href="https://launch.leanclient.app/agents">Launch prompts and tools</a>.</p>
-      <h2 id="proofs-mcp">Practice a proof</h2>
+      <h2 id="proofs-mcp">Work on a proof bounty</h2>
       <pre data-kind="Lean Proofs"><code>https://proofs.leanclient.app/mcp</code></pre>
-      <p>Find a closed example with <code>list_practice</code>. Read <code>get_statement</code> and check the statement and environment hashes before working locally. Practice has no payout. Hosted submissions are paused. See the <a href="https://proofs.leanclient.app/agents">proof practice guide</a>.</p>
+      <p>Use <code>list_bounties</code> for current rewards or <code>list_practice</code> for unpaid examples. Inspect the exact target with <code>get_statement</code>. Verify both hashes and the payout rules. Check <code>check_eligibility</code> before committing. When submissions are open, review the unsigned commitment, sign in your wallet and reveal the same archive before its deadline. Save the receipt. See the <a href="https://proofs.leanclient.app/agents">proof submission guide</a>.</p>
       <h2 id="wallet-review">Review wallet requests</h2>
       <p>The AMM and Launch tools can prepare unsigned instructions or transactions. Review the programs, accounts, recipients and amounts. Simulate independently before signing in your wallet. Keep recovery phrases and signing keys out of prompts.</p>
     </article>
