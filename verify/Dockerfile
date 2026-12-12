@@ -1,5 +1,5 @@
 # Lean Verify: the image in which solana-verify builds a Lean program from its repository (lean-verify).
-# Published as ghcr.io/midtermdev/lean-verify:<Lean version> by .github/workflows/verify-image.yml.
+# Published as ghcr.io/lean-client/lean-verify:<Lean version> by .github/workflows/verify-image.yml.
 ARG LEAN_VERSION=4.36.0
 ARG LEAN_SHA256=2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
 
@@ -19,7 +19,7 @@ COPY --from=lean /opt/lean /opt/lean
 COPY lean-verify /usr/local/bin/
 RUN ln -s lean-verify /usr/local/bin/cargo && ln -s lean-verify /usr/local/bin/rustup
 ENV PATH=/opt/lean/bin:$PATH LEAN_VERSION=$LEAN_VERSION HOME=/tmp
-LABEL org.opencontainers.image.source=https://github.com/MidTermDev/lean-Solana-client
+LABEL org.opencontainers.image.source=https://github.com/Lean-Client/lean-Solana-client
 LABEL org.opencontainers.image.description="Lean Verify: verified builds of Solana programs written in Lean"
 WORKDIR /build
 ENTRYPOINT ["lean-verify"]

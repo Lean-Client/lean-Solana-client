@@ -82,7 +82,7 @@ EOF
     printf '# Builds the program from the repository root, into "$OUT" (Lean Verify, %s).\nset -e\n%s\n' "$IMAGE" "$3" > "$ROOT/verify/build.sh"
     printf 'target/\n' > "$ROOT/verify/.gitignore"
     echo "wrote verify/. Next: check against the chain, commit verify/, then see the README at" \
-      "https://github.com/MidTermDev/lean-Solana-client#verify-your-lean-program" ;;
+      "https://github.com/Lean-Client/lean-Solana-client#verify-your-lean-program" ;;
   check)
     [ $# -ge 2 ] || fail "usage: check <PROGRAM> [RPC URL]"
     address "$2"
