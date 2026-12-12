@@ -10,7 +10,7 @@
 # never run two of these with one identity, and never start one without the record of the last.
 [Unit]
 Description=lean-solana-client: votes (leansol vote)
-Documentation=https://github.com/MidTermDev/lean-Solana-client
+Documentation=https://github.com/Lean-Client/lean-Solana-client
 After=leansol.service
 Wants=leansol.service
 

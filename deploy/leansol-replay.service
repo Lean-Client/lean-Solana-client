@@ -10,7 +10,7 @@
 # the same block (see `leansol replay --help`).
 [Unit]
 Description=lean-solana-client: executes the chain (leansol replay --live)
-Documentation=https://github.com/MidTermDev/lean-Solana-client
+Documentation=https://github.com/Lean-Client/lean-Solana-client
 After=leansol.service
 Wants=leansol.service
 

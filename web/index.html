@@ -242,7 +242,7 @@
       <a class="link wide" href="/verify">Verify</a>
       <a class="link" href="https://amm.leanclient.app">AMM <span aria-hidden="true">↗</span></a>
     </nav>
-    <a class="btn solid gh" href="https://github.com/MidTermDev/lean-Solana-client" title="lean-Solana-client: the validator, the compiler and Lean Verify">GitHub</a>
+    <a class="btn solid gh" href="https://github.com/Lean-Client" title="Browse all Lean Client repositories">GitHub</a>
     <button class="theme" id="theme" type="button" aria-label="Switch between blue and night">
       <svg viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="M2 0h3v1H2zM1 1h1v1H1zM0 2h1v3H0zM1 5h1v1H1zM2 6h3v1H2zM5 5h1v1H5zM6 4h1v1H6zM3 1h1v1H3zM2 2h1v3H2zM3 5h2v1H3z"/></svg>
       <span id="theme-name">Night</span>
@@ -258,12 +258,10 @@
       <div>
         <span class="hello tag"><i></i>open source · Solana · Lean&nbsp;4</span>
         <h1>Solana software that comes with proofs.</h1>
-        <p class="lede"><b>Lean Client</b> is open-source software for Solana, built around Lean&nbsp;4, a language in which
-          code can carry proofs that a machine checks. It began as a validator client and is now five parts: the validator,
-          the compiler that builds it, Lean Solana Kit for writing on-chain programs, Lean AMM for trading on mainnet,
-          and Lean Verify for verified builds. All of it is new. Each part says what is proven and what is only tested.</p>
+        <p class="lede"><b>Lean Client</b> brings Lean&nbsp;4 to Solana. Watch a validator follow mainnet, write a program,
+        or launch a token. For each project, see which claims have machine-checked proofs and what still depends on testing.</p>
         <div class="cta">
-          <a class="btn solid" href="#parts">See the five parts
+          <a class="btn solid" href="#parts">Explore the projects
             <svg class="down" viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="M0 3h5v1H0zM3 1h1v1H3zM4 2h1v1H4zM4 4h1v1H4zM3 5h1v1H3zM5 3h1v1H5z"/></svg></a>
           <a class="btn ghost" href="/docs">Read the docs</a>
           <a class="more" href="#node">or watch the public node</a>
@@ -290,10 +288,9 @@
   <section id="parts" aria-labelledby="parts-h"><span id="inside"></span>
     <div class="wrap">
       <div class="head">
-        <div><span class="tag">01 · the parts</span><h2 id="parts-h">Five parts.</h2></div>
-        <p class="intro">Two are for running Solana: a validator, and the compiler that builds it. Three are for the programs
-          that run on Solana. Each has a status here, a row under “proven and tested” below, and a section in the docs. The
-          code is in three repositories.</p>
+        <div><span class="tag">01 · projects</span><h2 id="parts-h">Start here.</h2></div>
+        <p class="intro">Run a node, build a program, or open a market. Each project links to its docs and source in the
+        <a href="https://github.com/Lean-Client">Lean Client organization</a>.</p>
       </div>
 
       <p class="rowlab tag">for running Solana</p>
@@ -307,7 +304,7 @@
           <p class="status"><span><b>Early.</b> A public node runs it on mainnet; <a href="#node">the panel below</a> shows
             what it is doing right now.</span></p>
           <p class="links"><a href="/docs#validator">Validator docs <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/MidTermDev/lean-Solana-client">Source <span aria-hidden="true">↗</span></a></p>
+            <a href="https://github.com/Lean-Client/lean-Solana-client">Source <span aria-hidden="true">↗</span></a></p>
         </article>
         <article class="card px lift part">
           <span class="tag">compiler</span>
@@ -316,7 +313,7 @@
             builds the validator. It does not build on-chain programs: those are built with another compiler, lean-svm (see below).</p>
           <p class="status"><span><b>Usable today.</b> Written in C today; a rewrite in Lean is <b>in progress</b>.</span></p>
           <p class="links"><a href="/docs#compiler">Compiler docs <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/MidTermDev/lean-Solana-client/tree/main/leanc">Source <span aria-hidden="true">↗</span></a></p>
+            <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/leanc">Source <span aria-hidden="true">↗</span></a></p>
         </article>
       </div>
 
@@ -329,18 +326,16 @@
             <code>lsk</code>, that makes a new program, builds it, tests it and checks its proofs.</p>
           <p class="status"><span><b>Usable today.</b> Tested on Linux x86&#8209;64.</span></p>
           <p class="links"><a href="/docs#kit">Kit docs <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/MidTermDev/lean-solana-kit">Source <span aria-hidden="true">↗</span></a></p>
+            <a href="https://github.com/Lean-Client/lean-solana-kit">Source <span aria-hidden="true">↗</span></a></p>
         </article>
         <article class="card px lift part">
           <span class="tag">exchange</span>
-          <h3>Lean AMM</h3>
-          <p>A token exchange and launchpad on Solana mainnet. Its on-chain program is written in Lean. The app builds each
-            transaction and your own wallet signs it.</p>
-          <p class="status is-live"><span><b>Live</b> on mainnet. Not audited by a security firm. Its deployer can upgrade
-            the program.</span></p>
-          <p class="links"><a href="https://amm.leanclient.app">Open it <span aria-hidden="true">↗</span></a>
-            <a href="/docs#amm">AMM docs <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/MidTermDev/lean-amm">Source <span aria-hidden="true">↗</span></a></p>
+          <h3>Lean AMM v2</h3>
+          <p>Swap tokens, provide liquidity or open trading immediately. Choose a price curve and quote token, then seed a pool with your new token.</p>
+          <p class="status is-live"><span><b>Live</b> on Solana mainnet. The program remains upgradeable.</span></p>
+          <p class="links"><a href="https://amm.leanclient.app/#launch">Launch a token <span aria-hidden="true">↗</span></a>
+          <a href="https://amm.leanclient.app/docs#v2">AMM docs <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/Lean-Client/lean-amm">Source <span aria-hidden="true">↗</span></a></p>
         </article>
         <article class="card px lift part">
           <span class="tag">verified builds</span>
@@ -351,26 +346,30 @@
           <p class="status"><span><b>Usable today.</b> One Lean version so far, 4.36.0.</span></p>
           <p class="links"><a href="/verify">Open it <span aria-hidden="true">→</span></a>
             <a href="/docs#verify">Verify docs <span aria-hidden="true">→</span></a>
-            <a href="https://github.com/MidTermDev/lean-Solana-client/tree/main/verify">Source <span aria-hidden="true">↗</span></a></p>
+            <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/verify">Source <span aria-hidden="true">↗</span></a></p>
         </article>
       </div>
 
-      <p class="rowlab tag">beside them: what is proven, program by program</p>
+      <p class="rowlab tag">Presales and program proofs</p>
       <div class="grid">
-        <article class="card px lift part">
-          <span class="tag">directory · farms · bounties</span>
-          <h3>Lean Proofs</h3>
-          <p>A directory of Solana programs ranked by what is machine-checked about them: whether the code can still be
-            changed, whether the code on chain is the build its proofs were checked against, and which properties a Lean
-            proof establishes. Farms and bounties are pages of it: farms on a reference program that has no owner, and
-            bounties that pay for the proofs that are missing.</p>
-          <p class="status"><span><b>Beta.</b> The bounties run on devnet with test tokens. The reference farm is on mainnet
-            with real funds: frozen and under review, proven of its Lean source, not yet of its deployed bytes.</span></p>
-          <p class="links"><a href="https://proofs.leanclient.app">Open the directory <span aria-hidden="true">↗</span></a>
-            <a href="https://proofs.leanclient.app/farms">Farms <span aria-hidden="true">↗</span></a>
-            <a href="https://proofs.leanclient.app/bounties">Bounties <span aria-hidden="true">↗</span></a>
-            <a href="https://github.com/MidTermDev/lean-proofs">Source <span aria-hidden="true">↗</span></a></p>
-        </article>
+      <article class="card px lift part">
+        <span class="tag">presales</span>
+        <h3>Lean Launch</h3>
+        <p>Want a scheduled sale? Set the supply, fundraising limits and pool venue before the sale opens. Everyone pays the same final price.</p>
+        <p class="status"><span>If the minimum is missed, buyers can claim a full refund. The 5% fee applies only to accepted SOL.</span></p>
+        <p class="links"><a href="https://launch.leanclient.app">Explore presales ↗</a>
+        <a href="https://launch.leanclient.app/agents">Agents ↗</a>
+        <a href="https://github.com/Lean-Client/lean-launch">Source ↗</a></p>
+      </article>
+      <article class="card px lift part">
+        <span class="tag">program evidence</span>
+        <h3>Lean Proofs</h3>
+        <p>Check whether a program can change, compare its build with the on-chain bytes and read the exact claims behind each proof.</p>
+        <p class="status"><span>Start with the AMM v2 evidence page to see which instruction paths are covered.</span></p>
+        <p class="links"><a href="https://proofs.leanclient.app">Directory ↗</a>
+        <a href="https://proofs.leanclient.app/amm-v2">AMM v2 proofs ↗</a>
+        <a href="https://github.com/Lean-Client/lean-proofs">Source ↗</a></p>
+      </article>
       </div>
 
       <p class="aside">The kit and Lean AMM build on <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>, Anatoly
@@ -511,15 +510,14 @@
             programs.</p></div>
         </div>
         <div class="claim">
-          <h3>Lean AMM</h3>
-          <div><span class="tag lab">proven</span><p>Its formulas: a swap never lowers the product of the pool's reserves, a
+          <h3>Lean AMM v1</h3>
+          <div><span class="tag lab">proven</span><p>For the original AMM, a swap never lowers the product of the pool's reserves, a
             deposit pays for its shares, a withdrawal is paid no more than its shares are worth. <span data-amm-bytes>And its compiled bytes: for the build on mainnet, on the
             instruction shapes the theorem lists, every run that finishes gives the same result as the Lean source, assuming
             stated properties of Solana's calls to other programs (argued from Agave's code, not proven). As first published,
             that assumption was too strong to cover any real call; it was corrected on 6 December 2026.</span></p></div>
-          <div><span class="tag lab">tested, not proven</span><p>What each whole operation (a swap, a deposit, a launch) does with accounts. The app and
-            its backend are ordinary software. Not audited by a security firm. Its deployer can upgrade the program, and the
-            proof says nothing about a new build.</p></div>
+          <div><span class="tag lab">scope</span><p>The app and its backend are outside this proof. The v2 program has separate
+          <a href="https://proofs.leanclient.app/amm-v2">proofs for selected instruction paths</a>. Check the revision before relying on a result.</p></div>
         </div>
         <div class="claim">
           <h3>Lean Verify</h3>
@@ -568,7 +566,7 @@
         <div class="card px start"><span class="tag">run</span><h3>Run the validator</h3>
           <p>Needs Linux x86&#8209;64, git and make. It joins mainnet's gossip and shows what it sees. Executing the chain and
             voting take more; the docs say what.</p>
-          <div class="cmd"><code><span>git clone https://github.com/<wbr>MidTermDev/<wbr>lean-Solana-client</span>
+          <div class="cmd"><code><span>git clone https://github.com/<wbr>Lean-Client/<wbr>lean-Solana-client</span>
 <span>cd lean-Solana-client</span>
 <span>make &amp;&amp; ./build/leansol</span></code></div>
           <p class="go"><a href="/docs#validator">Validator docs <span aria-hidden="true">→</span></a></p></div>
@@ -602,14 +600,15 @@
       <a href="https://amm.leanclient.app">Lean AMM <span aria-hidden="true">↗</span></a>
       <a href="https://amm.leanclient.app/stake">Stake pool <span aria-hidden="true">↗</span></a>
       <a href="https://proofs.leanclient.app">Lean Proofs <span aria-hidden="true">↗</span></a>
+            <a href="https://launch.leanclient.app">Lean Launch <span aria-hidden="true">↗</span></a>
     </nav>
     <nav aria-label="Code">
       <span class="tag">Code</span>
-      <a href="https://github.com/MidTermDev/lean-Solana-client">lean-Solana-client</a>
-      <a href="https://github.com/MidTermDev/lean-solana-kit">lean-solana-kit</a>
-      <a href="https://github.com/MidTermDev/lean-amm">lean-amm</a>
-      <a href="https://github.com/MidTermDev/lean-proofs">lean-proofs</a>
-      <a href="https://github.com/MidTermDev/lean-Solana-client/releases">Releases</a>
+      <a href="https://github.com/Lean-Client/lean-Solana-client">lean-Solana-client</a>
+      <a href="https://github.com/Lean-Client/lean-solana-kit">lean-solana-kit</a>
+      <a href="https://github.com/Lean-Client/lean-amm">lean-amm</a>
+      <a href="https://github.com/Lean-Client/lean-proofs">lean-proofs</a>
+      <a href="https://github.com/Lean-Client/lean-Solana-client/releases">Releases</a>
     </nav>
     <p class="fine">The validator, the compiler, Lean Verify and this site are MIT licensed. Lean Solana Kit and Lean AMM are
       Apache-2.0. The kit and Lean AMM build on <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>, Anatoly Yakovenko's
