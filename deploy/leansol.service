@@ -7,7 +7,7 @@
 # writes is its identity file.
 [Unit]
 Description=lean-solana-client: Solana gossip node written in Lean
-Documentation=https://github.com/MidTermDev/lean-Solana-client
+Documentation=https://github.com/Lean-Client/lean-Solana-client
 After=network-online.target
 Wants=network-online.target
 

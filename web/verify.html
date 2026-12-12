@@ -90,7 +90,7 @@
       <a class="link wide" href="/verify">Verify</a>
       <a class="link" href="https://amm.leanclient.app">AMM <span aria-hidden="true">↗</span></a>
     </nav>
-    <a class="btn solid gh" href="https://github.com/MidTermDev/lean-Solana-client" title="lean-Solana-client: the validator, the compiler and Lean Verify">GitHub</a>
+    <a class="btn solid gh" href="https://github.com/Lean-Client" title="Browse all Lean Client repositories">GitHub</a>
     <button class="theme" id="theme" type="button" aria-label="Switch between blue and night">
       <svg viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="M2 0h3v1H2zM1 1h1v1H1zM0 2h1v3H0zM1 5h1v1H1zM2 6h3v1H2zM5 5h1v1H5zM6 4h1v1H6zM3 1h1v1H3zM2 2h1v3H2zM3 5h2v1H3z"/></svg>
       <span id="theme-name">Night</span>
@@ -114,7 +114,7 @@
         </div>
       </div>
       <div class="receipt" aria-live="polite">
-        <div class="top"><span class="tag">Lean AMM · mainnet</span><span>OtterSec's verifier, asked just now</span></div>
+        <div class="top"><span class="tag">Lean AMM v1 · mainnet</span><span>OtterSec's verifier, asked just now</span></div>
         <div class="verdict" id="hVerdict"><svg aria-hidden="true"><use href="#tick"/></svg><span>Checking…</span></div>
         <dl class="kv">
           <dt>Program</dt><dd><a href="https://solscan.io/account/AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E#programVerification">AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E</a></dd>
@@ -133,8 +133,8 @@
         <div><p class="intro">From your program's repository, with Docker. There is one image today, for Lean 4.36.0 on linux/amd64. It
           holds that release of Lean, downloaded from its GitHub release and checked against its SHA-256.</p>
           <p class="intro" style="margin-top: 12px; font-size: 15px">
-          <a href="https://github.com/MidTermDev/lean-Solana-client#verify-your-lean-program">The full guide</a> ·
-          <a href="https://github.com/MidTermDev/lean-Solana-client/pkgs/container/lean-verify">the image</a> ·
+          <a href="https://github.com/Lean-Client/lean-Solana-client#verify-your-lean-program">The full guide</a> ·
+          <a href="https://github.com/users/MidTermDev/packages/container/package/lean-verify">the image</a> ·
           <a href="/docs#verify">Lean Verify in the docs</a></p></div>
       </div>
       <div class="cmd alias"><pre>alias lean-verify='docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/build" ghcr.io/midtermdev/lean-verify:4.36.0'</pre><button class="copy" type="button">Copy</button></div>
@@ -177,7 +177,7 @@ solana-verify remote submit-job …</pre></div>
         <input id="addr" name="addr" placeholder="Program address" autocomplete="off" spellcheck="false" aria-label="Program address">
         <button class="btn solid" type="submit">Check</button>
       </form>
-      <p class="examples">Try <button type="button" data-addr="AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E">Lean AMM</button>.</p>
+      <p class="examples">Try <button type="button" data-addr="AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E">Lean AMM v1</button>.</p>
       <div class="receipt" id="result" hidden aria-live="polite">
         <div class="top"><span class="tag" id="rName">Program</span><span id="rLinks"></span></div>
         <div class="verdict" id="rVerdict"><svg aria-hidden="true"><use href="#tick"/></svg><span></span></div>
@@ -193,7 +193,7 @@ solana-verify remote submit-job …</pre></div>
         <p class="intro">The verifier, <a href="https://github.com/solana-foundation/solana-verifiable-build">solana-verify</a>, rebuilds a
           program in a Docker image and only knows how to run <code>cargo build-sbf</code>. In the Lean Verify image, that command is your
           <code>build.sh</code>, run with Lean's own toolchain. The image is built in public, by GitHub Actions, from
-          <a href="https://github.com/MidTermDev/lean-Solana-client/tree/main/verify"><code>verify/</code></a>.</p>
+          <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/verify"><code>verify/</code></a>.</p>
       </div>
       <div class="grid">
         <div class="card">
@@ -206,7 +206,7 @@ solana-verify remote submit-job …</pre></div>
           <span class="tag">proofs, tied down</span>
           <h3>A proof that fails, a build that doesn't</h3>
           <p>If your build runs <code>lake build</code>, the theorems in the modules it builds are checked before anything is
-            compiled, and a failing one leaves no program to match. <a href="https://github.com/MidTermDev/lean-amm">Lean AMM</a>
+            compiled, and a failing one leaves no program to match. <a href="https://github.com/Lean-Client/lean-amm">Lean AMM v1</a>
             is verified by the same method, with its own earlier image; its build checks the theorems in the program's own
             modules, not the separate proof about its bytes.</p>
         </div>
@@ -239,14 +239,15 @@ solana-verify remote submit-job …</pre></div>
       <a href="https://amm.leanclient.app">Lean AMM <span aria-hidden="true">↗</span></a>
       <a href="https://amm.leanclient.app/stake">Stake pool <span aria-hidden="true">↗</span></a>
       <a href="https://proofs.leanclient.app">Lean Proofs <span aria-hidden="true">↗</span></a>
+            <a href="https://launch.leanclient.app">Lean Launch <span aria-hidden="true">↗</span></a>
     </nav>
     <nav aria-label="Code">
       <span class="tag">Code</span>
-      <a href="https://github.com/MidTermDev/lean-Solana-client">lean-Solana-client</a>
-      <a href="https://github.com/MidTermDev/lean-solana-kit">lean-solana-kit</a>
-      <a href="https://github.com/MidTermDev/lean-amm">lean-amm</a>
-      <a href="https://github.com/MidTermDev/lean-proofs">lean-proofs</a>
-      <a href="https://github.com/MidTermDev/lean-Solana-client/releases">Releases</a>
+      <a href="https://github.com/Lean-Client/lean-Solana-client">lean-Solana-client</a>
+      <a href="https://github.com/Lean-Client/lean-solana-kit">lean-solana-kit</a>
+      <a href="https://github.com/Lean-Client/lean-amm">lean-amm</a>
+      <a href="https://github.com/Lean-Client/lean-proofs">lean-proofs</a>
+      <a href="https://github.com/Lean-Client/lean-Solana-client/releases">Releases</a>
     </nav>
     <p class="fine">The validator, the compiler, Lean Verify and this site are MIT licensed. Lean Solana Kit and Lean AMM are
       Apache-2.0. The kit and Lean AMM build on <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>, Anatoly Yakovenko's

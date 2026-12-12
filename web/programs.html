@@ -76,7 +76,7 @@
       <a class="link wide" href="/verify">Verify</a>
       <a class="link" href="https://amm.leanclient.app">AMM <span aria-hidden="true">↗</span></a>
     </nav>
-    <a class="btn solid gh" href="https://github.com/MidTermDev/lean-Solana-client" title="lean-Solana-client: the validator, the compiler and Lean Verify">GitHub</a>
+    <a class="btn solid gh" href="https://github.com/Lean-Client" title="Browse all Lean Client repositories">GitHub</a>
     <button class="theme" id="theme" type="button" aria-label="Switch between blue and night">
       <svg viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="M2 0h3v1H2zM1 1h1v1H1zM0 2h1v3H0zM1 5h1v1H1zM2 6h3v1H2zM5 5h1v1H5zM6 4h1v1H6zM3 1h1v1H3zM2 2h1v3H2zM3 5h2v1H3z"/></svg>
       <span id="theme-name">Night</span>
@@ -119,7 +119,7 @@
   <section class="paper" id="how">
     <div class="wrap">
       <div class="head"><div><span class="tag">how it is measured</span><h2>Time by program, from the executor itself.</h2></div>
-        <p class="intro">Counters built into the executor (<a href="https://github.com/MidTermDev/lean-Solana-client/blob/main/client/Parallel.lean">client/Parallel.lean</a>), cumulative since it last started, refreshed every minute.</p></div>
+        <p class="intro">Counters built into the executor (<a href="https://github.com/Lean-Client/lean-Solana-client/blob/main/client/Parallel.lean">client/Parallel.lean</a>), cumulative since it last started, refreshed every minute.</p></div>
       <div class="how">
         <div class="card"><span class="tag">own units</span><h3>Calls between programs, taken apart</h3><p>Every invocation records the compute units it used. A program's own units are those less the units of the programs it called.</p></div>
         <div class="card"><span class="tag">wall ns / CU</span><h3>Each transaction's time, shared out</h3><p>A transaction's wall-clock worker time (loading accounts, input, running, calls, the result) is split among its programs by their own units. A program's time divided by its own units is its wall ns per CU.</p></div>
@@ -147,14 +147,15 @@
       <a href="https://amm.leanclient.app">Lean AMM <span aria-hidden="true">↗</span></a>
       <a href="https://amm.leanclient.app/stake">Stake pool <span aria-hidden="true">↗</span></a>
       <a href="https://proofs.leanclient.app">Lean Proofs <span aria-hidden="true">↗</span></a>
+            <a href="https://launch.leanclient.app">Lean Launch <span aria-hidden="true">↗</span></a>
     </nav>
     <nav aria-label="Code">
       <span class="tag">Code</span>
-      <a href="https://github.com/MidTermDev/lean-Solana-client">lean-Solana-client</a>
-      <a href="https://github.com/MidTermDev/lean-solana-kit">lean-solana-kit</a>
-      <a href="https://github.com/MidTermDev/lean-amm">lean-amm</a>
-      <a href="https://github.com/MidTermDev/lean-proofs">lean-proofs</a>
-      <a href="https://github.com/MidTermDev/lean-Solana-client/releases">Releases</a>
+      <a href="https://github.com/Lean-Client/lean-Solana-client">lean-Solana-client</a>
+      <a href="https://github.com/Lean-Client/lean-solana-kit">lean-solana-kit</a>
+      <a href="https://github.com/Lean-Client/lean-amm">lean-amm</a>
+      <a href="https://github.com/Lean-Client/lean-proofs">lean-proofs</a>
+      <a href="https://github.com/Lean-Client/lean-Solana-client/releases">Releases</a>
     </nav>
     <p class="fine">The validator, the compiler, Lean Verify and this site are MIT licensed. Lean Solana Kit and Lean AMM are
       Apache-2.0. The kit and Lean AMM build on <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>, Anatoly Yakovenko's

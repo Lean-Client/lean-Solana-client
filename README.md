@@ -3,16 +3,15 @@
 <h1 align="center">Lean Client</h1>
 
 <p align="center">
-  <b>This repository: the Lean Client validator, written in Lean 4, its compiler leanc, and Lean Verify.<br>
-  Every array access in the validator is proven in bounds, each proof checked by Lean's kernel in CI.</b>
+  <b>A Solana validator written in Lean 4, the compiler that builds it and tools for checking deployed programs.</b>
 </p>
 
 <p align="center">
-  <a href="https://github.com/MidTermDev/lean-Solana-client/actions/workflows/ci.yml"><img src="https://github.com/MidTermDev/lean-Solana-client/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+  <a href="https://github.com/Lean-Client/lean-Solana-client/actions/workflows/ci.yml"><img src="https://github.com/Lean-Client/lean-Solana-client/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
 </p>
 
 <p align="center">
-  <b><a href="https://leanclient.app">leanclient.app</a></b>: the whole project, and a public node running the validator on mainnet · <b><a href="https://leanclient.app/docs">Docs</a></b>
+  <a href="https://leanclient.app/#node">Public node</a> · <a href="https://leanclient.app/docs">Documentation</a> · <a href="https://github.com/Lean-Client">All projects</a>
 </p>
 
 <p align="center">
@@ -29,17 +28,19 @@
 
 ## The Lean Client project
 
-[Lean Client](https://leanclient.app) is open-source software for Solana, built around Lean 4. It has five parts, in three repositories. Each part, one level deeper: **[leanclient.app/docs](https://leanclient.app/docs)**
+Start with the [installation guide](#install) to run the client, or [follow the public node](https://leanclient.app/#node) without installing anything. For smart contracts and applications, choose a project below.
 
 | Part | What it is | Code | Open it |
 |---|---|---|---|
-| **The validator** | A Solana validator client written in Lean 4. A public node runs it on mainnet | [lean-Solana-client](https://github.com/MidTermDev/lean-Solana-client) | [the public node](https://leanclient.app/#node) |
-| **The compiler** (`leanc`) | Our own compiler, from a subset of Lean 4 to a Linux program. It builds the validator | [lean-Solana-client, `leanc/`](https://github.com/MidTermDev/lean-Solana-client/tree/main/leanc) | [docs](https://leanclient.app/docs#compiler) |
-| **Lean Solana Kit** | For writing Solana programs in Lean: building blocks that come with theorems, and the `lsk` command | [lean-solana-kit](https://github.com/MidTermDev/lean-solana-kit) | [docs](https://leanclient.app/docs#kit) |
-| **Lean AMM** | A token exchange and launchpad on Solana mainnet. Its on-chain program is written in Lean | [lean-amm](https://github.com/MidTermDev/lean-amm) | [amm.leanclient.app](https://amm.leanclient.app) |
-| **Lean Verify** | Verified builds for Solana programs written in Lean | [lean-Solana-client, `verify/`](https://github.com/MidTermDev/lean-Solana-client/tree/main/verify) | [leanclient.app/verify](https://leanclient.app/verify) |
+| **The validator** | A Solana validator client written in Lean 4. A public node runs it on mainnet | [lean-Solana-client](https://github.com/Lean-Client/lean-Solana-client) | [the public node](https://leanclient.app/#node) |
+| **The compiler** (`leanc`) | Our own compiler, from a subset of Lean 4 to a Linux program. It builds the validator | [lean-Solana-client, `leanc/`](https://github.com/Lean-Client/lean-Solana-client/tree/main/leanc) | [docs](https://leanclient.app/docs#compiler) |
+| **Lean Solana Kit** | For writing Solana programs in Lean: building blocks that come with theorems, and the `lsk` command | [lean-solana-kit](https://github.com/Lean-Client/lean-solana-kit) | [docs](https://leanclient.app/docs#kit) |
+| **Lean AMM** | A token exchange and launchpad on Solana mainnet. Its on-chain program is written in Lean | [lean-amm](https://github.com/Lean-Client/lean-amm) | [amm.leanclient.app](https://amm.leanclient.app) |
+| **Lean Verify** | Verified builds for Solana programs written in Lean | [lean-Solana-client, `verify/`](https://github.com/Lean-Client/lean-Solana-client/tree/main/verify) | [leanclient.app/verify](https://leanclient.app/verify) |
+| **Lean Launch** | Presales with terms fixed in advance and a single final price | [lean-launch](https://github.com/Lean-Client/lean-launch) | [Plan a presale](https://launch.leanclient.app) |
+| **Lean Proofs** | Program evidence, build comparisons and proof coverage | [lean-proofs](https://github.com/Lean-Client/lean-proofs) | [Inspect AMM v2](https://proofs.leanclient.app/amm-v2) |
 
-**You are here:** the validator, the compiler and Lean Verify (and the site, in [`web/`](web)).
+This repository contains the validator, compiler, Lean Verify and [website](web).
 
 The kit and Lean AMM build on [lean-svm](https://github.com/aeyakovenko/lean-svm), Anatoly Yakovenko's Lean-to-sBPF compiler. Proofs and verified builds are not an audit.
 
@@ -81,7 +82,7 @@ It **executes the chain**: from a snapshot of mainnet it runs block after block 
 **Just run it.** Every release ships the client as a single static binary (Linux, x86-64):
 
 ```sh
-curl -LO https://github.com/MidTermDev/lean-Solana-client/releases/latest/download/leansol-x86_64-linux
+curl -LO https://github.com/Lean-Client/lean-Solana-client/releases/latest/download/leansol-x86_64-linux
 chmod +x leansol-x86_64-linux
 ./leansol-x86_64-linux        # joins mainnet-beta gossip
 ```
@@ -89,7 +90,7 @@ chmod +x leansol-x86_64-linux
 **Or build it.** You need Linux on x86-64, git and GNU make. No C compiler, no Lean installation, nothing else:
 
 ```sh
-git clone https://github.com/MidTermDev/lean-Solana-client
+git clone https://github.com/Lean-Client/lean-Solana-client
 cd lean-Solana-client
 make              # Lean source in, ELF out: build/leansol
 make test         # the test suite: every test compiled by leanc and checked against its expected output, and the compiler's own messages
@@ -996,7 +997,7 @@ Rust in them. When `check` finds the program on chain is this build, it prints t
 for the [solana-verify CLI](https://github.com/solana-foundation/solana-verifiable-build) and the program's upgrade
 authority: the first records the build on chain (a few thousandths of a SOL of rent), the second asks OtterSec's
 verifier to repeat it. A minute or two later the program shows as verified; `lean-verify status <PROGRAM>` says
-what the verifier says. [Lean AMM](https://github.com/MidTermDev/lean-amm) is verified by the same method, with its own earlier image.
+what the verifier says. [Lean AMM](https://github.com/Lean-Client/lean-amm) is verified by the same method, with its own earlier image.
 
 The mark means one thing: the bytes on chain are exactly what the repository builds. It is not an audit and proves
 nothing about the code. Proofs do that. If the build runs `lake build`, the theorems in the modules it builds are checked before
