@@ -370,13 +370,24 @@ def State.parentReady (st0 : State) (slot : UInt64) (parent : Block) (now : UInt
     let st := ((if among r.ready parent then st0 else st0.put { r with ready := r.ready.push parent }).tryWaiting).startTimers slot now
     { st with highest := if slot > st.highest then slot else st.highest }
 
+/-- The largest slot with a locally executed block. While replay catches up,
+the final certificates can run thousands of slots ahead of the executor. -/
+def State.heldTop (st : State) : UInt64 := Id.run do
+  let mut top := st.root
+  for s in st.slots do
+    if s.slot > top && s.held.size != 0 then
+      top := s.slot
+  return top
+
 /-- The highest final block that was executed here and whose slot was voted in (the root, if none is higher). -/
 def State.best (st : State) : Block := Id.run do
   let mut best : Block := ⟨st.root, ByteArray.empty⟩
+  let top := st.heldTop
   for b in st.final do
-    let r := st.about b.slot
-    if b.slot > best.slot && r.any && r.holds b then
-      best := b
+    if b.slot ≤ top then
+      let r := st.about b.slot
+      if b.slot > best.slot && r.any && r.holds b then
+        best := b
   return best
 
 /-- Takes as the new root the highest final block that was executed here and whose slot was voted in. -/

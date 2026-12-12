@@ -275,10 +275,71 @@ theorem best_loop (st : State) (l : List Block) (init : Block) : init.slot ≤ (
       rw [this]
       exact ih init
 
-theorem best_ge (st : State) : st.root ≤ st.best.slot := by
+private def heldStep (s : Slot) (top : UInt64) : Id (ForInStep UInt64) :=
+  if (decide (s.slot > top) && s.held.size != 0) = true then pure (.yield s.slot)
+  else pure (.yield top)
+
+private theorem held_bound (l : List Slot) (start : UInt64) :
+    let top := forIn (m := Id) l start heldStep
+    start ≤ top ∧ ∀ s ∈ l, s.held.size ≠ 0 → s.slot ≤ top := by
+  induction l generalizing start with
+  | nil => exact ⟨UInt64.le_refl _, by simp⟩
+  | cons s rest ih =>
+    simp only [List.forIn_cons, List.mem_cons]
+    by_cases h : (decide (s.slot > start) && s.held.size != 0) = true
+    · have he : heldStep s start = pure (.yield s.slot) := by simp [heldStep, h]
+      rw [he]
+      have hl : start < s.slot := by simp at h; exact h.1
+      obtain ⟨hbase, hrest⟩ := ih s.slot
+      refine ⟨UInt64.le_trans (UInt64.le_of_lt hl) hbase, ?_⟩
+      rintro x (rfl | hm) hx
+      · exact hbase
+      · exact hrest _ hm hx
+    · have he : heldStep s start = pure (.yield start) := by simp [heldStep, h]
+      rw [he]
+      obtain ⟨hbase, hrest⟩ := ih start
+      refine ⟨hbase, ?_⟩
+      rintro x (rfl | hm) hx
+      · refine UInt64.le_trans ?_ hbase
+        apply UInt64.not_lt.mp
+        intro hlt
+        exact h (by simp [hx, hlt])
+      · exact hrest _ hm hx
+
+theorem held_le_top (st : State) (b : Block) (h : (st.about b.slot).holds b = true) :
+    b.slot ≤ st.heldTop := by
+  rw [about_eq] at h
+  cases hs : st.slots.toList.find? (fun s => s.slot == b.slot) with
+  | none => rw [hs] at h; contradiction
+  | some r =>
+    rw [hs] at h
+    change r.holds b = true at h
+    have hn : r.held.size ≠ 0 := by
+      intro hzero
+      have he := Array.eq_empty_of_size_eq_zero hzero
+      simp [Slot.holds, he] at h
+    have hx : r.slot = b.slot := by simpa using List.find?_some hs
+    unfold State.heldTop
+    simp only [Id.run]
+    rw [← Array.forIn_toList, ← hx]
+    exact (held_bound st.slots.toList st.root).2 r (List.mem_of_find?_eq_some hs) hn
+
+/-- Skipping lookups above the highest held slot preserves the complete chosen
+block, including ties and the order of candidates, for every state. -/
+theorem best_eq_scan (st : State) :
+    st.best = forIn (m := Id) st.final.toList (⟨st.root, ByteArray.empty⟩ : Block) (bestStep st) := by
   unfold State.best
   simp only [Id.run]
   rw [← Array.forIn_toList]
+  apply congrArg (fun step => forIn (m := Id) st.final.toList (⟨st.root, ByteArray.empty⟩ : Block) step)
+  funext b prev
+  by_cases h : b.slot ≤ st.heldTop
+  · simp only [h, ite_true, bestStep]
+  · have hn : (st.about b.slot).holds b ≠ true := fun yes => h (held_le_top st b yes)
+    simp [h, bestStep, hn]
+
+theorem best_ge (st : State) : st.root ≤ st.best.slot := by
+  rw [best_eq_scan]
   exact best_loop st st.final.toList ⟨st.root, ByteArray.empty⟩
 
 def keepStep (r : UInt64) (s : Slot) (acc : Array Slot) : Id (ForInStep (Array Slot)) :=
