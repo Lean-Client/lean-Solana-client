@@ -308,6 +308,24 @@ def setTimeout (fd opt ms : UInt64) : IO Unit := do
   let _ ← syscall 54 fd 1 opt (p + 24) 16 0
   pure ()
 
+/-- Receive a chunk within a single timeout. A socket with SO_RCVTIMEO can
+    return -EINTR while io_uring completions are being handled. An interruption
+    has transferred no bytes. Retry with only the time left for this chunk. -/
+def readSocket (fd : UInt64) (max timeoutMs : Nat) : IO ByteArray := do
+  let buf := scratch max
+  let p := Unsafe.addr buf
+  let started ← IO.monoMsNow
+  let mut left := timeoutMs
+  while left > 0 do
+    setTimeout fd 20 left.toUInt64
+    let r ← syscall 0 fd (p + 24) max.toUInt64 0 0 0
+    if r != 0xfffffffffffffffc then  -- -EINTR on Linux
+      if isErr r then
+        return ByteArray.empty
+      return ← setSize buf r
+    left := timeoutMs - ((← IO.monoMsNow) - started)
+  return ByteArray.empty
+
 /-- Sets an integer `SOL_SOCKET` option. -/
 def setSockOpt (fd opt : UInt64) (value : UInt32) : IO Unit := do
   let v := int32 value
