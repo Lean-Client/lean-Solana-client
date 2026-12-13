@@ -123,7 +123,7 @@ async function local(name,a) {
     submit_proof:submission(),
     invariants:{page:invariantSite,tool:"list_invariants",instructions:"Review a proposed rule and its assumptions. A proposal earns credit. Users can separately approve a voluntary payment to the author or fund a proof bounty. Neither happens through this tool."},
     proofs:"Start with list_programs, get_program_proofs and get_amm_proofs. With permission, register_program lists a mainnet executable for free. For bounties use list_bounties and check_eligibility before committing.",
-    markets:"Call amm_about for pool programs and launch_about for presales. Private keys stay in your wallet. Review and simulate all unsigned instructions before signing.",
+    markets:"Call amm_about for pool programs and launch_about for Fair Launches. Private keys stay in your wallet. Review and simulate all unsigned instructions before signing.",
     validator:"get_validator_status reads the public node. plan_validator_setup returns steps for a separate non-voting machine."};
   if (name==="plan_validator_setup") return {
     mode:"non-voting", platform:"Linux x86-64", prerequisites:["Git","Make"], guide:site+"/docs#validator",

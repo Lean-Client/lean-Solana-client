@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project guide · Lean Client</title>
-<meta name="description" content="Compare Solana markets, check a Lean Launch presale, read program proofs, connect an MCP client or explore the validator and developer tools.">
+<meta name="description" content="Create or join a Fair Launch, compare Solana markets, read program proofs, connect an MCP client or explore the validator and developer tools.">
 <meta property="og:title" content="Project guide · Lean Client">
-<meta property="og:description" content="Guides to Lean AMM, Lean Launch, Lean Proofs, agent tools, the public node and building Solana programs in Lean 4.">
+<meta property="og:description" content="Guides to Lean AMM, Fair Launch, Lean Proofs, agent tools, the public node and building Solana programs in Lean 4.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://leanclient.app/docs">
 <meta property="og:site_name" content="Lean Client">
@@ -26,6 +26,8 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/docs.css">
 <script src="/docs.js" defer></script>
+<link rel="stylesheet" href="/s/navigation.css">
+<script defer src="/s/theme.js"></script>
 </head>
 <body data-page="docs">
 <a class="skip" href="#top">Skip to the content</a>
@@ -38,14 +40,20 @@
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="brand" href="/" aria-label="Lean Client home"><img src="/s/logo.svg" alt="" width="33" height="33"><span>Lean Client</span></a>
-    <nav class="tabs" aria-label="Main">
-      <a href="/#swap" data-view="swap">Swap</a>
-      <a href="/pairs" data-view="pairs">New pairs</a>
-      <a href="/#pools" data-view="pools">Pools</a>
-      <a href="/#stake" data-view="stake">Stake</a>
-      <a href="/#launch" data-view="launch">Launch</a>
-      <a href="/docs" data-view="docs" aria-current="page">Docs</a>
-      <a href="/agents" data-view="agents">Agents</a>
+    <nav class="tabs" data-main-nav aria-label="Main">
+      <a href="/" data-view="swap">Swap</a>
+      <a href="/discover" data-view="discover">Discover</a>
+      <a href="/presales" data-view="presales" class="nav-fair"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M2 18h20M5 21h14M6 15a6 6 0 0 1 12 0M12 2v3M3 6l2 2m16-2-2 2M2 13h1m18 0h1"/></svg>Fair Launch</a>
+      <a href="/proofs" data-view="proofs">Proofs</a>
+      <a href="/portfolio" data-view="portfolio" class="nav-account">Portfolio</a>
+      <details class="lc-more">
+        <summary>More <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="nav-drawer">
+          <a href="/portfolio" data-view="portfolio" class="nav-account-small"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M3 6h17v14H3zM3 6l13-4v4m5 6h-6v4h6z"/></svg>Portfolio</a>
+          <section aria-label="Markets"><b>Markets</b><a href="/pairs" data-view="pairs"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M3 4v16h18M7 14l4-5 4 3 6-8M17 4h4v4"/></svg>New pairs</a><a href="/#pools" data-view="pools"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M4 11c0-2 3-6 5-9 2 3 5 7 5 9a5 5 0 1 1-10 0Zm10 9a4 4 0 0 0 6-4c0-2-2-5-3-7"/></svg>Pools</a><a href="/stake" data-view="stake"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/></svg>Stake SOL</a><a href="/node" data-view="node"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M3 3h18v7H3zM3 14h18v7H3zM7 6.5h1M7 17.5h1"/></svg>Validator</a></section>
+          <section aria-label="Build"><b>Build</b><a href="/launch" data-view="launch"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Launch</a><a href="/bounties" data-view="bounties"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0V3Zm0 2H3v3c0 2 2 3 4 3m10-6h4v3c0 2-2 3-4 3m-5 3v6m-4 1h8"/></svg>Bounties</a><a href="/agents" data-view="agents"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M4 6h16v14H4zM12 2v4M8 11v2m8-2v2m-6 4h4"/></svg>Agents</a><a href="/docs" data-view="docs" aria-current="page"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M6 4a3 3 0 0 1 3-2h10v18H9a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h10M10 7h5"/></svg>Docs</a></section>
+        </div>
+      </details>
     </nav>
     <div class="utilities">
       <button class="iconbtn" id="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
@@ -80,7 +88,7 @@
           <strong>Markets &amp; launches</strong>
           <a href="#markets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 14l5-5 4 3 6-7M15 5h5v5"/></svg>Pairs and swaps</a>
           <a href="#amm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg>Lean AMM</a>
-          <a href="#launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10l5-1 4-5 6-1-1 6-5 4-1 5-3-3-1-2-2-1zM7 16l-4 4m1-5-1 1m5 4-1 1"/></svg>Lean Launch</a>
+          <a href="#launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10l5-1 4-5 6-1-1 6-5 4-1 5-3-3-1-2-2-1zM7 16l-4 4m1-5-1 1m5 4-1 1"/></svg>Fair Launch</a>
         </div>
         <div>
           <strong>Proofs &amp; tools</strong>
@@ -145,18 +153,18 @@
       </svg>
         <h1 id="map-h">Lean Client docs</h1>
       </div>
-      <p class="d-lead">Lean Client brings together Solana markets, a validator and tools for writing programs in <a href="https://lean-lang.org">Lean&nbsp;4</a>. With Lean you can state a property of your code and have a computer check the proof.</p>
+      <p class="d-lead">Launch a token, trade on Solana or check a program’s behavior. The developer guides cover the validator and how to write and prove properties of programs in <a href="https://lean-lang.org">Lean&nbsp;4</a>.</p>
       <h2 id="start">Where to start</h2>
       <div class="d-paths">
         <a href="#markets"><span><b>Compare trading pairs</b>Read a chart and check a swap quote.</span></a>
-        <a href="#launch"><span><b>Review a presale</b>Follow the SOL from contribution through settlement.</span></a>
+        <a href="#launch"><span><b>Fair Launch</b>Schedule a token sale, check your share or claim a refund.</span></a>
         <a href="#proofs"><span><b>Check a program</b>Match a deployed build to its proof statements.</span></a>
         <a href="#kit"><span><b>Build with Lean</b>Compile, test and check a small Solana program.</span></a>
       </div>
       <h2 id="apps">Use the apps</h2>
-      <p>Start with <a href="/discover">Discover</a> to search tokens, presales, programs, proofs and bounties. Paste a mint or a public creator address to distinguish identical names. A creator’s history covers indexed launches only.</p>
-      <p>Open <a href="/pairs">New pairs</a> to find a market or go straight to <a href="/">Swap</a>. To create a token, choose a <a href="#amm">live price curve</a> or a <a href="#launch">scheduled sale</a> with one final price. The <a href="/docs/amm">AMM reference</a> walks through fees, liquidity and transaction examples.</p>
-      <p>For a program you already know, paste its address into <a href="/proofs">Lean Proofs</a>. The <a href="#agents">MCP guides</a> show how to read pool data, check presales or work through a proof with an agent.</p>
+      <p>Start with <a href="/discover">Discover</a> to find tokens, Fair Launch sales, programs, proofs and bounties. Paste a mint or a public creator address to distinguish identical names. A creator’s history covers indexed launches only.</p>
+      <p>Open <a href="/pairs">New pairs</a> to find a market or go straight to <a href="/">Swap</a>. To create a token, choose a <a href="#amm">live price curve</a> or a <a href="#launch">Fair Launch</a> with one final price. The <a href="/docs/amm">AMM reference</a> walks through fees, liquidity and transaction examples.</p>
+      <p>For a program you already know, paste its address into <a href="/proofs">Lean Proofs</a>. The <a href="#agents">MCP guides</a> show how to read pool data, check a sale or work through a proof with an agent.</p>
       <h2 id="network">Explore the network</h2>
       <p>The <a href="/node#node">public node</a> runs an early version of the <a href="#validator">Lean validator</a> on mainnet. Follow its progress or inspect the <a href="#data">executor profile and open data</a>.</p>
       <h2 id="repositories">Source code</h2>
@@ -169,7 +177,7 @@
         <dt><a href="https://github.com/Lean-Client/lean-amm">lean-amm</a></dt>
         <dd>Exchange, token launchpad and <a href="/stake">stake pool interface</a>. Apache-2.0 licence.</dd>
         <dt><a href="https://github.com/Lean-Client/lean-launch">lean-launch</a></dt>
-        <dd>Presale terms and settlement for the frozen mainnet v5 programs.</dd>
+        <dd>Fair Launch terms and settlement for the frozen mainnet v5 programs.</dd>
         <dt><a href="https://github.com/Lean-Client/lean-proofs">lean-proofs</a></dt>
         <dd>Program directory, evidence and checker. See the Launch and Proofs repositories for licensing details.</dd>
       </dl>
@@ -215,7 +223,7 @@
       <p class="d-lead">Use <a href="/">Lean AMM</a> to create a market or provide liquidity on Solana mainnet. New pools use the upgradeable v2 program. Existing v1 pools remain available.</p>
       <h2 id="curve">Launch on a curve</h2>
       <p>In <a href="/#launch">Launch</a>, choose the quote token and initial valuation. Deposit the new token supply. Buyers provide the quote token as they trade, and the price changes along the curve. Budget SOL for account rent and network fees.</p>
-      <p>See the <a href="/docs/amm#v2-launch">v2 launch guide</a> for curve settings. If you want all contributors to pay one price, see <a href="#launch">Lean Launch</a>.</p>
+      <p>See the <a href="/docs/amm#v2-launch">v2 launch guide</a> for curve settings. If you want all contributors to pay one price, see <a href="#launch">Fair Launch</a>.</p>
       <h2 id="positions">Manage a position</h2>
       <p>Open <a href="/#pools">Pools</a> and check the pair, fees, price range and lock terms. A <a href="/docs/amm#v2-positions">v2 position</a> has its own NFT. The holder can claim fees and withdraw unlocked liquidity. In an adjustable pool, the sole holder can change the price and reserves while the position is fully unlocked.</p>
       <p>The v2 protocol share comes out of the pool fee. The rate can vary with time or volatility. Read the <a href="/docs/amm#v2-fees">fee split</a>, then check mint controls and any transfer fees separately.</p>
@@ -230,26 +238,46 @@ lake build AmmProofs.Deployed</code></pre>
     </article>
 
     <article id="launch" aria-labelledby="launch-h" tabindex="-1">
-      <h1 id="launch-h">Lean Launch</h1>
-      <p class="d-lead">A scheduled presale lets contributors share one final price. <a href="/presales">Lean Launch</a> v5 accepts SOL only on mainnet.</p>
-      <h2 id="sale-terms">Read the terms</h2>
-      <p>The creator deposits the token supply and announces the terms at least a day before contributions open. <a href="/presales/check">Check the sale address</a>, mint, token allocations, minimum raise, hard cap and closing time.</p>
-      <p>Read how much goes to liquidity, who can withdraw the position and whether a named protocol can receive proceeds or mint authority. All three v5 venue builds are frozen.</p>
-      <h2 id="sale-cap">Check how the sale fills</h2>
-      <p>The hard cap applies to the whole sale. A creator can also set a <a href="https://github.com/Lean-Client/lean-launch/blob/d1f734fc6d56d65f69fb7c0903a5fdebee45205d/CAPPED.md#what-the-capped-proofs-cover">per-wallet limit</a> for a new SOL sale on any of the three venues. Leaving it blank selects the original uncapped v5 program.</p>
-      <p>With a 0.5 SOL wallet limit, two deposits of 0.3 and 0.2 SOL use the entire allowance. Refunds do not restore it. A person can use more than one wallet. Verify the program address and the limit on the presale before depositing.</p>
+      <h1 id="launch-h">Fair Launch</h1>
+      <p class="d-lead">Fair Launch runs scheduled token sales on Solana mainnet. Everyone pays the same final price in SOL, subject to rounding. The creator sets the supply, dates and funding limits before the sale opens.</p>
+      <div class="d-paths">
+        <a href="/presales"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span><b>Find a Fair Launch</b>Browse upcoming and live sales or return to claim.</span></a>
+        <a href="/presales/new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span><b>Create a Fair Launch</b>Set the dates, funding limits and token allocation.</span></a>
+      </div>
+      <h2 id="sale-terms">Before you contribute</h2>
+      <ol>
+        <li><strong>Match the address.</strong> <a href="/presales/check">Check the sale</a> against the creator’s published address. Compare the creator wallet and token mint. Different tokens can share a name or symbol.</li>
+        <li><strong>Check the dates.</strong> The creator deposits the supply at least 24 hours before the sale opens. Look for the opening time, scheduled close and finalization deadline.</li>
+        <li><strong>Review the split.</strong> Check the tokens for contributors, liquidity, the team and any named protocol. Look up who can withdraw liquidity and whether a protocol can receive SOL or mint more tokens.</li>
+      </ol>
+      <p>When the sale is live, connect your wallet, enter a SOL amount and select <strong>Review contribution</strong>. The usual minimum is 0.01 SOL. If your remaining wallet allowance is smaller, enter that exact amount. Check the deposit and receipt costs before signing. You cannot withdraw during the sale.</p>
+      <h2 id="sale-cap">How funding limits work</h2>
+      <p>The <strong>soft cap</strong> is the minimum raise needed to launch. The <strong>hard cap</strong> is the most SOL the sale can use. Check which rule applies when demand exceeds it.</p>
+      <dl>
+        <dt>Pro rata</dt>
+        <dd>The sale stays open until the scheduled close. Each receipt gets a proportional share of the sale tokens and any excess SOL after finalization.</dd>
+        <dt>Stop at cap</dt>
+        <dd>The last deposit takes only the amount that fits. Once full, the sale closes to new contributions and anyone can finalize it early.</dd>
+        <dt>Optional wallet limit</dt>
+        <dd>A 0.5 SOL limit allows 0.3 SOL followed by 0.2 SOL from the same wallet. The limit counts deposits before refunds. One person can use several wallets.</dd>
+      </dl>
+      <h2 id="launch-fee">Price and fees</h2>
+      <p>Divide accepted SOL by the number of tokens reserved for contributors to get the sale price. With a fixed token allocation, a larger raise increases this price up to the hard cap. Once trading starts, the market price can change.</p>
+      <aside class="d-note"><strong>What does a 3 SOL contribution get?</strong> A pro rata sale offers 1 million tokens. It collects 60 SOL and accepts 50 SOL. Your 3 SOL is 5% of deposits, so you can claim 50,000 tokens and 0.5 SOL back. You pay 0.00005 SOL per token. The program rounds each receipt’s shares down to whole base units.</aside>
+      <p><strong>The launch fee is 5% of accepted SOL.</strong> In this example, 2.5 SOL pays the fee and 47.5 SOL is allocated to liquidity unless a named protocol receives a share. There is no launch fee on tokens, excess SOL or failed sales. Network fees and account rent are separate.</p>
+      <h2 id="refunds">Claim or refund</h2>
+      <p>Return to <a href="/presales">Fair Launch</a> with the wallet you used to contribute. Open the sale and check its status before signing.</p>
       <ul>
-        <li><strong>Pro rata.</strong> The sale stays open through its window. Contributors receive their share of the tokens and can reclaim excess SOL proportionally.</li>
-        <li><strong>Stop at cap.</strong> The last contribution fills only the remaining room. The sale can finalize as soon as it fills.</li>
+        <li><strong>Ready to launch.</strong> The sale has closed and reached its minimum. Anyone can submit Finalize to open the pool. Tokens become claimable once that transaction succeeds.</li>
+        <li><strong>Launched.</strong> Claim your tokens and any excess SOL. Each receipt pays its recorded contributor.</li>
+        <li><strong>Refunding.</strong> Claim your full deposit if the sale missed its minimum at closing or nobody finalized it within 48 hours of the scheduled close.</li>
       </ul>
-      <h2 id="launch-fee">Calculate the fee</h2>
-      <p><strong>Lean takes 5% of accepted SOL at successful finalization.</strong> No launch fee applies to sale tokens, excess SOL or failed sales. Account rent and network fees are separate.</p>
-      <aside class="d-note"><strong>Example</strong> A pro rata sale collects 60 SOL and accepts 50 SOL. Contributors can claim back 10 SOL between them. The fee is 2.5 SOL. The remaining 47.5 SOL goes to liquidity unless the terms direct a share to a named protocol.</aside>
-      <h2 id="refunds">Claim tokens or request a refund</h2>
-      <p>After finalization, claim tokens and any excess SOL. If the sale misses its minimum at closing or no one finalizes within two days of the scheduled end, contributors can reclaim their full deposits. Payments go to the contributor recorded on each receipt.</p>
-      <h2 id="venues">Confirm the liquidity terms</h2>
-      <p>The venue can be a frozen copy of Lean AMM, Raydium CPMM or Meteora DAMM v2. For Raydium, check <code>lpDone</code> after finalization. Applying the liquidity terms takes a separate transaction.</p>
-      <p>Read the <a href="https://github.com/Lean-Client/lean-launch#what-to-check">allocation and LP rules</a>, <a href="https://github.com/Lean-Client/lean-launch#replay-v5">replay the v5 build comparison</a> and check the <a href="#launch-proofs">limits of the presale proofs</a>.</p>
+      <h2 id="sale-create">Set up a sale</h2>
+      <p>In <a href="/presales/new">Create a Fair Launch</a>, choose a mint and divide the supply. Set the opening time between 24 hours and 30 days after announcement. The contribution window can last up to 30 days.</p>
+      <p>Preview the token price and liquidity at both caps. Choose a fill rule and, if needed, a <a href="https://github.com/Lean-Client/lean-launch/blob/d1f734fc6d56d65f69fb7c0903a5fdebee45205d/CAPPED.md#what-the-capped-proofs-cover">per-wallet limit</a>. Leaving it blank selects the uncapped program. Check the venue, liquidity recipient and lock terms before depositing the supply and announcing the sale.</p>
+      <h2 id="venues">Where liquidity goes</h2>
+      <p>The mainnet venues are a frozen copy of Lean AMM v1, Raydium CPMM and Meteora DAMM v2. An unlocked liquidity position lets the holder withdraw funds. For Raydium, check <code>lpDone</code> after finalization. Locking or sending the liquidity position takes a separate transaction.</p>
+      <p>For a single-sided pool with a changing price from the first trade, use the <a href="/#launch">AMM v2 launchpad</a>. For Fair Launch, review the <a href="https://github.com/Lean-Client/lean-launch#what-to-check">allocation and liquidity rules</a>, <a href="#launch-proofs">proof coverage</a> and <a href="https://github.com/Lean-Client/lean-launch#replay-v5">v5 build checks</a>.</p>
     </article>
 
     <article id="proofs" aria-labelledby="proofs-h" tabindex="-1">
@@ -270,19 +298,19 @@ lake build AmmProofs.Deployed</code></pre>
       <p>An invariant is a rule that holds in every reachable state. If a vault must cover the amount it owes, show this holds when it opens and that every permitted operation preserves it. Identify the assumptions about fees, rounding and external calls.</p>
       <p>The <a href="/invariants">proposal board</a> accepts a precise Lean statement, its source, a failure case and assumptions. Two wallet messages publish it for free. A sponsor can fund the proof bounty, reward the author separately, or do both. The solver payout stays automatic. Author rewards are optional and independent of proof acceptance. See the <a href="/invariants?statement=58224368d73c29aba804041b6a59e0c4596cb4e10b07b44469d7967c8ea3a17b">split withdrawal example</a>.</p>
       <p>Already have a solution? <a href="/directory/submit">Publish a free proof</a> and share its signed receipt. For a funded statement, submit through the open vault before revealing your work.</p>
-      <h2>Track a market</h2>
+      <h2 id="track-market">Track a market</h2>
       <p>Star a pair to save it in this browser. On the token page you can inspect individual trades, set a price alert and check liquidity. An alert fires once while a tab is visible. Price sampling can miss a move. Large token accounts may belong to exchanges or pools and can share an owner.</p>
       <p>In <a href="/portfolio">Portfolio</a>, v2 results use average cost for finalized swaps. Selling part of a position realizes the proceeds less its share of the cost. Open P&amp;L uses a quote to sell the remaining units. Amounts use the pair’s quote token. Missing history, unmatched balances and trades across multiple pools can leave the basis unknown.</p>
       <h2 id="swap-proofs">Inspect an AMM v2 proof</h2>
-      <p>The <a href="https://github.com/Lean-Client/lean-amm/tree/2e65aeedf820402a30792d95dc44d7184f028dba/verification/v2">settlement proof and replay</a> connect minimum output to the final balance and check coverage of both vaults for monitored swaps. The monitor checks assumptions about external calls. The deployed program does not run this monitor.</p>
+      <p>The <a href="https://github.com/Lean-Client/lean-amm/tree/5092e0fd52556b3c7c6b7ccd097e1d9a86328292/verification/v2">settlement and payout proofs</a> connect minimum output to the final balance and check coverage of both vaults for monitored swaps. For positive minimums, the replay also traces the payout call and checks equal debits and credits under the simulator’s default token model. These checks run offline. Real token programs and transfer hooks remain outside this result.</p>
       <p>Open the <a href="/amm-v2">AMM v2 evidence</a>, check the mainnet result and choose a swap or fee calculation. Compare its source and compiled claims. The compiled proofs cover selected paths. Replay examples show individual executions.</p>
       <p>Does a successful swap mean both vaults can pay what the pool owes? The <a href="/amm-v2?property=compiled-swap-covered">compiled vault check</a> covers the balances before the swap. The <a href="/amm-v2?property=source-solvent">ledger model</a> also covers sequences of swaps, deposits, withdrawals and claims. It assumes transfers settle as recorded and fee accounting stays within bounds. Neither proves what an external token program will do.</p>
       <p>To recognize a useful rule, open its signed proposal, review the scope and choose <strong>Reward the author</strong>. Enter a SOL amount, confirm the recipient and approve the separate transfer in your wallet. The full amount goes to the author. The sender pays the network fee. This payment is final and does not open a bounty.</p>
-      <h2 id="launch-proofs">Check presale coverage</h2>
+      <h2 id="launch-proofs">Check Fair Launch coverage</h2>
       <p>The <a href="https://github.com/Lean-Client/lean-launch/tree/9231d71042cae8c4586c273b9d31e4a84dc074d7#proof-coverage">v5 source proofs</a> at <a href="https://github.com/Lean-Client/lean-launch/blob/5728a7aa479b0895e82adfc83d286be288858d75/LeanLaunch/Proofs/Ix/V5History.lean"><code>5728a7a</code></a> cover successful calls including <code>Finalize</code> and Raydium CPMM’s <code>LockLp</code>. They check how the 5% fee on accepted funds is split, pool funding bounds and the change to the LP completion flag. Use <code>check_programs</code> to compare bytes and <code>proof_status</code> for each rule’s scope.</p>
       <aside class="d-note">These proofs assume a valid account layout and runtime restrictions on external calls. Starting from an empty launch ledger and loading records by address, Lean checks the LP modes, protocol handover and that a second LockLp cannot succeed. The custody proof still requires the LockLp account list to exclude unrelated sale and quote vaults. These results cover source behavior. External code, compiled instructions and eventual finalization remain outside the model.</aside>
       <p>For a sale with a per-wallet limit, use <code>replay_proofs</code> with <code>family</code> set to <code>wallet_caps</code>. The separate <a href="https://github.com/Lean-Client/lean-launch/blob/d1f734fc6d56d65f69fb7c0903a5fdebee45205d/CAPPED.md#what-the-capped-proofs-cover">capped programs</a> have source proofs for deposits, cap persistence and parsed settlement on instructions 4–11. They cover eligible SOL refunds and LP custody under the documented account conditions. The history model tracks launch records. Solvency across all transactions and eventual finalization remain open.</p>
-      <aside class="d-note">The Lean AMM presale venue uses the original frozen presale pool program. To open a single-sided v2 pool directly, use the <a href="/#launch">AMM launchpad</a>.</aside>
+      <aside class="d-note">The Lean AMM venue in Fair Launch uses a frozen copy of v1. To open a single-sided v2 pool directly, use the <a href="/#launch">AMM launchpad</a>.</aside>
     </article>
 
     <article id="verify" aria-labelledby="verify-h" tabindex="-1">
@@ -305,7 +333,7 @@ lean-verify check &lt;PROGRAM ADDRESS&gt;</code></pre>
 
     <article id="agents" aria-labelledby="agents-h" tabindex="-1">
       <h1 id="agents-h">Lean MCP</h1>
-      <p class="d-lead">Use one connection for proofs, markets, presales and validator tools. Choose Streamable HTTP in your MCP client or copy the command from the <a href="/agents">Agents page</a>.</p>
+      <p class="d-lead">Use one connection for proofs, markets, Fair Launch and validator tools. Choose Streamable HTTP in your MCP client or copy the command from the <a href="/agents">Agents page</a>.</p>
       <pre data-kind="Lean MCP"><code>https://leanclient.app/mcp</code></pre>
       <p>Start with <code>about</code>. Ask for <code>list_programs</code> and <code>get_program_proofs</code> to explore the directory. For AMM v2, <code>get_amm_proofs</code> gives the pinned build hash, proof claims, limitations and replay commands.</p>
       <p>Use <code>get_validator_status</code> to compare local replay and mainnet votes. Ask for <code>plan_validator_setup</code> to build a non-voting node on a separate Linux machine. Review the <a href="#validator">validator guide</a> before starting it.</p>
@@ -325,7 +353,7 @@ Do not prepare a transaction.</code></pre>
       <aside class="d-note"><strong>Met</strong> means the selected conditions held at the reported read. <strong>Unmet</strong> identifies a failed requirement. <strong>Unknown</strong> means the evidence could not be confirmed. The service uses two finalized mainnet readers and never executes a submitted proof. Replay the source yourself and recheck before making a decision. No result authorizes a transaction.</aside>
       <h2 id="amm-mcp">Compare pools</h2>
       <pre data-kind="Lean AMM"><code>https://amm.leanclient.app/mcp</code></pre>
-      <h2>Check a watchlist</h2>
+      <h2 id="watchlist-mcp">Check a watchlist</h2>
       <p>Start with <code>get_wallet_portfolio</code> and a public <code>owner</code> address. Read the returned slots, <code>issues</code> and <code>truncated</code> flag. Balance reads are finalized. LP positions use confirmed snapshots and show estimated fees.</p>
       <p><code>screen_programs</code> checks up to four addresses against the deployment and proof requirements you choose. It rechecks evidence records. To run the underlying Lean proofs yourself, use the replay instructions on the program page.</p>
       <pre data-kind="Example prompt"><code>Use screen_programs to check whether the AMM v2 program is frozen.
@@ -335,9 +363,9 @@ Do not request a signature or prepare a transaction.</code></pre>
       <p><code>monitor_markets</code> checks up to four v2 pools per call. Each watch needs <code>pool</code>, <code>mint_a</code> and <code>mint_b</code> in pool order. Prices use units of B per A before fees. Reserve limits use integer base units. For a 1% fee ceiling use <code>max_fee_ppb</code> of 10000000. Both tools require frozen programs by default. The current AMM v2 is upgradeable.</p>
       <p>These are one-time reads. Schedule repeats in your own client. A match lets you review a fresh quote. Unsigned instructions still require a separate wallet review and signature.</p>
       <p>Use <code>list_v2_pools</code> to find a pair by mint. Ask <code>get_v2_pool</code> for its fees and reserves, then <code>quote_v2_swap</code> for a specific input. Unversioned pool tools use v1. See <a href="/agents#v2-tools">AMM tools and examples</a>.</p>
-      <h2 id="launch-mcp">Check a presale</h2>
-      <pre data-kind="Lean Launch"><code>https://launch.leanclient.app/mcp</code></pre>
-      <p>Give <code>check_presale</code> the sale address. Ask for the network, token allocations, fee on accepted SOL, refund conditions and liquidity destination. Use <code>proof_status</code> to review coverage. See <a href="/agents/presales">Launch prompts and tools</a>.</p>
+      <h2 id="launch-mcp">Inspect a Fair Launch</h2>
+      <pre data-kind="Fair Launch"><code>https://launch.leanclient.app/mcp</code></pre>
+      <p>Ask for <code>list_presales</code> on mainnet, then give <code>check_presale</code> the sale address. Check the creator, mint, closing time, wallet limit and finalization deadline. Use <code>my_presales</code> with a public wallet address to find receipts, or <code>proof_status</code> to see what the program proofs cover. See <a href="/agents/presales">Fair Launch prompts and tools</a>.</p>
       <h2 id="invariant-mcp">Find and propose new properties</h2>
       <p>Ask Lean MCP for <code>list_invariants</code> with a mainnet program address. The agent can show the proposal, author, assumptions and funding status. With your permission, <code>register_program</code> lists a missing executable. No wallet is required to list. Use the returned browser links to review the exact files before signing.</p>
       <h2 id="proofs-mcp">Work on a proof bounty</h2>
@@ -444,7 +472,7 @@ chmod +x leansol-x86_64-linux &amp;&amp; ./leansol-x86_64-linux</code></pre>
       <a href="/#swap">Swap</a>
       <a href="/pairs">New pairs</a>
       <a href="/#launch">Launchpad</a>
-      <a href="/presales">Presales</a>
+      <a href="/presales">Fair Launch</a>
       <a href="/#stake">Stake SOL</a>
     </nav>
     <nav aria-label="Developers">

@@ -105,7 +105,7 @@
     setOpen(false);
   }
   function searchDocs() {
-    const query = search.value.trim().toLowerCase();
+    const query = search.value.trim().toLowerCase().replace(/\bpresales?\b/g, "fair launch");
     if (!query) return clearSearch();
     const terms = query.split(/\s+/);
     const hits = [];
