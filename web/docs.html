@@ -239,7 +239,7 @@ lake build AmmProofs.Deployed</code></pre>
 
     <article id="launch" aria-labelledby="launch-h" tabindex="-1">
       <h1 id="launch-h">Fair Launch</h1>
-      <p class="d-lead">Fair Launch runs scheduled token sales on Solana mainnet. Everyone pays the same final price in SOL, subject to rounding. The creator sets the supply, dates and funding limits before the sale opens.</p>
+      <p class="d-lead">Create or join a token sale in SOL or USDC on Solana mainnet. Everyone in a sale pays the same final price, subject to rounding. The creator sets the supply, dates and funding limits before announcing the sale.</p>
       <div class="d-paths">
         <a href="/presales"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span><b>Find a Fair Launch</b>Browse upcoming and live sales or return to claim.</span></a>
         <a href="/presales/new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span><b>Create a Fair Launch</b>Set the dates, funding limits and token allocation.</span></a>
@@ -248,35 +248,41 @@ lake build AmmProofs.Deployed</code></pre>
       <ol>
         <li><strong>Match the address.</strong> <a href="/presales/check">Check the sale</a> against the creator’s published address. Compare the creator wallet and token mint. Different tokens can share a name or symbol.</li>
         <li><strong>Check the dates.</strong> The creator deposits the supply at least 24 hours before the sale opens. Look for the opening time, scheduled close and finalization deadline.</li>
-        <li><strong>Review the split.</strong> Check the tokens for contributors, liquidity, the team and any named protocol. Look up who can withdraw liquidity and whether a protocol can receive SOL or mint more tokens.</li>
+        <li><strong>Review the split.</strong> Check the tokens for contributors, liquidity, the team and any named protocol. Look up who can withdraw liquidity and whether a protocol can receive sale proceeds or mint more tokens.</li>
       </ol>
-      <p>When the sale is live, connect your wallet, enter a SOL amount and select <strong>Review contribution</strong>. The usual minimum is 0.01 SOL. If your remaining wallet allowance is smaller, enter that exact amount. Check the deposit and receipt costs before signing. You cannot withdraw during the sale.</p>
+      <p>Check whether the sale takes SOL or USDC. Connect your wallet and enter an amount in that currency. The usual minimum is 0.01 SOL or 1 USDC. If your remaining wallet allowance is smaller, enter that exact amount. Check the deposit and receipt costs before signing. You cannot withdraw during the sale.</p>
+      <p>Keep some SOL for network fees and account rent even if you contribute in USDC. A freeze on a USDC account can block transfers, including refunds.</p>
       <h2 id="sale-cap">How funding limits work</h2>
-      <p>The <strong>soft cap</strong> is the minimum raise needed to launch. The <strong>hard cap</strong> is the most SOL the sale can use. Check which rule applies when demand exceeds it.</p>
+      <p>The <strong>soft cap</strong> is the minimum raise needed to launch. The <strong>hard cap</strong> is the most the sale can use. Both are fixed when the creator announces the sale. Check the fill rule to see what happens at the hard cap.</p>
       <dl>
         <dt>Pro rata</dt>
-        <dd>The sale stays open until the scheduled close. Each receipt gets a proportional share of the sale tokens and any excess SOL after finalization.</dd>
-        <dt>Stop at cap</dt>
-        <dd>The last deposit takes only the amount that fits. Once full, the sale closes to new contributions and anyone can finalize it early.</dd>
+        <dd>The sale stays open until the scheduled close. Each receipt gets a proportional share of the sale tokens and any excess SOL or USDC after finalization.</dd>
+        <dt>First come, first served</dt>
+        <dd>The last deposit takes only the amount that fits. At the hard cap, deposits stop and the sale shows <strong>Filled</strong>. The announced end time stays the same. From that time, anyone can submit Finalize to open the pool.</dd>
+        <dt>Older first-come sales</dt>
+        <dd>The original programs allow anyone to finalize early when the sale fills. Check the terms on the sale page. A new program cannot change a previously announced sale.</dd>
         <dt>Optional wallet limit</dt>
         <dd>A 0.5 SOL limit allows 0.3 SOL followed by 0.2 SOL from the same wallet. The limit counts deposits before refunds. One person can use several wallets.</dd>
       </dl>
       <h2 id="launch-fee">Price and fees</h2>
-      <p>Divide accepted SOL by the number of tokens reserved for contributors to get the sale price. With a fixed token allocation, a larger raise increases this price up to the hard cap. Once trading starts, the market price can change.</p>
+      <p>Divide the accepted SOL or USDC by the number of tokens reserved for contributors to get the sale price. With a fixed token allocation, a larger raise increases this price up to the hard cap. Once trading starts, the market price can change.</p>
       <aside class="d-note"><strong>What does a 3 SOL contribution get?</strong> A pro rata sale offers 1 million tokens. It collects 60 SOL and accepts 50 SOL. Your 3 SOL is 5% of deposits, so you can claim 50,000 tokens and 0.5 SOL back. You pay 0.00005 SOL per token. The program rounds each receipt’s shares down to whole base units.</aside>
-      <p><strong>The launch fee is 5% of accepted SOL.</strong> In this example, 2.5 SOL pays the fee and 47.5 SOL is allocated to liquidity unless a named protocol receives a share. There is no launch fee on tokens, excess SOL or failed sales. Network fees and account rent are separate.</p>
+      <p><strong>The launch fee is 5% of accepted SOL or USDC, rounded down in the sale currency.</strong> In this example, 2.5 SOL pays the fee and 47.5 SOL is allocated to liquidity unless a named protocol receives a share. There is no launch fee on sale tokens, excess contributions or failed sales. Network fees and account rent are separate.</p>
       <h2 id="refunds">Claim or refund</h2>
       <p>Return to <a href="/presales">Fair Launch</a> with the wallet you used to contribute. Open the sale and check its status before signing.</p>
       <ul>
+        <li><strong>Filled.</strong> Deposits have stopped. Wait until the announced end time for finalization to open.</li>
         <li><strong>Ready to launch.</strong> The sale has closed and reached its minimum. Anyone can submit Finalize to open the pool. Tokens become claimable once that transaction succeeds.</li>
-        <li><strong>Launched.</strong> Claim your tokens and any excess SOL. Each receipt pays its recorded contributor.</li>
+        <li><strong>Launched.</strong> Claim your tokens and any excess SOL or USDC. Each receipt pays its recorded contributor.</li>
         <li><strong>Refunding.</strong> Claim your full deposit if the sale missed its minimum at closing or nobody finalized it within 48 hours of the scheduled close.</li>
       </ul>
       <h2 id="sale-create">Set up a sale</h2>
-      <p>In <a href="/presales/new">Create a Fair Launch</a>, choose a mint and divide the supply. Set the opening time between 24 hours and 30 days after announcement. The contribution window can last up to 30 days.</p>
+      <p>In <a href="/presales/new">Create a Fair Launch</a>, choose a mint, divide the supply and select SOL or USDC. Set the opening time between 24 hours and 30 days after announcement. The contribution window can last up to 30 days.</p>
+      <p>Adjust the soft and hard caps in the planner before you announce. Set both to the same positive amount for a single funding target, or set a lower soft cap to allow a range. A 20 SOL minimum and 50 SOL maximum allow the sale to launch with 35 SOL. Below 20 SOL at close, contributors can claim a full refund.</p>
+      <aside class="d-note"><strong>What if a USDC sale fills a day early?</strong> At 9,800 USDC raised toward a 10,000 USDC hard cap, a first-come deposit of 500 USDC takes only 200 USDC, assuming the wallet has room. The sale stops taking contributions. The pool can open once the announced end time arrives. At successful finalization, 500 USDC pays the fee and 9,500 USDC remains for liquidity and any disclosed protocol share.</aside>
       <p>Preview the token price and liquidity at both caps. Choose a fill rule and, if needed, a <a href="https://github.com/Lean-Client/lean-launch/blob/d1f734fc6d56d65f69fb7c0903a5fdebee45205d/CAPPED.md#what-the-capped-proofs-cover">per-wallet limit</a>. Leaving it blank selects the uncapped program. Check the venue, liquidity recipient and lock terms before depositing the supply and announcing the sale.</p>
       <h2 id="venues">Where liquidity goes</h2>
-      <p>The mainnet venues are a frozen copy of Lean AMM v1, Raydium CPMM and Meteora DAMM v2. An unlocked liquidity position lets the holder withdraw funds. For Raydium, check <code>lpDone</code> after finalization. Locking or sending the liquidity position takes a separate transaction.</p>
+      <p>SOL and USDC sales support all three mainnet venues. Choose a frozen copy of Lean AMM v1, Raydium CPMM or Meteora DAMM v2. An unlocked liquidity position lets the holder withdraw funds. For Raydium, check <code>lpDone</code> after finalization. Locking or sending the liquidity position takes a separate transaction.</p>
       <p>For a single-sided pool with a changing price from the first trade, use the <a href="/#launch">AMM v2 launchpad</a>. For Fair Launch, review the <a href="https://github.com/Lean-Client/lean-launch#what-to-check">allocation and liquidity rules</a>, <a href="#launch-proofs">proof coverage</a> and <a href="https://github.com/Lean-Client/lean-launch#replay-v5">v5 build checks</a>.</p>
     </article>
 
@@ -309,8 +315,8 @@ lake build AmmProofs.Deployed</code></pre>
       <h2 id="launch-proofs">Check Fair Launch coverage</h2>
       <p>The <a href="https://github.com/Lean-Client/lean-launch/tree/9231d71042cae8c4586c273b9d31e4a84dc074d7#proof-coverage">v5 source proofs</a> at <a href="https://github.com/Lean-Client/lean-launch/blob/5728a7aa479b0895e82adfc83d286be288858d75/LeanLaunch/Proofs/Ix/V5History.lean"><code>5728a7a</code></a> cover successful calls including <code>Finalize</code> and Raydium CPMM’s <code>LockLp</code>. They check how the 5% fee on accepted funds is split, pool funding bounds and the change to the LP completion flag. Use <code>check_programs</code> to compare bytes and <code>proof_status</code> for each rule’s scope.</p>
       <aside class="d-note">These proofs assume a valid account layout and runtime restrictions on external calls. Starting from an empty launch ledger and loading records by address, Lean checks the LP modes, protocol handover and that a second LockLp cannot succeed. The custody proof still requires the LockLp account list to exclude unrelated sale and quote vaults. These results cover source behavior. External code, compiled instructions and eventual finalization remain outside the model.</aside>
-      <p>For a sale with a per-wallet limit, use <code>replay_proofs</code> with <code>family</code> set to <code>wallet_caps</code>. The separate <a href="https://github.com/Lean-Client/lean-launch/blob/d1f734fc6d56d65f69fb7c0903a5fdebee45205d/CAPPED.md#what-the-capped-proofs-cover">capped programs</a> have source proofs for deposits, cap persistence and parsed settlement on instructions 4–11. They cover eligible SOL refunds and LP custody under the documented account conditions. The history model tracks launch records. Solvency across all transactions and eventual finalization remain open.</p>
-      <aside class="d-note">The Lean AMM venue in Fair Launch uses a frozen copy of v1. To open a single-sided v2 pool directly, use the <a href="/#launch">AMM launchpad</a>.</aside>
+      <p>For an original wallet-limit program with matching <code>wallet_cap_evidence</code>, use <code>replay_proofs</code> with <code>family</code> set to <code>wallet_caps</code>. The separate <a href="https://github.com/Lean-Client/lean-launch/blob/d1f734fc6d56d65f69fb7c0903a5fdebee45205d/CAPPED.md#what-the-capped-proofs-cover">capped programs</a> have source proofs for deposits, cap persistence and parsed settlement on instructions 4–11. They cover eligible SOL refunds and LP custody under the documented account conditions. The history model tracks launch records. Solvency across all transactions and eventual finalization remain open.</p>
+      <aside class="d-note">For mainnet USDC or new first-come sales, use <code>replay_proofs</code> with <code>family="scheduled"</code>. The <a href="https://github.com/Lean-Client/lean-launch/blob/6f8f0a182a1b03d8c583072de223c29ae28e1874/SCHEDULED.md">release guide</a> lists all six programs and the deposit and timing proofs. The original v5 and wallet-limit replays cover earlier releases. Check the exact program address and build before relying on a replay. The Lean AMM venue in Fair Launch uses a frozen copy of v1. To open a single-sided v2 pool directly, use the <a href="/#launch">AMM launchpad</a>.</aside>
     </article>
 
     <article id="verify" aria-labelledby="verify-h" tabindex="-1">
@@ -366,6 +372,8 @@ Do not request a signature or prepare a transaction.</code></pre>
       <h2 id="launch-mcp">Inspect a Fair Launch</h2>
       <pre data-kind="Fair Launch"><code>https://launch.leanclient.app/mcp</code></pre>
       <p>Ask for <code>list_presales</code> on mainnet, then give <code>check_presale</code> the sale address. Check the creator, mint, closing time, wallet limit and finalization deadline. Use <code>my_presales</code> with a public wallet address to find receipts, or <code>proof_status</code> to see what the program proofs cover. See <a href="/agents/presales">Fair Launch prompts and tools</a>.</p>
+      <p>For a draft, call <code>plan_presale</code> with <code>min_sol</code> and <code>max_sol</code>, or pass <code>min_usdc</code> and <code>max_usdc</code> as decimal strings. Optionally set <code>wallet_cap_sol</code> or <code>wallet_cap_usdc</code> in the same currency. Set <code>stop_at_max</code> to <code>true</code> for first-come deposits. If <code>preview_only</code> is true, you can review the numbers but cannot announce those terms.</p>
+      <p>Use <code>build_buy</code> with either <code>amount_sol</code> or <code>amount_usdc</code> to prepare a contribution. During the <code>filled</code> phase, deposits have stopped and the program is waiting for the scheduled close. Check <code>raise.early_finalization</code> on older sales.</p>
       <h2 id="invariant-mcp">Find and propose new properties</h2>
       <p>Ask Lean MCP for <code>list_invariants</code> with a mainnet program address. The agent can show the proposal, author, assumptions and funding status. With your permission, <code>register_program</code> lists a missing executable. No wallet is required to list. Use the returned browser links to review the exact files before signing.</p>
       <h2 id="proofs-mcp">Work on a proof bounty</h2>
