@@ -141,8 +141,8 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
   }
   const before=urls.length;
   const proofs=(await call("get_amm_proofs")).out.result.structuredContent;
-  assert.equal(proofs.claims.length,48);
-  for(const id of ["source-solvent","compiled-swap-covered","compiled-create-fresh"]) {
+  assert.equal(proofs.claims.length,54);
+  for(const id of ["source-solvent","compiled-swap-covered","compiled-create-fresh","compiled-issue-order","source-split-cap","source-conservation"]) {
     assert(proofs.claims.some(c=>c.id===id));
     const one=(await call("get_amm_proofs",{claim:id})).out.result.structuredContent;
     assert.deepEqual(one.claims.map(c=>c.id),[id]);
@@ -289,4 +289,34 @@ test("listing requires explicit consent, posts only public fields and checks the
   assert((await invoke()).isError);
   data.program={address,cluster:"devnet"};
   assert((await invoke()).isError);
+});
+
+test("program requirements stop on missing checks, wrong hashes or stale responses",async t=>{
+  const original=global.fetch;
+  t.after(()=>{global.fetch=original});
+  const address="E7t84KhzNoYonT5UmzYKPVvW3WJKazj2Q34A1fhiCDJs", hash="d".repeat(64);
+  let calls=0,transform=s=>s;
+  global.fetch=async(url,init)=>{
+    assert.equal(url,"https://proofs.leanclient.app/api/assess");
+    assert.equal(init.method,"POST");calls++;
+    const policy=JSON.parse(init.body);
+    assert.equal(policy.require_frozen,true);
+    const result={address,cluster:"mainnet-beta",policy,checked_at:Math.floor(Date.now()/1000),
+      status:"met",finalized:{slot:100,code_sha256:hash,frozen:true,authority:null},
+      checks:[{name:"immutable",status:"met"},{name:"code_sha256",status:"met"}]};
+    return Response.json(transform(result));
+  };
+  for(const extra of [{require_frozen:false},{rpc:"mock"},{cluster:"devnet"},{statement_hashes:[hash,hash]},
+      {statement_hashes:[{}]},{address:"123"},{code_sha256:"!"},{amm_claims:"bad"}])
+    assert.equal((await call("evaluate_program",{address,...extra})).out.error.code,-32602);
+  assert.equal(calls,0);
+  const evaluate=async()=> (await call("evaluate_program",{address,code_sha256:hash})).out.result.structuredContent;
+  assert.equal((await evaluate()).status,"met");
+  for(const change of [s=>s.checks.pop(),s=>s.checks[1].status="unmet",s=>s.checked_at-=500,
+    s=>s.address="other",s=>s.finalized.frozen=false,s=>s.finalized.code_sha256="a".repeat(64),s=>s.policy.require_frozen=false]){
+    transform=s=>{change(s);return s;};
+    assert.equal((await evaluate()).status,"unknown");
+  }
+  global.fetch=()=>{throw Error("private");};
+  assert.equal((await evaluate()).status,"unknown");
 });
