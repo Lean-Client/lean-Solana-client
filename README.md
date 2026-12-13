@@ -39,8 +39,9 @@ Start with the [installation guide](#install) to run the client, or [follow the 
 | **Lean Verify** | Verified builds for Solana programs written in Lean | [lean-Solana-client, `verify/`](https://github.com/Lean-Client/lean-Solana-client/tree/main/verify) | [leanclient.app/verify](https://leanclient.app/verify) |
 | **Lean Launch** | Presales with terms fixed in advance and a single final price | [lean-launch](https://github.com/Lean-Client/lean-launch) | [Plan a presale](https://launch.leanclient.app) |
 | **Lean Proofs** | Program evidence, build comparisons and proof coverage | [lean-proofs](https://github.com/Lean-Client/lean-proofs) | [Inspect AMM v2](https://proofs.leanclient.app/amm-v2) |
+| **Lean Core MCP** | An agent connection for proofs, Fair Launch, markets and persistent monitoring | [Monitor guide](monitor) | [Connect an agent](https://leanclient.app/agents#monitor) |
 
-This repository contains the validator, compiler, Lean Verify and [website](web).
+This repository contains the validator, compiler, Lean Verify, [website](web) and [monitor worker](monitor).
 
 The kit and Lean AMM build on [lean-svm](https://github.com/aeyakovenko/lean-svm), Anatoly Yakovenko's Lean-to-sBPF compiler. Proofs and verified builds are not an audit.
 

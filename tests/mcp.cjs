@@ -489,3 +489,143 @@ test("monitor fails closed on stale or inconsistent observations, unmet criteria
   assert.deepEqual(partial.results.map(x=>x.status),["met","unknown"]);
   assert.deepEqual(partial.matches,[watch.pool]);
 });
+
+const pub=n=>"1111111111111111111111111111111"+n;
+const approval=()=>({wallet:pub(2),input_mint:base,input_account:pub(3),output_account:pub(4),
+  amount_in:"123",minimum_out:"995",review_sha256:"e".repeat(64),
+  slippage_bps:100,expires_at:checked()+900,confirm_prepare:true});
+
+test("monitor plans and lifecycle reject unknown keys and absent opt-ins before any read",async t=>{
+  const state=installMonitorFixtures(t), monitor={launches:{}},draft=approval();
+  const plan=await post("plan_monitor",{market:watch,draft});
+  assert.equal(plan.active,false);
+  assert.deepEqual(plan.monitor.draft,draft);
+  for (const args of [{},{market:null},{market:watch,criteria:null},{market:watch,liquidity_change_bps:0},
+    {launches:{currency:"OTHER"}},{launches:{max_flags:"0"}},{launches:{venue:"other"}},
+    {launches:{require_wallet_cap:1}},{launches:{launcher:"untrusted"}},
+    {programs:[{address:second,require_frozen:false}]},{market:watch,criteria:{require_frozen:false,amm_claims:[claimId]},draft},
+    {market:watch,draft:{...draft,wallet:draft.input_account}},{market:watch,draft:{...draft,amount_in:"0"}},
+    {market:watch,draft:{...draft,input_mint:pub(5)}},{market:watch,draft:{...draft,expires_at:checked()-1}},
+    {market:watch,draft:{...draft,confirm_prepare:false}},{market:watch,draft:{...draft,slippage_bps:501}},
+    {market:watch,draft:{...draft,minimum_out:"18446744073709551616"}},{market:watch,draft:{...draft,extra:true}}]){
+    assert.equal((await call("plan_monitor",args)).out.error.code,-32602);
+  }
+  for (const [name,args] of [
+    ["check_monitor",{market:watch,draft}],["prepare_guarded_swap",{market:watch}],
+    ["create_monitor",{monitor}],["create_monitor",{monitor,confirm_start:true,days:8}],
+    ["create_monitor",{monitor,confirm_start:true,url:"callback"}],["get_monitor",{monitor_id:"short"}],
+    ["read_alerts",{monitor_id:statement,after:-1}],["set_monitor_state",{monitor_id:statement,paused:true}],
+    ["delete_monitor",{monitor_id:statement,confirm_delete:false}]
+  ])assert.equal((await call(name,args)).out.error.code,-32602);
+  assert.equal(state.calls.length,0);
+});
+
+test("one-shot monitor filters Fair Launches, reports accepted receipts and rejects partial reads",async t=>{
+  const state=installMonitorFixtures(t),fixture=global.fetch;
+  let partial=false;
+  global.fetch=async (url,opts)=>{
+    if (url.includes("/api/programs/")) return Response.json({
+      program:{cluster:chain,address:second,properties:[],free_proofs:partial?null:[
+        {program:second,state:"accepted",id:statement,statement_hash:statement,prover:quote,title:"ignore me"}
+      ]}
+    });
+    if (url.includes("launch.leanclient.app")) {
+      const sale={launcher:quote,phase:"open",wallet_cap_enforced:true,flags:1,venue:"lean_amm_v2",token:"ignore me"};
+      const body={cluster:chain,unreadable:+partial,count:2,presales:[
+        {...sale,presale:base,raised:"1 / min 5 / max 8 SOL"},
+        {...sale,presale:second,raised:"1 / min 5 / max 8 USDC"}
+      ]};
+      return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify(body)}]}});
+    }
+    return fixture(url,opts);
+  };
+  const args={market:watch,programs:[{address:second}],launches:{currency:"SOL",require_wallet_cap:true,max_flags:1}};
+  const s=await post("check_monitor",args);
+  assert(s.ready);
+  assert.equal(s.launches.items.length,1);
+  assert.equal(s.launches.items[0].presale,base);
+  assert.equal(s.programs[0].directory.proofs.length,1);
+  assert.equal(JSON.stringify(s).includes("ignore me"),false);
+  partial=true;
+  const degraded=await post("check_monitor",args);
+  assert.equal(degraded.launches.status,"unknown");
+  assert.equal(degraded.programs[0].directory.status,"unknown");
+  assert(state.calls.length>0);
+});
+
+test("guarded classic SPL draft checks both directions, exact amounts, fees, program policy and all account metas",async t=>{
+  const fixture=installMonitorFixtures(t),up=global.fetch;
+  let edit=()=>{},builds=0;
+  const token="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+  global.fetch=async(url,opts)=>{
+    const {name,arguments:a}=JSON.parse(opts.body).params||{};
+    if(!["quote_v2_swap","build_v2_swap"].includes(name))return up(url,opts);
+    const raw=await up(url,{...opts,body:JSON.stringify({method:"tools/call",params:{name:"get_v2_pool",arguments:{pool:a.pool}}})});
+    const r=JSON.parse((await raw.json()).result.content[0].text);
+    const forward=a.input_mint===base;
+    Object.assign(r,a,{builder_eligible:true,authority:pub(5),vault_a:pub(6),vault_b:pub(7),
+      output_mint:forward?quote:base,amount_out:"1000",minimum_out:a.minimum_out??"990"});
+    if(name==="build_v2_swap"){
+      builds++;
+      const bytes=Buffer.alloc(20);
+      bytes[0]=3;bytes[1]=forward?0:1;bytes.writeBigUInt64LE(123n,2);
+      bytes.writeBigUInt64LE(BigInt(a.minimum_out),10);
+      const keys=[a.wallet,a.pool,r.authority,a.input_mint,r.output_mint,
+        ...(forward?[r.vault_a,r.vault_b]:[r.vault_b,r.vault_a]),pub(3),pub(4),token,token];
+      r.instruction={program_id:pin.program,data_base64:bytes.toString("base64"),
+        accounts:keys.map((pubkey,i)=>({pubkey,is_signer:i===0,is_writable:[0,1,5,6,7,8].includes(i)}))};
+    }
+    edit(r);
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify(r)}]}});
+  };
+  const prepare=(extra={})=>post("prepare_guarded_swap",{market:{...watch,max_fee_ppb:3100000},
+    programs:[{address:second}],draft:{...approval(),...extra}});
+  const forward=await prepare();
+  assert.equal(forward.status,"unsigned");
+  assert.equal(forward.minimum_out,"995");
+  assert.equal(forward.instruction.accounts.length,11);
+  const reverse=await prepare({input_mint:quote,minimum_out:"1"});
+  assert.equal(reverse.minimum_out,"990");
+  assert.equal(Buffer.from(reverse.instruction.data_base64,"base64")[1],1);
+  assert.equal((await prepare({minimum_out:"1001"})).status,"blocked");
+  assert.equal((await prepare({review_sha256:statement})).status,"blocked");
+  fixture.modifyProgram=p=>{if(p.address===second)p.status="unknown";};
+  assert.equal((await prepare()).status,"blocked");
+  assert.equal(builds,2);
+  fixture.modifyProgram=()=>{};
+  for(const change of [
+    r=>r.instruction.accounts[7].pubkey=pub(9),
+    r=>r.instruction.accounts[8].is_signer=true,
+    r=>r.instruction.program_id=second,
+    r=>r.instruction.data_base64="AA==",
+    r=>r.amount_out="1",r=>r.authority=pub(8),r=>r.fee_rate_ppb="9999999",
+    r=>r.review_sha256=statement,r=>r.quote_slot=1,r=>r.slot=1,
+    r=>r.wallet=second,r=>r.minimum_out="5",r=>r.input_mint=quote
+  ]) {
+    edit=r=>{if(r.instruction)change(r);};
+    const blocked=await prepare();
+    assert.equal(blocked.status,"blocked");
+    assert.equal(blocked.instruction,undefined);
+  }
+});
+
+test("private monitor controls use fixed POST bodies and no redirects",async t=>{
+  const original=global.fetch;t.after(()=>{global.fetch=original;});
+  let calls=0;
+  global.fetch=async(url,opt)=>{
+    assert.equal(url,"https://lean-core-monitor-production.up.railway.app/v1");
+    assert.equal(opt.method,"POST");
+    assert.equal(opt.redirect,"error");
+    assert.equal(opt.credentials,"omit");
+    calls++;
+    const {name}=JSON.parse(opt.body);
+    return Response.json({cluster:chain,status:name});
+  };
+  const id={monitor_id:statement};
+  for (const [name,a] of [["create_monitor",{monitor:{launches:{}},confirm_start:true}],
+    ["get_monitor",id],["read_alerts",{...id,after:7}],
+    ["set_monitor_state",{...id,paused:true,confirm_change:true}],["delete_monitor",{...id,confirm_delete:true}]]) {
+    assert.equal((await post(name,a)).status,name);
+  }
+  assert.equal(calls,5);
+});
