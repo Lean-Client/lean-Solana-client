@@ -37,7 +37,7 @@ function invariantFixture(){
 test("invariants use fixed read-only requests, check signed text and separate proposals from rewards",async t=>{
   const original=global.fetch,requests=[];
   t.after(()=>{global.fetch=original});
-  const make=invariantFixture(),p=make({other:"DO_NOT_FORWARD"}),site="https://proofs.leanclient.app";
+  const make=invariantFixture(),p=make({other:"DO_NOT_FORWARD"}),site="https://leanclient.app";
   const {program,statement_hash:statement}=p,after="c".repeat(64),cluster="mainnet-beta";
   const api="https://vault-api-production-0901df16.up.railway.app/api/invariants";
   let page={cluster,proposals:[p],next:null};
@@ -161,7 +161,7 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
 
 test("mainnet directory counts distinct statements and links each source to its receipt",async t=>{
   const cluster="mainnet-beta",address=require("../web/amm-evidence.json").program;
-  const vault="11111111111111111111111111111111",site="https://proofs.leanclient.app";
+  const vault="11111111111111111111111111111111",site="https://leanclient.app";
   const row={address,cluster,name:"Example\nprogram",url:"https://unsafe.invalid",description:"DO_NOT_FORWARD",
     tier:"pure",slots:{P1:{level:"model"}},counts:{slots:1,bytecode:1,model:1,stale:1,source:1},
     free_count:1,free_total:3,open_bounties:0,warnings:["names_upgradeable_program","DO_NOT_FORWARD"],
