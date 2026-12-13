@@ -28,7 +28,7 @@ globs = ["Layout", "Directory", "Parallel", "NetTiles", "VerifyTile", "GossipTil
 [[lean_lib]]
 name = "Proofs"
 srcDir = "proofs"
-globs = ["Proofs.+"]
+globs = ["Proofs.+", "JitOptProofs"]
 
 # Theorems about the compiler (leanc/Leanc): its signed numbers, the prover's linear arithmetic, the
 # encoders. Their modules share the prefix `Leanc` with the compiler's: build them as a library,
