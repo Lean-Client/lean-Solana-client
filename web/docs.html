@@ -264,8 +264,13 @@ lake build AmmProofs.Deployed</code></pre>
         <li>A <strong>bytecode proof</strong> concerns specified instructions under a model of Solana’s runtime.</li>
       </ul>
       <p>Look for the inputs, vaults and external calls in the assumptions. A proof of a price formula leaves questions about token authorities, liquidity and the issuer’s actions open. See <a href="https://proofs.leanclient.app/checker">how the checker works</a>.</p>
+      <h2 id="invariant-guide">Propose a rule worth proving</h2>
+      <p>An invariant is a rule that holds in every reachable state. If a vault must cover the amount it owes, show this holds when it opens and that every permitted operation preserves it. Identify the assumptions about fees, rounding and external calls.</p>
+      <p>The <a href="https://proofs.leanclient.app/invariants">proposal board</a> accepts a precise Lean statement, its source, a failure case and assumptions. Two wallet messages publish it for free. Proposals earn public credit. A sponsor chooses whether to fund a bounty and only the winning solution earns its reward. See the <a href="https://proofs.leanclient.app/invariants?statement=58224368d73c29aba804041b6a59e0c4596cb4e10b07b44469d7967c8ea3a17b">split withdrawal example</a>.</p>
+      <p>Already have a solution? <a href="https://proofs.leanclient.app/directory/submit">Publish a free proof</a> and share its signed receipt. For a funded statement, submit through the open vault before revealing your work.</p>
       <h2 id="swap-proofs">Inspect an AMM v2 proof</h2>
       <p>Open the <a href="https://proofs.leanclient.app/amm-v2">AMM v2 evidence</a>, check the mainnet result and choose a swap or fee calculation. Compare its source and compiled claims. The compiled proofs cover selected paths. Replay examples show individual executions.</p>
+      <p>Does a successful swap mean both vaults can pay what the pool owes? The <a href="https://proofs.leanclient.app/amm-v2?property=compiled-swap-covered">compiled vault check</a> covers the balances before the swap. The <a href="https://proofs.leanclient.app/amm-v2?property=source-solvent">ledger model</a> also covers sequences of swaps, deposits, withdrawals and claims. It assumes transfers settle as recorded and fee accounting stays within bounds. Neither proves what an external token program will do.</p>
       <h2 id="launch-proofs">Check presale coverage</h2>
       <p>The <a href="https://github.com/Lean-Client/lean-launch#proof-coverage">v5 source proofs</a> cover selected terms, receipt accounting, claims and refunds.</p>
       <aside class="d-note">The proofs exclude <code>Finalize</code> and <code>LockLp</code>. Fee transfers, pool funding and the final disposition of liquidity remain outside those proofs.</aside>
@@ -302,6 +307,8 @@ lean-verify check &lt;PROGRAM ADDRESS&gt;</code></pre>
       <h2 id="launch-mcp">Check a presale</h2>
       <pre data-kind="Lean Launch"><code>https://launch.leanclient.app/mcp</code></pre>
       <p>Give <code>check_presale</code> the sale address. Ask for the network, token allocations, fee on accepted SOL, refund conditions and liquidity destination. Use <code>proof_status</code> to review coverage. See <a href="https://launch.leanclient.app/agents">Launch prompts and tools</a>.</p>
+      <h2 id="invariant-mcp">Find and propose new properties</h2>
+      <p>Ask Lean MCP for <code>list_invariants</code> with a mainnet program address. The agent can show the proposal, author, assumptions and funding status. With your permission, <code>register_program</code> lists a missing executable. No wallet is required to list. Use the returned browser links to review the exact files before signing.</p>
       <h2 id="proofs-mcp">Work on a proof bounty</h2>
       <pre data-kind="Lean Proofs"><code>https://proofs.leanclient.app/mcp</code></pre>
       <p>Use <code>list_bounties</code> for current rewards or <code>list_practice</code> for unpaid examples. Inspect the exact target with <code>get_statement</code>. Verify both hashes and the payout rules. Check <code>check_eligibility</code> before committing. When submissions are open, review the unsigned commitment, sign in your wallet and reveal the same archive before its deadline. Save the receipt. See the <a href="https://proofs.leanclient.app/agents">proof submission guide</a>.</p>

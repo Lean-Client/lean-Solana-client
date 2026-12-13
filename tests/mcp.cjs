@@ -140,7 +140,14 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
     assert.equal(urls.at(-1),"https://"+host+".leanclient.app/mcp");
   }
   const before=urls.length;
-  assert.equal((await call("get_amm_proofs")).out.result.structuredContent.claims.length,40);
+  const proofs=(await call("get_amm_proofs")).out.result.structuredContent;
+  assert.equal(proofs.claims.length,45);
+  for(const id of ["source-solvent","compiled-swap-covered"]) {
+    assert(proofs.claims.some(c=>c.id===id));
+    const one=(await call("get_amm_proofs",{claim:id})).out.result.structuredContent;
+    assert.deepEqual(one.claims.map(c=>c.id),[id]);
+    assert(one.claims[0].name.startsWith("LeanAmmV2."));
+  }
   assert.equal((await call("plan_validator_setup")).out.result.structuredContent.mode,"non-voting");
   for(const [n,arg] of [["plan_validator_setup",{command:"no"}],["shell",{}],["get_program_proofs",{address:"../"}],["list_programs",{cluster:"other"}],["get_amm_proofs",{claim:"unknown"}],["__proto__",{}]]){
     assert.equal((await call(n,arg)).out.error.code,-32602);

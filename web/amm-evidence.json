@@ -3,11 +3,11 @@
   "sha256": "487a7a9b77bdb4a2f12bea1482d107440af0ebce31aad5214338e36756d8e640",
   "size": 44616,
   "toolchain": "leanprover/lean4:v4.36.0",
-  "sourceRef": "7aea48c4d4a68fee",
-  "sourceSha256": "7aea48c4d4a68feea3c3961c8510efa05207e5994d32a590d5c2d8d4588acd5a",
-  "archive": "/amm-evidence/lean-amm-v2-487a7a9b77bd-7aea48c4d4a68fee.tar.gz",
-  "archiveSha256": "b1b08390554d6c1a9fbff44bbf9386bb39aed09170a317eeb1f9459a5222a4bc",
-  "replay": "(\n  set -eu\n  work=$(mktemp -d)\n  cd \"$work\"\n  curl -fsSL 'https://proofs.leanclient.app/amm-evidence/lean-amm-v2-487a7a9b77bd-7aea48c4d4a68fee.tar.gz' -o proofs.tar.gz\n  printf '%s  %s\\n' 'b1b08390554d6c1a9fbff44bbf9386bb39aed09170a317eeb1f9459a5222a4bc' proofs.tar.gz | sha256sum -c -\n  tar -xzf proofs.tar.gz\n  cd lean-amm-v2-487a7a9b77bd-7aea48c4d4a68fee\n  nice -n 19 sh replay.sh\n)",
+  "sourceRef": "10a88d1f4b59b71b",
+  "sourceSha256": "10a88d1f4b59b71b95a0b81cf5e8547bc610e9361952a895a8834ecdf4632e43",
+  "archive": "/amm-evidence/lean-amm-v2-487a7a9b77bd-10a88d1f4b59b71b.tar.gz",
+  "archiveSha256": "8e9382696e9453fdea71fb8318ea303ae9ae36886a707b4f1d4c2640c382d44f",
+  "replay": "(\n  set -eu\n  work=$(mktemp -d)\n  cd \"$work\"\n  curl -fsSL 'https://proofs.leanclient.app/amm-evidence/lean-amm-v2-487a7a9b77bd-10a88d1f4b59b71b.tar.gz' -o proofs.tar.gz\n  printf '%s  %s\\n' '8e9382696e9453fdea71fb8318ea303ae9ae36886a707b4f1d4c2640c382d44f' proofs.tar.gz | sha256sum -c -\n  tar -xzf proofs.tar.gz\n  cd lean-amm-v2-487a7a9b77bd-10a88d1f4b59b71b\n  nice -n 19 sh replay.sh\n)",
   "dependencies": [
     {
       "name": "lean-svm",
@@ -23,7 +23,7 @@
   "limitations": [
     "The release record identifies the program deployed at mainnet slot 480,486,410. Offline replay checks its build hash. Verify current on-chain bytes separately because the program can be upgraded.",
     "Lean checks specific source functions and conditional theorems about the kit’s sBPF interpreter. General equivalence between the source and every compiled execution remains open.",
-    "The ELF decoder, interpreter and modeled external calls determine what the compiled checks mean. The nested write monitor checks replay runs. Unmonitored swaps still require helper-call assumptions or a proof of the write bounds.",
+    "The ELF decoder, interpreter and modeled external calls determine what the compiled checks mean. The nested write monitor checks replay runs. The minimum-output result for unmonitored swaps requires helper-call assumptions or a proof of the write bounds. The initial vault coverage proof is independent of that monitor.",
     "Replay compares synthetic inputs and account bytes before error rollback. Signatures, token extensions, transfer hooks and settlement in the full runtime need independent checks."
   ],
   "handlers": [
@@ -37,7 +37,7 @@
       "tag": 1,
       "name": "Add liquidity",
       "summary": "Compute the new liquidity and round each required deposit up.",
-      "limits": "The arithmetic starts with the amounts received. Refunds and token transfers only have example coverage."
+      "limits": "The arithmetic starts with the amounts received. The sequence model assumes exact refunds and token transfers. Replays exercise examples."
     },
     {
       "tag": 2,
@@ -49,13 +49,13 @@
       "tag": 3,
       "name": "Swap",
       "summary": "Price against real plus virtual reserves, split the fee and check the output balance.",
-      "limits": "The strongest minimum check assumes specific helper calls preserve memory. Actual token behavior remains external."
+      "limits": "The two vault checks concern the initial account records. Final settlement and token behavior are separate."
     },
     {
       "tag": 4,
       "name": "Claim LP fees",
       "summary": "Use the position’s fee checkpoint to calculate earnings and pay accrued fees.",
-      "limits": "The rounding theorem covers one distribution. It does not establish solvency across an arbitrary sequence of claims."
+      "limits": "The ledger model requires claims within accrued debt. It leaves individual LP entitlements open."
     },
     {
       "tag": 5,
@@ -109,6 +109,39 @@
       "line": 233,
       "tags": [
         2
+      ]
+    },
+    {
+      "id": "source-swap-step-books",
+      "kind": "source",
+      "title": "Each swap assigns fees to exactly one side",
+      "statement": "The new input reserve and its retained fees equal the initial reserve plus the net deposit. The output reserve, gross payout and retained fees sum to the original output reserve. Only one side accrues fees.",
+      "assumptions": "The source swapStep computation succeeds. It checks the compounding limit and both effective reserve additions.",
+      "limits": "The equations describe the returned amounts. The later counter writes and token transfers remain separate.",
+      "name": "LeanAmmV2.Proofs.Reserves.swapStep_books",
+      "file": "LeanAmmV2/Proofs/Reserves.lean",
+      "line": 24,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "source-solvent",
+      "kind": "source",
+      "title": "A ledger model preserves vault backing across operations",
+      "statement": "Throughout any finite mix of these modeled operations, each vault continues to cover the real reserve, unpaid LP fees and protocol fees. Its initial excess stays unchanged. The proof includes a concrete deposit, reverse swap, withdrawal and both fee claims.",
+      "assumptions": "Start with funded reserves and zero fee debt. The model uses successful swapStep, addStep and removeStep results, exact net receipts and gross debits, non-wrapping reserve additions, exact fee bookkeeping and claims bounded by accrued debt.",
+      "limits": "This is a model of accounting. The proof does not show that every compiled instruction, external authority or transfer hook follows those rules. Individual LP entitlements remain open.",
+      "name": "LeanAmmV2.Proofs.Reserves.Trace.solvent",
+      "file": "LeanAmmV2/Proofs/Reserves.lean",
+      "line": 157,
+      "tags": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7
       ]
     },
     {
@@ -400,6 +433,48 @@
       "name": "LeanAmmV2.Compiled.Flow.swap_success",
       "file": "LeanAmmV2/Proofs/CompiledSwap.lean",
       "line": 192,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "compiled-helper",
+      "kind": "compiled",
+      "title": "The vault check reports the exact error or success",
+      "statement": "The helper returns the status for overflow in either sum, a short vault, insufficient backing or success. Its only possible write is the temporary balance word. The source helper has the same status, as shown by source_exact.",
+      "assumptions": "The decoded helper and nested reader match the checked instruction blocks. Execution starts at instruction 1019 with two caller frames and arbitrary argument values.",
+      "limits": "This helper reads the supplied addresses. The separate entry proof identifies those addresses for swaps.",
+      "name": "LeanAmmV2.Compiled.Flow.Coverage.helper",
+      "file": "LeanAmmV2/Proofs/CompiledCoverage.lean",
+      "line": 48,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "compiled-swap-covered",
+      "kind": "compiled",
+      "title": "Both vaults cover their obligations before a swap",
+      "statement": "The original direction byte selects the input and output vault records. Each has at least 165 bytes of data. Its starting balance covers the corresponding real reserve, unpaid LP fees and protocol fees in unbounded arithmetic.",
+      "assumptions": "The decoded instructions pass the stated checks. The kit starts at entry zero with a valid input layout and the given tag, then exits with code zero. The proof checks the call sites, both overflow branches, read-only helpers, clock and intervening writes.",
+      "limits": "Coverage is a condition at entry. It does not show that all sufficiently funded swaps succeed or that external transfers preserve backing.",
+      "name": "LeanAmmV2.Compiled.Flow.Coverage.swap_covered",
+      "file": "LeanAmmV2/Proofs/CompiledCoverage.lean",
+      "line": 379,
+      "tags": [
+        3
+      ]
+    },
+    {
+      "id": "compiled-swap-source-solvent",
+      "kind": "compiled",
+      "title": "A successful machine swap passes the source solvency gate",
+      "statement": "On the original serialized input, the Lean requireSolvent helper succeeds for the same pool and the same two vaults in token order and leaves the input unchanged.",
+      "assumptions": "The decoded instructions pass the stated checks. The kit starts at entry zero with a valid input layout and the given tag, then exits with code zero. The certificate binds the vault checks to the original records, without assuming helper outcomes.",
+      "limits": "The result links one source check to the compiled swap. It leaves the full execution and final settlement open.",
+      "name": "LeanAmmV2.Compiled.Flow.Coverage.swap_source_solvent",
+      "file": "LeanAmmV2/Proofs/CompiledCoverage.lean",
+      "line": 439,
       "tags": [
         3
       ]
