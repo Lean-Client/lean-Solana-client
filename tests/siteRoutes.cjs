@@ -13,7 +13,7 @@ test("presale and proof deep links use the new site entries",()=>{
   for(const path of ["/proofs","/p/:address","/p/:address/:network","/proofs/:id","/bounties","/bounties/:address",
     "/directory/submit","/checker","/amm-v2","/invariants","/treasury"])
     assert.equal(byPath.get(path),proof+"/client-proofs.html");
-  for(const path of ["/","/stake","/portfolio","/launch","/pairs"])
+  for(const path of ["/","/discover","/stake","/portfolio","/launch","/pairs"])
     assert.equal(byPath.get(path),amm+"/front.html");
   for (const asset of ["app.js","theme.js","ui.css","config.js","logo.svg","sky.svg","layers.svg","rocket.svg"])
     assert.equal(byPath.get("/proof-assets/"+asset),proof+"/"+asset);

@@ -8,7 +8,7 @@ const endpoints = Object.freeze({
 });
 const groups = {
   proofs: "check_eligibility list_bounties list_practice get_bounty get_statement prepare_submission get_submission reveal_submission",
-  amm: "about list_pools get_pool quote_swap build_swap list_v2_pools get_v2_pool quote_v2_swap build_v2_swap preview_v2_launch get_token list_new_pairs quote_route build_route preview_v2_pool get_v2_position quote_v2_liquidity build_v2_liquidity",
+  amm: "about list_pools get_pool quote_swap build_swap list_v2_pools get_v2_pool quote_v2_swap build_v2_swap preview_v2_launch get_token get_wallet_portfolio list_new_pairs quote_route build_route preview_v2_pool get_v2_position quote_v2_liquidity build_v2_liquidity",
   launch: "about list_presales check_presale check_programs proof_status replay_proofs my_presales build_buy build_claim build_refund build_finalize build_lock_lp build_claim_fees plan_presale build_create_token build_announce"
 };
 const routes = new Map();
@@ -23,6 +23,21 @@ const schema = (name,description,properties={},required=[]) => ({
 const cluster = {type:"string",enum:["mainnet-beta"],default:"mainnet-beta"};
 const publicKey = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const statementKey = {type:"string",pattern:"^[0-9a-f]{64}$"};
+const criteria = {
+  require_frozen:{type:"boolean",default:true,description:"Set false only if an upgrade authority is acceptable and another criterion is provided."},
+  code_sha256:{...statementKey,description:"Expected deployed code hash after removing trailing zeros. Use the Directory code_sha256, which may differ from the release file hash."},
+  statement_hashes:{type:"array",items:statementKey,uniqueItems:true,maxItems:4,description:"Require each exact statement hash from get_program_proofs. Verify its scope first."},
+  amm_claims:{type:"array",items:{type:"string",pattern:"^[a-z0-9-]{2,90}$"},maxItems:6,uniqueItems:true,description:"Lean AMM v2 only. Require source or compiled claim IDs from get_amm_proofs. Replay examples do not count."}
+};
+const addr = {type:"string",pattern:publicKey.source};
+const bounded = (properties,required) => ({type:"object",properties,required,additionalProperties:false});
+const group = items => ({type:"array",items,minItems:1,maxItems:4,uniqueItems:true});
+const price = {type:"string",pattern:"^(?:0|[1-9][0-9]{0,19})(?:[.][0-9]{1,18})?$",
+  description:"Positive B per A decimal, up to 18 places. Compare an indicative price before fees."};
+const reserve = {type:"string",pattern:"^(?:0|[1-9][0-9]{0,19})$",description:"Minimum real reserve, raw base units."};
+const watch = bounded({pool:addr,mint_a:addr,mint_b:addr,min_price:price,max_price:price,
+  min_reserve_a:reserve,min_reserve_b:reserve,max_fee_ppb:{type:"integer",minimum:0,maximum:1000000000}},
+  ["pool","mint_a","mint_b"]);
 const tools = [
   schema("about","Start here. Discover Lean MCP, wallet boundaries, proof evidence and the specialist servers."),
   schema("list_programs","Browse mainnet programs, distinct statements by proof type, build status and open bounties. Use the browser links to submit a proof without a bounty.",{cluster}),
@@ -31,11 +46,14 @@ const tools = [
   }),
   schema("evaluate_program","Compare a mainnet program with your requirements before considering a transaction. By default require frozen code. Two finalized readers check code and authority. Optional statement hashes check signed receipts. AMM proof IDs check the published release. This does not run Lean or build a transaction.",{
     address:{type:"string",pattern:publicKey.source},cluster,
-    require_frozen:{type:"boolean",default:true,description:"Set false only if an upgrade authority is acceptable and another criterion is provided."},
-    code_sha256:{...statementKey,description:"Expected deployed code hash after removing trailing zeros. Use the Directory code_sha256, which may differ from the release file hash."},
-    statement_hashes:{type:"array",items:statementKey,uniqueItems:true,maxItems:4,description:"Require each exact statement hash from get_program_proofs. Verify its scope first."},
-    amm_claims:{type:"array",items:{type:"string",pattern:"^[a-z0-9-]{2,90}$"},maxItems:6,uniqueItems:true,description:"Lean AMM v2 only. Require source or compiled claim IDs from get_amm_proofs. Replay examples do not count."}
+    ...criteria
   },["address"]),
+  schema("screen_programs","Check 1 to 4 distinct mainnet programs once. Re-run evaluate_program with each exact policy. Frozen by default. Only fresh met results match. Inspect proof assumptions and get explicit user approval before preparing unsigned instructions. Never signs or trades.",{
+    programs:group(bounded({address:addr,...criteria},["address"])),cluster
+  },["programs"]),
+  schema("monitor_markets","Read 1 to 4 Lean v2 pools once with exact mint order. Compare B per A before fees, real reserves and fee limits. Recheck the program against criteria using evaluate_program. Default requires frozen code. No background alerts or trading. Confirm with the user before preparing unsigned instructions.",{
+    watches:group(watch),criteria:bounded(criteria,[]),cluster
+  },["watches"]),
   schema("get_program_proofs","Read one mainnet program’s upgrade authority, build, bounty checks and public proof receipts. Includes browser submission instructions.",{address:{type:"string",pattern:publicKey.source},cluster},["address"]),
   {...schema("register_program","Publish a mainnet executable in the public Directory. Use only with the user's consent. Anyone can list. This creates a permanent public record, costs no SOL and cannot change existing entries. No implied endorsement.",{
     address:{type:"string",pattern:publicKey.source},cluster,
@@ -99,6 +117,8 @@ async function local(name,a) {
   if(!spec || !obj(a) || Object.keys(a).some(k=>!entry(spec.inputSchema.properties,k)) ||
      spec.inputSchema.required.some(k=>!entry(a,k))) reject();
   if (name==="about") return {name:"Lean MCP", url:site+"/mcp",guide:site+"/agents",specialists:endpoints,
+    monitoring:{programs:"screen_programs",pools:"monitor_markets",wallet:"get_wallet_portfolio",
+      rule:"One read per call. Review scope and freshness. Ask the user before preparing unsigned instructions. Only the wallet can sign."},
     evaluation:{tool:"evaluate_program",guide:site+"/docs#check-requirements",rule:"Check exact claims and authority. Stop on unmet or unknown. A match alone never authorizes a transaction."},
     submit_proof:submission(),
     invariants:{page:invariantSite,tool:"list_invariants",instructions:"Review a proposed rule and its assumptions. A proposal earns credit. Users can separately approve a voluntary payment to the author or fund a proof bounty. Neither happens through this tool."},
@@ -125,6 +145,8 @@ async function local(name,a) {
   }
   if(entry(a,"cluster") && a.cluster!=="mainnet-beta") reject();
   if(name==="evaluate_program") return evaluateProgram(a);
+  if(name==="screen_programs") return screenPrograms(a);
+  if(name==="monitor_markets") return monitorMarkets(a);
   if(name==="list_invariants") return invariants(a);
   if(name==="get_program_proofs" && !key(a.address)) reject();
   if(name==="register_program") {
@@ -200,7 +222,7 @@ function bountyProof(x) {
 }
 const entriesOfFlags=flags=>Array.isArray(flags)?flags.filter(x=>typeof x==="string")
   .map(x=>x.split(":")[0]).filter(x=>/^[A-Z_]{1,48}$/.test(x)):[];
-async function evaluateProgram(a) {
+function validatePolicy(a) {
   const array=(v,n,fn)=>Array.isArray(v)&&v.length<=n&&new Set(v).size===v.length&&v.every(fn);
   if(!fixedBase58(a.address,32)||a.address==="11111111111111111111111111111111"||
      entry(a,"require_frozen")&&typeof a.require_frozen!=="boolean"||
@@ -209,6 +231,9 @@ async function evaluateProgram(a) {
      entry(a,"amm_claims")&&(!array(a.amm_claims,6,x=>typeof x==="string"&&/^[a-z0-9-]{2,90}$/.test(x))||
        a.amm_claims.length>0&&a.address!==evidence.program)||
      a.require_frozen===false&&!a.code_sha256&&!a.statement_hashes?.length&&!a.amm_claims?.length) reject();
+}
+async function evaluateProgram(a) {
+  validatePolicy(a);
   const policy={require_frozen:true,...a};
   const unknown={address:a.address,cluster:"mainnet-beta",status:"unknown",policy,
     checks:[{name:"assessment",status:"unknown",description:"The checks could not be completed. Stop and retry later."}]};
@@ -216,7 +241,147 @@ async function evaluateProgram(a) {
     const s=await fmt("https://proofs.leanclient.app/api/assess",policy);
     return require("../policyResponse.cjs")(s,policy,evidence) ? s : unknown;
   }catch{return unknown;}
-}async function directory(address) {
+}
+
+// One call, no retained watches. Validate the entire batch before performing
+// any reads. Keep result freshness independent of the slowest sibling read.
+const reviewSteps = Object.freeze([
+  "Stop on unmet or unknown. Inspect the program, proof scope, receipts and assumptions. A checked receipt does not replay Lean.",
+  "Recheck the program and request a fresh quote before acting. Get the user's explicit approval before preparing unsigned instructions.",
+  "Review and simulate the exact instructions locally. The wallet must approve and sign separately. No transaction is authorized by this report."
+]);
+const singleRead = {cluster:"mainnet-beta",mode:"one_shot",read_only:true,handoff:reviewSteps};
+function fieldsOnly(x,allowed) {
+  if(!obj(x) || Object.keys(x).some(k=>!entry(allowed,k))) reject();
+}
+function distinctBatch(list,field) {
+  if(!Array.isArray(list)||list.length<1||list.length>4||list.some(x=>!obj(x))||
+     new Set(list.map(x=>x[field])).size!==list.length) reject();
+}
+const nowSeconds=()=>Math.floor(Date.now()/1000);
+const fresh=(t,now,age)=>integer(t)!==null && t>=now-age && t<=now+10;
+function assessment(result,now) {
+  const {address,policy,checked_at,checks,finalized,status}=result;
+  const page=site+"/p/"+address;
+  if(!fresh(checked_at,now,180) || !finalized ||
+      (!finalized.frozen && !fixedBase58(finalized.authority,32)))
+    return {address,page,policy,status:"unknown",reason:"Missing, inconsistent or stale evidence. Recheck before use."};
+  // The evaluator has already checked every expected field with policyResponse.
+  // Never forward free-form text or unexpected upstream fields in batch reports.
+  return {address,page,policy,status,checked_at,
+    finalized:{...select(finalized,"slot frozen authority code_sha256"),
+      deploy_slot:integer(finalized.deploy_slot),amm_release_match:address===evidence.program?
+        (typeof finalized.amm_release_match==="boolean"?finalized.amm_release_match:null):null},
+    checks:checks.map(c=>({
+      name:c.name,status:c.status,
+      ...(c.name==="statement"&&{statement_hash:c.statement_hash}),
+      ...(c.name==="amm_claim"&&{id:c.id}),
+      ...(c.status==="met" && c.name==="statement" &&
+        select(c,"scope receipt preflight verdict_sha256 build_sha256 sanity_satisfiable sanity_discriminates")),
+      ...(c.status==="met" && c.name==="amm_claim" &&
+        select(c,"scope receipt release_sha256 archive_sha256 statement assumptions limits"))
+    }))};
+}
+async function screenPrograms({programs}) {
+  distinctBatch(programs,"address");
+  for(const p of programs){fieldsOnly(p,{address:addr,...criteria});validatePolicy(p);}
+  const records=await Promise.all(programs.map(evaluateProgram)), now=nowSeconds();
+  const results=records.map(r=>assessment(r,now));
+  return {...singleRead,as_of:now,results,matches:results.filter(r=>r.status==="met").map(r=>r.address)};
+}
+
+// Compare prices using arbitrary-precision cross multiplication. Virtual
+// balances participate in spot pricing and never satisfy real reserve minima.
+const u64=x=>typeof x==="string" && /^(?:0|[1-9][0-9]{0,19})$/.test(x) && BigInt(x)<(1n<<64n);
+function decimal(x) {
+  if(typeof x!=="string"||!new RegExp(price.pattern).test(x))reject();
+  const [whole,frac=""]=x.split("."), n=BigInt(whole+frac);
+  if(n===0n)reject();
+  return [n,10n**BigInt(frac.length)];
+}
+const compare = ([n,d],[x,y])=>n*y-x*d;
+function displayPrice([n,d]) {
+  const amount=n*10n**18n/d;
+  if(amount===0n)return "<0.000000000000000001";
+  const digits=amount.toString().padStart(19,"0");
+  return (digits.slice(0,-18)+"."+digits.slice(-18)).replace(/\.?0+$/,"");
+}
+function validateWatch(w) {
+  fieldsOnly(w,watch.properties);
+  if(![w.pool,w.mint_a,w.mint_b].every(k=>fixedBase58(k,32) && k!=="11111111111111111111111111111111") ||
+     new Set([w.pool,w.mint_a,w.mint_b]).size!==3 ||
+     ["min_reserve_a","min_reserve_b"].some(k=>entry(w,k)&&!u64(w[k])) ||
+     entry(w,"max_fee_ppb") && (integer(w.max_fee_ppb)===null || w.max_fee_ppb>1000000000))reject();
+  const low=entry(w,"min_price")&&decimal(w.min_price), high=entry(w,"max_price")&&decimal(w.max_price);
+  if(low && high && compare(low,high)>0n)reject();
+}
+async function poolRead(w) {
+  try {
+    const r=await upstream("amm","tools/call",{name:"get_v2_pool",arguments:{pool:w.pool}});
+    const [body]=r.content;
+    if(r.isError || r.content.length!==1 || body?.type!=="text" || typeof body.text!=="string")return null;
+    return JSON.parse(body.text);
+  } catch { return null; }
+}
+function marketResult(w,p,program,now) {
+  const unknown={watch:w,status:"unknown",reason:"The pool and program reads were unavailable, stale or inconsistent."};
+  const live=program.finalized;
+  if(!obj(p)||!live || live.amm_release_match!==true || p.program_sha256!==evidence.sha256 ||
+      p.cluster!=="mainnet-beta" || p.version!=="v2" || p.program!==evidence.program ||
+      p.pool!==w.pool || p.mint_a!==w.mint_a || p.mint_b!==w.mint_b ||
+      p.token_a?.mint!==w.mint_a || p.token_b?.mint!==w.mint_b ||
+      !hash(p.review_sha256) || !u64(p.clock?.unix_time) || !fresh(Number(p.clock.unix_time),now,90) ||
+      integer(p.verified_slot)===null || integer(p.slot)===null || p.verified_slot<1 ||
+      p.slot<p.verified_slot || p.slot-p.verified_slot>450 || Math.abs(p.verified_slot-live.slot)>450 ||
+      !u64(p.deployment_slot) || Number(p.deployment_slot)!==live.deploy_slot ||
+      live.deploy_slot>Math.min(live.slot,p.verified_slot) || p.program_frozen!==live.frozen ||
+      p.upgrade_authority!==live.authority || typeof p.active!=="boolean" || typeof p.impaired!=="boolean" ||
+      typeof p.adjustable!=="boolean" || !(p.quote_blocked===null || typeof p.quote_blocked==="string") ||
+      !u64(p.liquidity)) return unknown;
+
+  let solvent=true;
+  const effective=[];
+  for(const side of ["a","b"]) {
+    const decimals=p["decimals_"+side];
+    const raw=["reserve_","virtual_","lp_owed_","protocol_owed_","vault_balance_"].map(k=>p[k+side]);
+    if(integer(decimals)===null || decimals>255 || p["token_"+side].decimals!==decimals || !raw.every(u64))return unknown;
+    const [reserve,virtual,lp,protocol,balance]=raw.map(BigInt);
+    if(reserve+lp+protocol>balance)solvent=false;
+    effective.push(reserve+virtual);
+  }
+  const [a,b]=effective;
+  if(!a||!b || (!solvent && !p.impaired) ||
+     (p.fee_rate_ppb===null?p.active:!u64(p.fee_rate_ppb)||BigInt(p.fee_rate_ppb)>1000000000n))return unknown;
+  const ratio=[b*10n**BigInt(p.decimals_a),a*10n**BigInt(p.decimals_b)];
+  const checks={active:p.active,covered:solvent && !p.impaired,
+    quotes_available:p.quote_blocked===null && BigInt(p.liquidity)>0n};
+  if(w.min_price)checks.min_price=compare(ratio,decimal(w.min_price))>=0n;
+  if(w.max_price)checks.max_price=compare(ratio,decimal(w.max_price))<=0n;
+  for(const side of ["a","b"]) {
+    const field="min_reserve_"+side;
+    if(entry(w,field))checks[field]=BigInt(p["reserve_"+side])>=BigInt(w[field]);
+  }
+  if(entry(w,"max_fee_ppb"))checks.max_fee_ppb=p.fee_rate_ppb!==null && Number(p.fee_rate_ppb)<=w.max_fee_ppb;
+  const status=program.status==="unknown"?"unknown":
+    program.status==="met" && Object.values(checks).every(Boolean)?"met":"unmet";
+  return {watch:w,status,checks,observed_at:Number(p.clock.unix_time),
+    ...select(p,"slot verified_slot reserve_a reserve_b virtual_a virtual_b decimals_a decimals_b adjustable fee_rate_ppb review_sha256"),
+    price_b_per_a:displayPrice(ratio),market_page:site+"/?t="+w.mint_a+"&market="+w.pool+"#token"};
+}
+async function monitorMarkets({watches,criteria:policy={}}) {
+  distinctBatch(watches,"pool");
+  watches.forEach(validateWatch);
+  fieldsOnly(policy,criteria);
+  const request={address:evidence.program,...policy};
+  validatePolicy(request);
+  const [evaluation,pools]=await Promise.all([evaluateProgram(request),Promise.all(watches.map(poolRead))]);
+  const now=nowSeconds(), program=assessment(evaluation,now);
+  const results=watches.map((w,i)=>marketResult(w,pools[i],program,now));
+  return {...singleRead,as_of:now,program,results,matches:results.filter(r=>r.status==="met").map(r=>r.watch.pool),
+    scope:"Confirmed pools up to 90 seconds old. Finalized program evidence up to 180 seconds old. B per A uses virtual reserves before fees and rounds down to 18 decimal places for display. Thresholds use exact ratios. Request a fresh execution quote separately and review token controls."};
+}
+
+async function directory(address) {
   if(!address) {
     const data=await fmt(directoryApi);
     if(!Array.isArray(data?.programs) || (data.cluster && data.cluster!==snapshot.cluster)) throw Error("Directory unavailable");

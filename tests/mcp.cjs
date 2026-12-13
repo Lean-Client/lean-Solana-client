@@ -122,7 +122,7 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
     assert.equal(opts.credentials,"omit");
     const input=JSON.parse(opts.body);
     const names=url.includes("proofs.")?["get_statement","reveal_submission","shell"]:
-      url.includes("launch.")?["about","list_presales"]:["about","quote_route"];
+      url.includes("launch.")?["about","list_presales"]:["about","quote_route","get_wallet_portfolio"];
     const result=input.method==="tools/list"?
       {tools:names.map(name=>({name,inputSchema:{type:"object"}}))}:
       {content:[{type:"text",text:input.params.name}]};
@@ -134,8 +134,8 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
   const list=(await ask("tools/list")).out.result.tools.map(t=>t.name);
   assert.equal(new Set(list).size,list.length);
   assert(!list.includes("shell"));
-  for(const n of ["about","amm_about","launch_about","get_statement","get_amm_proofs","get_validator_status","plan_validator_setup","quote_route"])assert(list.includes(n));
-  for (const [name,host,tool] of [["launch_about","launch","about"],["amm_about","amm","about"],["get_statement","proofs","get_statement"]]){
+  for(const n of ["about","amm_about","launch_about","get_statement","get_amm_proofs","get_validator_status","plan_validator_setup","quote_route","get_wallet_portfolio","screen_programs","monitor_markets"])assert(list.includes(n));
+  for (const [name,host,tool] of [["launch_about","launch","about"],["amm_about","amm","about"],["get_wallet_portfolio","amm","get_wallet_portfolio"],["get_statement","proofs","get_statement"]]){
     assert.equal((await call(name)).out.result.content[0].text,tool);
     assert.equal(urls.at(-1),"https://"+host+".leanclient.app/mcp");
   }
@@ -319,4 +319,173 @@ test("program requirements stop on missing checks, wrong hashes or stale respons
   }
   global.fetch=()=>{throw Error("private");};
   assert.equal((await evaluate()).status,"unknown");
+});
+
+const pin=require("../web/amm-evidence.json");
+const base="So11111111111111111111111111111111111111112";
+const quote="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const watch={pool:"6VxucyJRTbi6WzX3wSZe4bpW5eHHC4EeJrCcsJXhynPw",mint_a:base,mint_b:quote};
+const second="B2HU7PEkoKmhkMhfZa5tFN3YJdwLeLq6Fg85saoo111";
+const chain="mainnet-beta";
+const checked=()=>Math.floor(Date.now()/1000);
+const claimId="source-solvent";
+const statement="d".repeat(64);
+const post=async(name,input)=>(await call(name,input)).out.result.structuredContent;
+
+function installMonitorFixtures(t) {
+  const original=global.fetch;
+  t.after(()=>{global.fetch=original});
+  const state={calls:[],modifyProgram:()=>{},modifyPool:()=>{}};
+  const programRecord=policy=>{
+    const checks=[];
+    if(policy.require_frozen)checks.push({name:"immutable",status:"met"});
+    if(policy.code_sha256)checks.push({name:"code_sha256",status:"met"});
+    for(const id of policy.amm_claims||[]){
+      const claim=pin.claims.find(c=>c.id===id);
+      checks.push({name:"amm_claim",status:"met",id,scope:claim.kind,statement:claim.statement,
+        assumptions:claim.assumptions,limits:claim.limits,archive_sha256:pin.archiveSha256,release_sha256:pin.sha256,
+        receipt:"https://proofs.leanclient.app/amm-v2?property="+id});
+    }
+    for(const hash of policy.statement_hashes||[])checks.push({name:"statement",status:"met",scope:"model",
+      statement_hash:hash,receipt:"https://proofs.leanclient.app/proofs/"+"c".repeat(64),
+      preflight:"a".repeat(64),verdict_sha256:"f".repeat(64),build_sha256:null,
+      sanity_satisfiable:true,sanity_discriminates:true});
+    return {cluster:chain,address:policy.address,policy,checked_at:checked(),status:"met",checks,
+      finalized:{slot:1500,code_sha256:statement,frozen:policy.require_frozen,
+        authority:policy.require_frozen?null:base,amm_release_match:true,deploy_slot:300}};
+  };
+  const poolRecord=pool=>({
+    pool,cluster:chain,program:pin.program,program_sha256:pin.sha256,version:"v2",
+    program_frozen:true,upgrade_authority:null,deployment_slot:"300",slot:1520,verified_slot:1501,
+    clock:{unix_time:String(checked())},review_sha256:"e".repeat(64),fee_rate_ppb:"3000000",
+    active:true,adjustable:false,impaired:false,quote_blocked:null,liquidity:"9999",
+    mint_a:base,mint_b:quote,token_a:{mint:base,decimals:9},token_b:{mint:quote,decimals:6},
+    decimals_a:9,decimals_b:6,reserve_a:"2000000000",reserve_b:"150000000",virtual_a:"0",virtual_b:"50000000",
+    lp_owed_a:"0",protocol_owed_a:"0",lp_owed_b:"50",protocol_owed_b:"50",
+    vault_balance_a:"2000000000",vault_balance_b:"150000100",
+  });
+  global.fetch=async(url,init)=>{
+    const body=JSON.parse(init.body);
+    state.calls.push({url,body});
+    assert.equal(init.method,"POST");
+    assert.equal(init.redirect,"error");
+    assert.equal(init.credentials,"omit");
+    if(url==="https://proofs.leanclient.app/api/assess"){
+      const record=programRecord(body);
+      state.modifyProgram(record);
+      return Response.json(record);
+    }
+    assert.equal(url,"https://amm.leanclient.app/mcp");
+    assert.equal(body.method,"tools/call");
+    assert.equal(body.params.name,"get_v2_pool");
+    assert.deepEqual(Object.keys(body.params.arguments),["pool"]);
+    const record=poolRecord(body.params.arguments.pool);
+    state.modifyPool(record);
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify(record)}]}});
+  };
+  return state;
+}
+
+test("batch policies and all market watches validate before any upstream calls",async t=>{
+  const state=installMonitorFixtures(t), p={address:pin.program};
+  for(const programs of [[],[p,p],[p,{address:second,amm_claims:[claimId]}],[p,{address:base,require_frozen:false}],
+    [p,{address:base,unknown:true}],[p,{address:"123"}],[p,{address:base,statement_hashes:[statement,statement]}],
+    [p,...[base,quote,watch.pool,second].map(address=>({address}))]]){
+    assert.equal((await call("screen_programs",{programs})).out.error.code,-32602);
+  }
+  for(const args of [{watches:[]},{watches:[watch,watch]},{cluster:"devnet"},{wallet:base},
+      {criteria:null},{criteria:{address:base}},{criteria:{require_frozen:false}},{criteria:{rpc:"mock"}}])
+    assert.equal((await call("monitor_markets",{watches:[watch],...args})).out.error.code,-32602);
+  for(const extra of [{mint_a:quote},{pool:"../wrong"},{quote:true},{min_price:0.1},{min_price:"1.2e4"},
+      {max_price:"0"},{min_price:"10",max_price:"9"},{min_reserve_a:"18446744073709551616"},
+      {min_reserve_b:"-1"},{max_fee_ppb:1000000001},{min_price:"0.0000000000000000001"}])
+    assert.equal((await call("monitor_markets",{watches:[watch,{...watch,pool:second,...extra}]})).out.error.code,-32602);
+  assert.equal(state.calls.length,0);
+});
+
+test("screen rechecks exact policies and rejects stale, mixed-program and malformed evidence",async t=>{
+  const state=installMonitorFixtures(t);
+  const programs=[{address:pin.program,amm_claims:[claimId],statement_hashes:[statement]},
+    {address:base},{address:quote},{address:second}];
+  const screen=()=>post("screen_programs",{programs});
+  state.modifyProgram=r=>{
+    if(r.address===base){r.status="unmet";r.checks[0].status="unmet";r.finalized.frozen=false;r.finalized.authority=second;}
+    if(r.address===quote)r.checked_at-=181;
+    if(r.address===second)r.address=quote;
+  };
+  const out=await screen();
+  assert.deepEqual(state.calls.map(c=>c.body),programs.map(p=>({require_frozen:true,...p})));
+  assert.equal(out.mode,"one_shot");assert(out.read_only);assert.match(out.handoff.join(" "),/explicit approval/);
+  assert.deepEqual(out.results.map(r=>r.status),["met","unmet","unknown","unknown"]);
+  assert.deepEqual(out.matches,[pin.program]);
+  assert.equal(out.results[0].checks[1].scope,"source");
+  assert.equal(out.results[0].checks[2].statement_hash,statement);
+  assert.match(out.results[0].checks[2].receipt,/\/proofs\//);
+  for(const alter of [
+    r=>r.checks.pop(),r=>r.checks[1].archive_sha256=statement,r=>r.checks[2].statement_hash="a".repeat(64),
+    r=>r.policy.require_frozen=false,r=>r.checked_at+=500,r=>{throw Error("INTERNAL")},
+  ]){
+    state.modifyProgram=alter;
+    const got=await post("screen_programs",{programs:programs.slice(0,1)});
+    assert.equal(got.results[0].status,"unknown");assert.deepEqual(got.matches,[]);
+    assert(!JSON.stringify(got).includes("INTERNAL"));
+  }
+});
+
+test("monitor performs one read per pool plus one evidence check, compares exact prices and real reserves",async t=>{
+  const state=installMonitorFixtures(t);
+  const w={...watch,min_price:"100",max_price:"100.000000000000000001",max_fee_ppb:3000000,min_reserve_b:"150000000"};
+  const input={watches:[w,{...watch,pool:second,min_price:"100.000000000000000001",min_reserve_b:"150000001",max_fee_ppb:2999999}]};
+  const r=await post("monitor_markets",input);
+  assert.deepEqual(r.matches,[watch.pool]);
+  assert.equal(r.program.policy.require_frozen,true);assert(r.read_only);
+  assert.equal(r.results[0].price_b_per_a,"100");
+  assert.equal(r.results[0].status,"met");
+  assert.equal(r.results[1].status,"unmet");
+  assert.equal(r.results[1].checks.min_price,false);
+  assert.equal(r.results[1].checks.min_reserve_b,false);
+  assert.equal(r.results[1].checks.max_fee_ppb,false);
+  assert.equal(state.calls.length,3);
+  assert.deepEqual(state.calls.map(c=>c.body.params?.name||"assess"),["assess","get_v2_pool","get_v2_pool"]);
+  assert.match(r.handoff.join(" "),/wallet must approve/);
+  state.modifyPool=p=>{p.program_frozen=false;p.upgrade_authority=base};
+  const allow=await post("monitor_markets",{watches:[w],criteria:{require_frozen:false,amm_claims:[claimId]}});
+  assert.deepEqual(allow.matches,[watch.pool]);
+  assert.equal(allow.program.checks[0].id,claimId);
+  assert.equal(state.calls.length,5);
+});
+
+test("monitor fails closed on stale or inconsistent observations, unmet criteria and partial pool reads",async t=>{
+  const state=installMonitorFixtures(t);
+  const monitor=()=>post("monitor_markets",{watches:[watch]});
+  for(const alter of [
+    p=>p.cluster="devnet",p=>p.pool=second,p=>p.mint_b=second,p=>p.token_a.decimals=5,
+    p=>p.clock.unix_time=String(checked()-91),p=>p.clock.unix_time=String(checked()+500),
+    p=>p.verified_slot=p.slot+1,p=>p.deployment_slot="400",p=>p.upgrade_authority=second,
+    p=>p.program_sha256="a".repeat(64),p=>p.review_sha256=null,p=>p.liquidity="1.1",
+    p=>p.vault_balance_b="150000099",p=>p.reserve_a="-1",p=>p.fee_rate_ppb=null,
+    p=>{throw Error("INTERNAL")},
+  ]){
+    state.modifyPool=alter;
+    const result=await monitor();
+    assert.deepEqual(result.matches,[]);assert.equal(result.results[0].status,"unknown");
+    assert(!JSON.stringify(result).includes("INTERNAL"));
+  }
+  for(const alter of [p=>p.active=false,p=>p.quote_blocked="blocked",p=>p.impaired=true,p=>p.liquidity="0"]){
+    state.modifyPool=alter;
+    assert.equal((await monitor()).results[0].status,"unmet");
+  }
+  state.modifyPool=()=>{};
+  for(const alter of [p=>p.checked_at-=200,p=>p.finalized.amm_release_match=false,p=>p.finalized.slot=999]){
+    state.modifyProgram=alter;
+    assert.equal((await monitor()).results[0].status,"unknown");
+  }
+  state.modifyProgram=r=>{r.status="unmet";r.finalized.frozen=false;r.finalized.authority=base;r.checks[0].status="unmet";};
+  state.modifyPool=p=>{p.program_frozen=false;p.upgrade_authority=base;};
+  assert.equal((await monitor()).results[0].status,"unmet");
+  state.modifyProgram=()=>{};
+  state.modifyPool=p=>{if(p.pool===second)throw Error("INTERNAL")};
+  const partial=await post("monitor_markets",{watches:[watch,{...watch,pool:second}]});
+  assert.deepEqual(partial.results.map(x=>x.status),["met","unknown"]);
+  assert.deepEqual(partial.matches,[watch.pool]);
 });

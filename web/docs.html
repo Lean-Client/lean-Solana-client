@@ -154,6 +154,7 @@
         <a href="#kit"><span><b>Build with Lean</b>Compile, test and check a small Solana program.</span></a>
       </div>
       <h2 id="apps">Use the apps</h2>
+      <p>Start with <a href="/discover">Discover</a> to search tokens, presales, programs, proofs and bounties. Paste a mint or a public creator address to distinguish identical names. A creator’s history covers indexed launches only.</p>
       <p>Open <a href="/pairs">New pairs</a> to find a market or go straight to <a href="/">Swap</a>. To create a token, choose a <a href="#amm">live price curve</a> or a <a href="#launch">scheduled sale</a> with one final price. The <a href="/docs/amm">AMM reference</a> walks through fees, liquidity and transaction examples.</p>
       <p>For a program you already know, paste its address into <a href="/proofs">Lean Proofs</a>. The <a href="#agents">MCP guides</a> show how to read pool data, check presales or work through a proof with an agent.</p>
       <h2 id="network">Explore the network</h2>
@@ -269,7 +270,11 @@ lake build AmmProofs.Deployed</code></pre>
       <p>An invariant is a rule that holds in every reachable state. If a vault must cover the amount it owes, show this holds when it opens and that every permitted operation preserves it. Identify the assumptions about fees, rounding and external calls.</p>
       <p>The <a href="/invariants">proposal board</a> accepts a precise Lean statement, its source, a failure case and assumptions. Two wallet messages publish it for free. A sponsor can fund the proof bounty, reward the author separately, or do both. The solver payout stays automatic. Author rewards are optional and independent of proof acceptance. See the <a href="/invariants?statement=58224368d73c29aba804041b6a59e0c4596cb4e10b07b44469d7967c8ea3a17b">split withdrawal example</a>.</p>
       <p>Already have a solution? <a href="/directory/submit">Publish a free proof</a> and share its signed receipt. For a funded statement, submit through the open vault before revealing your work.</p>
+      <h2>Track a market</h2>
+      <p>Star a pair to save it in this browser. On the token page you can inspect individual trades, set a price alert and check liquidity. An alert fires once while a tab is visible. Price sampling can miss a move. Large token accounts may belong to exchanges or pools and can share an owner.</p>
+      <p>In <a href="/portfolio">Portfolio</a>, v2 results use average cost for finalized swaps. Selling part of a position realizes the proceeds less its share of the cost. Open P&amp;L uses a quote to sell the remaining units. Amounts use the pair’s quote token. Missing history, unmatched balances and trades across multiple pools can leave the basis unknown.</p>
       <h2 id="swap-proofs">Inspect an AMM v2 proof</h2>
+      <p>The <a href="https://github.com/Lean-Client/lean-amm/tree/2e65aeedf820402a30792d95dc44d7184f028dba/verification/v2">settlement proof and replay</a> connect minimum output to the final balance and check coverage of both vaults for monitored swaps. The monitor checks assumptions about external calls. The deployed program does not run this monitor.</p>
       <p>Open the <a href="/amm-v2">AMM v2 evidence</a>, check the mainnet result and choose a swap or fee calculation. Compare its source and compiled claims. The compiled proofs cover selected paths. Replay examples show individual executions.</p>
       <p>Does a successful swap mean both vaults can pay what the pool owes? The <a href="/amm-v2?property=compiled-swap-covered">compiled vault check</a> covers the balances before the swap. The <a href="/amm-v2?property=source-solvent">ledger model</a> also covers sequences of swaps, deposits, withdrawals and claims. It assumes transfers settle as recorded and fee accounting stays within bounds. Neither proves what an external token program will do.</p>
       <p>To recognize a useful rule, open its signed proposal, review the scope and choose <strong>Reward the author</strong>. Enter a SOL amount, confirm the recipient and approve the separate transfer in your wallet. The full amount goes to the author. The sender pays the network fee. This payment is final and does not open a bounty.</p>
@@ -320,6 +325,15 @@ Do not prepare a transaction.</code></pre>
       <aside class="d-note"><strong>Met</strong> means the selected conditions held at the reported read. <strong>Unmet</strong> identifies a failed requirement. <strong>Unknown</strong> means the evidence could not be confirmed. The service uses two finalized mainnet readers and never executes a submitted proof. Replay the source yourself and recheck before making a decision. No result authorizes a transaction.</aside>
       <h2 id="amm-mcp">Compare pools</h2>
       <pre data-kind="Lean AMM"><code>https://amm.leanclient.app/mcp</code></pre>
+      <h2>Check a watchlist</h2>
+      <p>Start with <code>get_wallet_portfolio</code> and a public <code>owner</code> address. Read the returned slots, <code>issues</code> and <code>truncated</code> flag. Balance reads are finalized. LP positions use confirmed snapshots and show estimated fees.</p>
+      <p><code>screen_programs</code> checks up to four addresses against the deployment and proof requirements you choose. It rechecks evidence records. To run the underlying Lean proofs yourself, use the replay instructions on the program page.</p>
+      <pre data-kind="Example prompt"><code>Use screen_programs to check whether the AMM v2 program is frozen.
+Look up the pinned build and its swap proofs.
+Show missing evidence and stop on unmet or unknown requirements.
+Do not request a signature or prepare a transaction.</code></pre>
+      <p><code>monitor_markets</code> checks up to four v2 pools per call. Each watch needs <code>pool</code>, <code>mint_a</code> and <code>mint_b</code> in pool order. Prices use units of B per A before fees. Reserve limits use integer base units. For a 1% fee ceiling use <code>max_fee_ppb</code> of 10000000. Both tools require frozen programs by default. The current AMM v2 is upgradeable.</p>
+      <p>These are one-time reads. Schedule repeats in your own client. A match lets you review a fresh quote. Unsigned instructions still require a separate wallet review and signature.</p>
       <p>Use <code>list_v2_pools</code> to find a pair by mint. Ask <code>get_v2_pool</code> for its fees and reserves, then <code>quote_v2_swap</code> for a specific input. Unversioned pool tools use v1. See <a href="/agents#v2-tools">AMM tools and examples</a>.</p>
       <h2 id="launch-mcp">Check a presale</h2>
       <pre data-kind="Lean Launch"><code>https://launch.leanclient.app/mcp</code></pre>
