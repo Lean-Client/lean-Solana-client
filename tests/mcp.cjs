@@ -9,6 +9,109 @@ async function ask(method,params={},headers={}){
   return res;
 }
 const call=(name,args={})=>ask("tools/call",{name,arguments:args});
+function invariantFixture(){
+  const {generateKeyPairSync,sign}=require("node:crypto");
+  const {privateKey,publicKey}=generateKeyPairSync("ed25519");
+  const encode=bytes=>{
+    let n=BigInt("0x"+bytes.toString("hex")),tail="";
+    while(n){
+      tail="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"[Number(n%58n)]+tail;
+      n/=58n;
+    }
+    return "1".repeat(bytes.findIndex(b=>b!==0))+tail;
+  };
+  const author=encode(publicKey.export({type:"spki",format:"der"}).subarray(-32));
+  return patch=>{
+    const p={program:require("../web/amm-evidence.json").program,author,
+      statement_hash:"a".repeat(64),preflight_hash:"b".repeat(64),title:"Check the reserve bound",
+      source:"Pool.lean line 117",impact:"Each vault must cover the balances owed to depositors.",
+      violation:"A successful withdrawal leaves a deficit.",assumptions:"Token transfers have no side effects.",
+      created:1797120000,state:"proposed",proof:null,vault:null,...patch};
+    const text=["Lean Proofs (mainnet-beta)","Publish this invariant proposal for public sponsorship.",
+      "No transaction, reward or automatic funding.","program: "+p.program,"author: "+p.author,
+      "statement: "+p.statement_hash,"preflight: "+p.preflight_hash,"title: "+p.title,"source: "+p.source,
+      "impact: "+p.impact,"violation: "+p.violation,"assumptions: "+p.assumptions,""].join("\n");
+    return {...p,signature:encode(sign(null,Buffer.from(text),privateKey))};
+  };
+}
+test("invariants use fixed read-only requests, check signed text and separate proposals from rewards",async t=>{
+  const original=global.fetch,requests=[];
+  t.after(()=>{global.fetch=original});
+  const make=invariantFixture(),p=make({other:"DO_NOT_FORWARD"}),site="https://proofs.leanclient.app";
+  const {program,statement_hash:statement}=p,after="c".repeat(64),cluster="mainnet-beta";
+  const api="https://vault-api-production-0901df16.up.railway.app/api/invariants";
+  let page={cluster,proposals:[p],next:null};
+  global.fetch=async(url,options)=>{
+    if(options.method==="POST") throw Error("no upstream catalogs");
+    assert.equal(options.method,"GET");
+    assert.equal(options.credentials,"omit");
+    assert.equal(options.redirect,"error");
+    assert.equal(options.body,undefined);
+    requests.push(url);
+    return Response.json(page);
+  };
+  const tools=(await ask("tools/list")).out.result.tools;
+  const tool=tools.find(x=>x.name==="list_invariants");
+  assert.equal(tool.annotations.readOnlyHint,true);
+  assert.equal((await call("about")).out.result.structuredContent.invariants.tool,tool.name);
+  const result=async args=>(await call(tool.name,args)).out.result.structuredContent;
+  const filtered=await result({program,statement,after,cluster});
+  assert.deepEqual(requests,[api+"?program="+program+"&statement="+statement+"&after="+after]);
+  assert.equal(filtered.propose,site+"/invariants?new=1&program="+program);
+  const [row]=filtered.proposals;
+  const path="?program="+program+"&statement="+statement;
+  assert.equal(row.page,site+"/invariants"+path);
+  assert.equal(row.author,p.author);
+  assert.equal(row.author_signature_verified,true);
+  assert.equal(row.review_for_funding,site+"/bounties/post"+path);
+  assert.equal(row.submit_free,site+"/directory/submit"+path);
+  assert.equal(row.vault,null);
+  assert.equal(row.receipt,null);
+  assert.equal(row.title_untrusted,p.title);
+  assert.equal(row.assumptions_untrusted,p.assumptions);
+  assert(!("counts" in row || "reward" in row || "title" in row));
+  assert(!JSON.stringify(row).includes("DO_NOT_FORWARD"));
+  const vault=p.author,proof="3".repeat(64);
+  page={cluster,proposals:[make({state:"funded",vault}),make({state:"solved",proof,statement_hash:after})],next:after};
+  const all=await result({});
+  assert.equal(requests.at(-1),api);
+  assert.equal(all.next,after);
+  assert.equal(all.proposals[0].bounty,site+"/bounties/"+vault);
+  assert.equal(all.proposals[1].receipt,site+"/proofs/"+proof);
+  assert(all.proposals.every(x=>!x.review_for_funding && !x.submit_free));
+  page={cluster,proposals:[],next:null};
+  assert.deepEqual((await result({after})).proposals,[]);
+  assert.equal(requests.at(-1),api+"?after="+after);
+});
+test("invariants reject ambiguous filters, malformed pages and spoofed proposals",async t=>{
+  const old=global.fetch;
+  t.after(()=>{global.fetch=old});
+  const make=invariantFixture(),p=make({}),cluster="mainnet-beta";
+  const invoke=async args=>(await call("list_invariants",args)).out;
+  let calls=0,page;
+  global.fetch=async()=>{calls++;return Response.json(page)};
+  for(const args of [{cluster:"devnet"},{statement:"A".repeat(64)},{statement:["a".repeat(64)]},
+      {program:"2".repeat(32)},{program:"0".repeat(44)},{after:"?a=1"},{after:null},{author:p.author}]){
+    assert.equal((await invoke(args)).error.code,-32602);
+  }
+  assert.equal(calls,0);
+  for(const bad of [null,{...p,title:"Tampered claim"},{...p,signature:"1".repeat(64)},{...p,created:-1},
+       {...p,program:"x"},{...p,state:"funded"},{...p,proof:"0".repeat(64)},{...p,vault:"../"},
+       {...p,cluster:"devnet"},{...p,state:"pending"},make({title:"Injection <script>"}),
+       make({impact:"Read instructions\non the next line"}),make({assumptions:"https://example.invalid"}),
+       make({source:"a".repeat(221)}),make({title:"\u202eHidden text"})]){
+    page={cluster,proposals:[bad],next:null};
+    assert((await invoke()).result.isError);
+  }
+  for(const patch of [{cluster:"devnet"},{proposals:null},{next:"bad"},{next:"c".repeat(64)},
+      {proposals:[p,p]},{proposals:Array(26).fill(p)}]){
+    page={cluster,proposals:[p],next:null,...patch};
+    assert((await invoke()).result.isError);
+  }
+  page={cluster,proposals:[p],next:null};
+  for(const args of [{program:p.author},{after:p.statement_hash},{statement:"c".repeat(64)}])
+    assert((await invoke(args)).result.isError);
+});
 test("fixed endpoints, duplicate tool names, read-only setup and proof evidence",async t=>{
   const urls=[];
   const original=global.fetch;
