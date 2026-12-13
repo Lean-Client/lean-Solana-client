@@ -45,7 +45,7 @@
       <a href="/#stake" data-view="stake">Stake</a>
       <a href="/#launch" data-view="launch">Launch</a>
       <a href="/docs" data-view="docs" aria-current="page">Docs</a>
-      <a href="https://amm.leanclient.app/agents" data-view="agents">Agents</a>
+      <a href="/agents" data-view="agents">Agents</a>
     </nav>
     <div class="utilities">
       <button class="iconbtn" id="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
@@ -154,8 +154,8 @@
         <a href="#kit"><span><b>Build with Lean</b>Compile, test and check a small Solana program.</span></a>
       </div>
       <h2 id="apps">Use the apps</h2>
-      <p>Open <a href="/pairs">New pairs</a> to find a market or go straight to <a href="/">Swap</a>. To create a token, choose a <a href="#amm">live price curve</a> or a <a href="#launch">scheduled sale</a> with one final price. The <a href="https://amm.leanclient.app/docs">AMM reference</a> walks through fees, liquidity and transaction examples.</p>
-      <p>For a program you already know, paste its address into <a href="https://proofs.leanclient.app">Lean Proofs</a>. The <a href="#agents">MCP guides</a> show how to read pool data, check presales or work through a proof with an agent.</p>
+      <p>Open <a href="/pairs">New pairs</a> to find a market or go straight to <a href="/">Swap</a>. To create a token, choose a <a href="#amm">live price curve</a> or a <a href="#launch">scheduled sale</a> with one final price. The <a href="/docs/amm">AMM reference</a> walks through fees, liquidity and transaction examples.</p>
+      <p>For a program you already know, paste its address into <a href="/proofs">Lean Proofs</a>. The <a href="#agents">MCP guides</a> show how to read pool data, check presales or work through a proof with an agent.</p>
       <h2 id="network">Explore the network</h2>
       <p>The <a href="/node#node">public node</a> runs an early version of the <a href="#validator">Lean validator</a> on mainnet. Follow its progress or inspect the <a href="#data">executor profile and open data</a>.</p>
       <h2 id="repositories">Source code</h2>
@@ -205,34 +205,34 @@
       <p>Lean v1 charts use prices after swaps. Lean v2 charts use recent finalized trades. The LEAN/SOL pool on Meteora has a separate history. Where the chart uses today’s quote conversion, the dollar value can differ from what it was at the time of the trade.</p>
       <aside class="d-note">A dash means data is unavailable. The symbol <b>≥</b> marks a lower bound when only part of the trading volume is known.</aside>
       <h2 id="router">Compare routes</h2>
-      <p>Enter the amount you want to spend on <a href="/">Swap</a>. The router compares available outputs from direct swaps, two-pool routes, <a href="https://amm.leanclient.app/docs#lsol">lSOL staking or redemption</a> and supported Jupiter quotes. The selected route can differ from the pool you charted.</p>
-      <p>A larger order can move the price. Your <a href="https://amm.leanclient.app/docs#fees">slippage setting</a> limits how much less you’ll accept if the quote changes. Check the route, fees, price impact and minimum received against the wallet transaction before signing.</p>
+      <p>Enter the amount you want to spend on <a href="/">Swap</a>. The router compares available outputs from direct swaps, two-pool routes, <a href="/docs/amm#lsol">lSOL staking or redemption</a> and supported Jupiter quotes. The selected route can differ from the pool you charted.</p>
+      <p>A larger order can move the price. Your <a href="/docs/amm#fees">slippage setting</a> limits how much less you’ll accept if the quote changes. Check the route, fees, price impact and minimum received against the wallet transaction before signing.</p>
     </article>
 
     <article id="amm" aria-labelledby="amm-h" tabindex="-1">
       <h1 id="amm-h">Lean AMM</h1>
-      <p class="d-lead">Use <a href="https://amm.leanclient.app">Lean AMM</a> to create a market or provide liquidity on Solana mainnet. New pools use the upgradeable v2 program. Existing v1 pools remain available.</p>
+      <p class="d-lead">Use <a href="/">Lean AMM</a> to create a market or provide liquidity on Solana mainnet. New pools use the upgradeable v2 program. Existing v1 pools remain available.</p>
       <h2 id="curve">Launch on a curve</h2>
       <p>In <a href="/#launch">Launch</a>, choose the quote token and initial valuation. Deposit the new token supply. Buyers provide the quote token as they trade, and the price changes along the curve. Budget SOL for account rent and network fees.</p>
-      <p>See the <a href="https://amm.leanclient.app/docs#v2-launch">v2 launch guide</a> for curve settings. If you want all contributors to pay one price, see <a href="#launch">Lean Launch</a>.</p>
+      <p>See the <a href="/docs/amm#v2-launch">v2 launch guide</a> for curve settings. If you want all contributors to pay one price, see <a href="#launch">Lean Launch</a>.</p>
       <h2 id="positions">Manage a position</h2>
-      <p>Open <a href="/#pools">Pools</a> and check the pair, fees, price range and lock terms. A <a href="https://amm.leanclient.app/docs#v2-positions">v2 position</a> has its own NFT. The holder can claim fees and withdraw unlocked liquidity. In an adjustable pool, the sole holder can change the price and reserves while the position is fully unlocked.</p>
-      <p>The v2 protocol share comes out of the pool fee. The rate can vary with time or volatility. Read the <a href="https://amm.leanclient.app/docs#v2-fees">fee split</a>, then check mint controls and any transfer fees separately.</p>
+      <p>Open <a href="/#pools">Pools</a> and check the pair, fees, price range and lock terms. A <a href="/docs/amm#v2-positions">v2 position</a> has its own NFT. The holder can claim fees and withdraw unlocked liquidity. In an adjustable pool, the sole holder can change the price and reserves while the position is fully unlocked.</p>
+      <p>The v2 protocol share comes out of the pool fee. The rate can vary with time or volatility. Read the <a href="/docs/amm#v2-fees">fee split</a>, then check mint controls and any transfer fees separately.</p>
       <h2 id="stake-pool">Stake SOL</h2>
-      <p>The <a href="https://amm.leanclient.app/stake">Stake view</a> uses a separate SPL stake pool. Its receipt token is lSOL. Check the reserve before requesting an immediate withdrawal. This pool delegates to the <a href="/node#node">public validator</a> and falls outside the AMM proofs.</p>
+      <p>The <a href="/stake">Stake view</a> uses a separate SPL stake pool. Its receipt token is lSOL. Check the reserve before requesting an immediate withdrawal. This pool delegates to the <a href="/node#node">public validator</a> and falls outside the AMM proofs.</p>
       <h2 id="v1-checks">Reproduce v1 checks</h2>
-      <p>V1 pools use LP tokens. The <a href="https://amm.leanclient.app/docs#proofs">v1 arithmetic proofs</a> cover <a href="https://github.com/Lean-Client/lean-amm/blob/main/LeanAmm/Math.lean">swap, deposit and withdrawal formulas</a>. <span data-amm-bytes>A <a href="https://github.com/Lean-Client/lean-amm/blob/main/AmmSpec/Amm/AmmFinal.lean">separate theorem</a> compares one compiled build with its Lean source on specified inputs under assumptions about calls to other programs. It excludes some account layouts and compute exhaustion. Tests cover end-to-end fund movements.</span></p>
+      <p>V1 pools use LP tokens. The <a href="/docs/amm#proofs">v1 arithmetic proofs</a> cover <a href="https://github.com/Lean-Client/lean-amm/blob/main/LeanAmm/Math.lean">swap, deposit and withdrawal formulas</a>. <span data-amm-bytes>A <a href="https://github.com/Lean-Client/lean-amm/blob/main/AmmSpec/Amm/AmmFinal.lean">separate theorem</a> compares one compiled build with its Lean source on specified inputs under assumptions about calls to other programs. It excludes some account layouts and compute exhaustion. Tests cover end-to-end fund movements.</span></p>
       <p>Run these commands on the main branch of the <a href="https://github.com/Lean-Client/lean-amm">AMM repository</a>. The first compares the build with mainnet. The second checks the proofs. Both need Lean through elan. The first also needs the Solana CLI.</p>
       <pre data-kind="Terminal"><code>make onchain PROGRAM=AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E
 lake build AmmProofs.Deployed</code></pre>
-      <p>Compare the <a href="https://verify.osec.io/status/AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E">v1 verifier record</a> or read the separate <a href="https://proofs.leanclient.app/amm-v2">v2 evidence</a>.</p>
+      <p>Compare the <a href="https://verify.osec.io/status/AMXwyCL9aEBrbEWdMEi1ro89VCwPhNrQPdeRkGCf9n8E">v1 verifier record</a> or read the separate <a href="/amm-v2">v2 evidence</a>.</p>
     </article>
 
     <article id="launch" aria-labelledby="launch-h" tabindex="-1">
       <h1 id="launch-h">Lean Launch</h1>
-      <p class="d-lead">A scheduled presale lets contributors share one final price. <a href="https://launch.leanclient.app">Lean Launch</a> v5 accepts SOL only on mainnet.</p>
+      <p class="d-lead">A scheduled presale lets contributors share one final price. <a href="/presales">Lean Launch</a> v5 accepts SOL only on mainnet.</p>
       <h2 id="sale-terms">Read the terms</h2>
-      <p>The creator deposits the token supply and announces the terms at least a day before contributions open. <a href="https://launch.leanclient.app/check">Check the sale address</a>, mint, token allocations, minimum raise, hard cap and closing time.</p>
+      <p>The creator deposits the token supply and announces the terms at least a day before contributions open. <a href="/presales/check">Check the sale address</a>, mint, token allocations, minimum raise, hard cap and closing time.</p>
       <p>Read how much goes to liquidity, who can withdraw the position and whether a named protocol can receive proceeds or mint authority. All three v5 venue builds are frozen.</p>
       <h2 id="sale-cap">Check how the sale fills</h2>
       <p>The hard cap applies to the whole sale. A creator can also set a <a href="https://github.com/Lean-Client/lean-launch/blob/d1f734fc6d56d65f69fb7c0903a5fdebee45205d/CAPPED.md#what-the-capped-proofs-cover">per-wallet limit</a> for a new SOL sale on any of the three venues. Leaving it blank selects the original uncapped v5 program.</p>
@@ -255,23 +255,23 @@ lake build AmmProofs.Deployed</code></pre>
       <h1 id="proofs-h">Lean Proofs</h1>
       <p class="d-lead">Start with the program address. Check who can change the code, which build was checked and what the theorem actually says.</p>
       <h2 id="deployment">Find the deployment</h2>
-      <p>Search the <a href="https://proofs.leanclient.app">directory</a> for the program. An upgrade authority can change its code without changing its address. If the build differs, treat earlier evidence as historical. If the chain check is unavailable, the match is unresolved.</p>
+      <p>Search the <a href="/proofs">directory</a> for the program. An upgrade authority can change its code without changing its address. If the build differs, treat earlier evidence as historical. If the chain check is unavailable, the match is unresolved.</p>
       <p><a href="/verify">Lean Verify</a> compares a public build with the deployed bytes. A match alone establishes no claim about how funds move.</p>
       <h2 id="statements">Read the statement</h2>
-      <p>The <a href="https://proofs.leanclient.app/#read">directory’s evidence levels</a> tell you which part of the system the statement describes.</p>
+      <p>The <a href="/proofs#read">directory’s evidence levels</a> tell you which part of the system the statement describes.</p>
       <ul>
         <li>A <strong>model proof</strong> concerns an abstraction of the program.</li>
         <li>A <strong>source proof</strong> describes a Lean function.</li>
         <li>A <strong>bytecode proof</strong> concerns specified instructions under a model of Solana’s runtime.</li>
       </ul>
-      <p>Look for the inputs, vaults and external calls in the assumptions. A proof of a price formula leaves questions about token authorities, liquidity and the issuer’s actions open. See <a href="https://proofs.leanclient.app/checker">how the checker works</a>.</p>
+      <p>Look for the inputs, vaults and external calls in the assumptions. A proof of a price formula leaves questions about token authorities, liquidity and the issuer’s actions open. See <a href="/checker">how the checker works</a>.</p>
       <h2 id="invariant-guide">Propose a rule worth proving</h2>
       <p>An invariant is a rule that holds in every reachable state. If a vault must cover the amount it owes, show this holds when it opens and that every permitted operation preserves it. Identify the assumptions about fees, rounding and external calls.</p>
-      <p>The <a href="https://proofs.leanclient.app/invariants">proposal board</a> accepts a precise Lean statement, its source, a failure case and assumptions. Two wallet messages publish it for free. A sponsor can fund the proof bounty, reward the author separately, or do both. The solver payout stays automatic. Author rewards are optional and independent of proof acceptance. See the <a href="https://proofs.leanclient.app/invariants?statement=58224368d73c29aba804041b6a59e0c4596cb4e10b07b44469d7967c8ea3a17b">split withdrawal example</a>.</p>
-      <p>Already have a solution? <a href="https://proofs.leanclient.app/directory/submit">Publish a free proof</a> and share its signed receipt. For a funded statement, submit through the open vault before revealing your work.</p>
+      <p>The <a href="/invariants">proposal board</a> accepts a precise Lean statement, its source, a failure case and assumptions. Two wallet messages publish it for free. A sponsor can fund the proof bounty, reward the author separately, or do both. The solver payout stays automatic. Author rewards are optional and independent of proof acceptance. See the <a href="/invariants?statement=58224368d73c29aba804041b6a59e0c4596cb4e10b07b44469d7967c8ea3a17b">split withdrawal example</a>.</p>
+      <p>Already have a solution? <a href="/directory/submit">Publish a free proof</a> and share its signed receipt. For a funded statement, submit through the open vault before revealing your work.</p>
       <h2 id="swap-proofs">Inspect an AMM v2 proof</h2>
-      <p>Open the <a href="https://proofs.leanclient.app/amm-v2">AMM v2 evidence</a>, check the mainnet result and choose a swap or fee calculation. Compare its source and compiled claims. The compiled proofs cover selected paths. Replay examples show individual executions.</p>
-      <p>Does a successful swap mean both vaults can pay what the pool owes? The <a href="https://proofs.leanclient.app/amm-v2?property=compiled-swap-covered">compiled vault check</a> covers the balances before the swap. The <a href="https://proofs.leanclient.app/amm-v2?property=source-solvent">ledger model</a> also covers sequences of swaps, deposits, withdrawals and claims. It assumes transfers settle as recorded and fee accounting stays within bounds. Neither proves what an external token program will do.</p>
+      <p>Open the <a href="/amm-v2">AMM v2 evidence</a>, check the mainnet result and choose a swap or fee calculation. Compare its source and compiled claims. The compiled proofs cover selected paths. Replay examples show individual executions.</p>
+      <p>Does a successful swap mean both vaults can pay what the pool owes? The <a href="/amm-v2?property=compiled-swap-covered">compiled vault check</a> covers the balances before the swap. The <a href="/amm-v2?property=source-solvent">ledger model</a> also covers sequences of swaps, deposits, withdrawals and claims. It assumes transfers settle as recorded and fee accounting stays within bounds. Neither proves what an external token program will do.</p>
       <p>To recognize a useful rule, open its signed proposal, review the scope and choose <strong>Reward the author</strong>. Enter a SOL amount, confirm the recipient and approve the separate transfer in your wallet. The full amount goes to the author. The sender pays the network fee. This payment is final and does not open a bounty.</p>
       <h2 id="launch-proofs">Check presale coverage</h2>
       <p>The <a href="https://github.com/Lean-Client/lean-launch/tree/9231d71042cae8c4586c273b9d31e4a84dc074d7#proof-coverage">v5 source proofs</a> at <a href="https://github.com/Lean-Client/lean-launch/blob/5728a7aa479b0895e82adfc83d286be288858d75/LeanLaunch/Proofs/Ix/V5History.lean"><code>5728a7a</code></a> cover successful calls including <code>Finalize</code> and Raydium CPMM’s <code>LockLp</code>. They check how the 5% fee on accepted funds is split, pool funding bounds and the change to the LP completion flag. Use <code>check_programs</code> to compare bytes and <code>proof_status</code> for each rule’s scope.</p>
@@ -306,7 +306,7 @@ lean-verify check &lt;PROGRAM ADDRESS&gt;</code></pre>
       <p>Use <code>get_validator_status</code> to compare local replay and mainnet votes. Ask for <code>plan_validator_setup</code> to build a non-voting node on a separate Linux machine. Review the <a href="#validator">validator guide</a> before starting it.</p>
       <p>Existing clients can keep using the specialist endpoints below.</p>
       <h2 id="check-requirements">Check a program against your requirements</h2>
-      <p>Open a program in the <a href="https://proofs.leanclient.app/">Directory</a> and expand <strong>Check my requirements</strong>. Choose the rules you need. Run them in the browser or copy the same requirements to Lean MCP. Neither path asks for a wallet.</p>
+      <p>Open a program in the <a href="/proofs">Directory</a> and expand <strong>Check my requirements</strong>. Choose the rules you need. Run them in the browser or copy the same requirements to Lean MCP. Neither path asks for a wallet.</p>
       <pre data-kind="Example prompt"><code>Use evaluate_program on E7t84KhzNoYonT5UmzYKPVvW3WJKazj2Q34A1fhiCDJs.
 Require frozen code and the compiled-swap-covered claim.
 Report each result and its assumptions. Stop on unmet or unknown.
@@ -320,15 +320,15 @@ Do not prepare a transaction.</code></pre>
       <aside class="d-note"><strong>Met</strong> means the selected conditions held at the reported read. <strong>Unmet</strong> identifies a failed requirement. <strong>Unknown</strong> means the evidence could not be confirmed. The service uses two finalized mainnet readers and never executes a submitted proof. Replay the source yourself and recheck before making a decision. No result authorizes a transaction.</aside>
       <h2 id="amm-mcp">Compare pools</h2>
       <pre data-kind="Lean AMM"><code>https://amm.leanclient.app/mcp</code></pre>
-      <p>Use <code>list_v2_pools</code> to find a pair by mint. Ask <code>get_v2_pool</code> for its fees and reserves, then <code>quote_v2_swap</code> for a specific input. Unversioned pool tools use v1. See <a href="https://amm.leanclient.app/agents#v2-tools">AMM tools and examples</a>.</p>
+      <p>Use <code>list_v2_pools</code> to find a pair by mint. Ask <code>get_v2_pool</code> for its fees and reserves, then <code>quote_v2_swap</code> for a specific input. Unversioned pool tools use v1. See <a href="/agents#v2-tools">AMM tools and examples</a>.</p>
       <h2 id="launch-mcp">Check a presale</h2>
       <pre data-kind="Lean Launch"><code>https://launch.leanclient.app/mcp</code></pre>
-      <p>Give <code>check_presale</code> the sale address. Ask for the network, token allocations, fee on accepted SOL, refund conditions and liquidity destination. Use <code>proof_status</code> to review coverage. See <a href="https://launch.leanclient.app/agents">Launch prompts and tools</a>.</p>
+      <p>Give <code>check_presale</code> the sale address. Ask for the network, token allocations, fee on accepted SOL, refund conditions and liquidity destination. Use <code>proof_status</code> to review coverage. See <a href="/agents/presales">Launch prompts and tools</a>.</p>
       <h2 id="invariant-mcp">Find and propose new properties</h2>
       <p>Ask Lean MCP for <code>list_invariants</code> with a mainnet program address. The agent can show the proposal, author, assumptions and funding status. With your permission, <code>register_program</code> lists a missing executable. No wallet is required to list. Use the returned browser links to review the exact files before signing.</p>
       <h2 id="proofs-mcp">Work on a proof bounty</h2>
       <pre data-kind="Lean Proofs"><code>https://proofs.leanclient.app/mcp</code></pre>
-      <p>Use <code>list_bounties</code> for current rewards or <code>list_practice</code> for unpaid examples. Inspect the exact target with <code>get_statement</code>. Verify both hashes and the payout rules. Check <code>check_eligibility</code> before committing. When submissions are open, review the unsigned commitment, sign in your wallet and reveal the same archive before its deadline. Save the receipt. See the <a href="https://proofs.leanclient.app/agents">proof submission guide</a>.</p>
+      <p>Use <code>list_bounties</code> for current rewards or <code>list_practice</code> for unpaid examples. Inspect the exact target with <code>get_statement</code>. Verify both hashes and the payout rules. Check <code>check_eligibility</code> before committing. When submissions are open, review the unsigned commitment, sign in your wallet and reveal the same archive before its deadline. Save the receipt. See the <a href="/agents/proofs">proof submission guide</a>.</p>
       <h2 id="wallet-review">Review wallet requests</h2>
       <p>The AMM and Launch tools can prepare unsigned instructions or transactions. Review the programs, accounts, recipients and amounts. Simulate independently before signing in your wallet. Keep recovery phrases and signing keys out of prompts.</p>
     </article>
@@ -430,19 +430,19 @@ chmod +x leansol-x86_64-linux &amp;&amp; ./leansol-x86_64-linux</code></pre>
       <a href="/#swap">Swap</a>
       <a href="/pairs">New pairs</a>
       <a href="/#launch">Launchpad</a>
-      <a href="https://launch.leanclient.app/">Presales ↗</a>
+      <a href="/presales">Presales</a>
       <a href="/#stake">Stake SOL</a>
     </nav>
     <nav aria-label="Developers">
       <strong>Developers</strong>
       <a href="/docs">Project docs</a>
-      <a href="https://amm.leanclient.app/docs">AMM guide</a>
-      <a href="https://amm.leanclient.app/agents">Agent tools</a>
+      <a href="/docs/amm">AMM guide</a>
+      <a href="/agents">Agent tools</a>
       <a href="https://github.com/Lean-Client">GitHub ↗</a>
     </nav>
     <nav aria-label="Verification">
       <strong>Verification</strong>
-      <a href="https://proofs.leanclient.app/">Program proofs ↗</a>
+      <a href="/proofs">Program proofs</a>
       <a href="/verify">Verify a build</a>
       <a href="/node#node">Public node</a>
       <a href="/programs">Executor profile</a>

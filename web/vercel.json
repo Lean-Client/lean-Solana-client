@@ -39,7 +39,7 @@
     },
     {
       "source": "/stake",
-      "destination": "https://amm.leanclient.app/stake.html"
+      "destination": "https://amm.leanclient.app/front.html"
     },
     {
       "source": "/s/:path*",
@@ -72,6 +72,194 @@
     {
       "source": "/docs",
       "destination": "/docs.html"
+    },
+    {
+      "source": "/launch",
+      "destination": "https://amm.leanclient.app/front.html"
+    },
+    {
+      "source": "/agents",
+      "destination": "https://amm.leanclient.app/client-agents.html"
+    },
+    {
+      "source": "/docs/amm",
+      "destination": "https://amm.leanclient.app/client-docs.html"
+    },
+    {
+      "source": "/presales.json",
+      "destination": "https://launch.leanclient.app/presales.json"
+    },
+    {
+      "source": "/api/assess",
+      "destination": "https://proofs.leanclient.app/api/assess"
+    },
+    {
+      "source": "/api/proof-activity",
+      "destination": "https://proofs.leanclient.app/api/proof-activity"
+    },
+    {
+      "source": "/presales",
+      "destination": "https://proofs.leanclient.app/client-presales.html"
+    },
+    {
+      "source": "/presales/:rest*",
+      "destination": "https://proofs.leanclient.app/client-presales.html"
+    },
+    {
+      "source": "/proofs",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/proofs/:id",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/directory/submit",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/p/:address",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/p/:address/:network",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/bounties",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/bounties/:address",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/invariants",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/checker",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/treasury",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/amm-v2",
+      "destination": "https://proofs.leanclient.app/client-proofs.html"
+    },
+    {
+      "source": "/proof-assets/config.js",
+      "destination": "https://proofs.leanclient.app/config.js"
+    },
+    {
+      "source": "/proof-assets/app.js",
+      "destination": "https://proofs.leanclient.app/app.js"
+    },
+    {
+      "source": "/proof-assets/theme.js",
+      "destination": "https://proofs.leanclient.app/theme.js"
+    },
+    {
+      "source": "/proof-assets/logo.svg",
+      "destination": "https://proofs.leanclient.app/logo.svg"
+    },
+    {
+      "source": "/proof-assets/ui.css",
+      "destination": "https://proofs.leanclient.app/ui.css"
+    },
+    {
+      "source": "/proof-assets/rocket.svg",
+      "destination": "https://proofs.leanclient.app/rocket.svg"
+    },
+    {
+      "source": "/proof-assets/layers.svg",
+      "destination": "https://proofs.leanclient.app/layers.svg"
+    },
+    {
+      "source": "/proof-assets/sky.svg",
+      "destination": "https://proofs.leanclient.app/sky.svg"
+    },
+    {
+      "source": "/amm-evidence/:archive",
+      "destination": "https://proofs.leanclient.app/amm-evidence/:archive"
+    },
+    {
+      "source": "/api/config",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/config"
+    },
+    {
+      "source": "/api/programs",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/programs"
+    },
+    {
+      "source": "/api/programs/:address",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/programs/:address"
+    },
+    {
+      "source": "/api/programs/:address/mints",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/programs/:address/mints"
+    },
+    {
+      "source": "/api/bounties",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/bounties"
+    },
+    {
+      "source": "/api/bounties/:address",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/bounties/:address"
+    },
+    {
+      "source": "/api/statements",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/statements"
+    },
+    {
+      "source": "/api/statements/:hash",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/statements/:hash"
+    },
+    {
+      "source": "/api/statements/:hash/package",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/statements/:hash/package"
+    },
+    {
+      "source": "/api/proofs/:hash",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/proofs/:hash"
+    },
+    {
+      "source": "/api/proofs/:hash/archive",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/proofs/:hash/archive"
+    },
+    {
+      "source": "/api/verdicts",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/verdicts"
+    },
+    {
+      "source": "/api/verdicts/:hash",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/verdicts/:hash"
+    },
+    {
+      "source": "/api/invariants",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/invariants"
+    },
+    {
+      "source": "/agents/proofs",
+      "destination": "https://proofs.leanclient.app/client-agents-proofs.html"
+    },
+    {
+      "source": "/agents/presales",
+      "destination": "https://proofs.leanclient.app/client-agents-presales.html"
+    },
+    {
+      "source": "/proof-assets/agents.js",
+      "destination": "https://proofs.leanclient.app/agents.js"
+    },
+    {
+      "source": "/proof-assets/proof-agents.js",
+      "destination": "https://proofs.leanclient.app/proof-agents.js"
+    },
+    {
+      "source": "/proof-assets/proof-agents.css",
+      "destination": "https://proofs.leanclient.app/proof-agents.css"
     }
   ],
   "redirects": [
@@ -164,8 +352,23 @@
       "permanent": true
     },
     {
-      "source": "/agents",
-      "destination": "https://amm.leanclient.app/agents",
+      "source": "/launch/:rest+",
+      "destination": "/presales/:rest+",
+      "permanent": false
+    },
+    {
+      "source": "/directory",
+      "destination": "/proofs",
+      "permanent": false
+    },
+    {
+      "source": "/bounties/ANdDJVC2HJ7iwpPXP11DEznqSfcnv8f6PRqy6DCMt",
+      "destination": "/bounties/ANdDJVC2HJ7iwpPXP11DEznqSfcnv8f6PRqy6DCMtJRR",
+      "permanent": false
+    },
+    {
+      "source": "/bounties/solvency",
+      "destination": "/bounties/ANdDJVC2HJ7iwpPXP11DEznqSfcnv8f6PRqy6DCMtJRR",
       "permanent": false
     }
   ]
