@@ -141,8 +141,8 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
   }
   const before=urls.length;
   const proofs=(await call("get_amm_proofs")).out.result.structuredContent;
-  assert.equal(proofs.claims.length,45);
-  for(const id of ["source-solvent","compiled-swap-covered"]) {
+  assert.equal(proofs.claims.length,48);
+  for(const id of ["source-solvent","compiled-swap-covered","compiled-create-fresh"]) {
     assert(proofs.claims.some(c=>c.id===id));
     const one=(await call("get_amm_proofs",{claim:id})).out.result.structuredContent;
     assert.deepEqual(one.claims.map(c=>c.id),[id]);

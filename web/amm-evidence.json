@@ -3,11 +3,11 @@
   "sha256": "487a7a9b77bdb4a2f12bea1482d107440af0ebce31aad5214338e36756d8e640",
   "size": 44616,
   "toolchain": "leanprover/lean4:v4.36.0",
-  "sourceRef": "10a88d1f4b59b71b",
-  "sourceSha256": "10a88d1f4b59b71b95a0b81cf5e8547bc610e9361952a895a8834ecdf4632e43",
-  "archive": "/amm-evidence/lean-amm-v2-487a7a9b77bd-10a88d1f4b59b71b.tar.gz",
-  "archiveSha256": "8e9382696e9453fdea71fb8318ea303ae9ae36886a707b4f1d4c2640c382d44f",
-  "replay": "(\n  set -eu\n  work=$(mktemp -d)\n  cd \"$work\"\n  curl -fsSL 'https://proofs.leanclient.app/amm-evidence/lean-amm-v2-487a7a9b77bd-10a88d1f4b59b71b.tar.gz' -o proofs.tar.gz\n  printf '%s  %s\\n' '8e9382696e9453fdea71fb8318ea303ae9ae36886a707b4f1d4c2640c382d44f' proofs.tar.gz | sha256sum -c -\n  tar -xzf proofs.tar.gz\n  cd lean-amm-v2-487a7a9b77bd-10a88d1f4b59b71b\n  nice -n 19 sh replay.sh\n)",
+  "sourceRef": "9320d82813c29687",
+  "sourceSha256": "9320d82813c296875725de8bb018a5ddad35808053e5022385746ef4b3eb9b0d",
+  "archive": "/amm-evidence/lean-amm-v2-487a7a9b77bd-9320d82813c29687.tar.gz",
+  "archiveSha256": "fd7b7dedc35cae3c2a803c3dd8fc367aa5e82b55845e1aa5e56a6ef591c9301f",
+  "replay": "(\n  set -eu\n  work=$(mktemp -d)\n  cd \"$work\"\n  curl -fsSL 'https://proofs.leanclient.app/amm-evidence/lean-amm-v2-487a7a9b77bd-9320d82813c29687.tar.gz' -o proofs.tar.gz\n  printf '%s  %s\\n' 'fd7b7dedc35cae3c2a803c3dd8fc367aa5e82b55845e1aa5e56a6ef591c9301f' proofs.tar.gz | sha256sum -c -\n  tar -xzf proofs.tar.gz\n  cd lean-amm-v2-487a7a9b77bd-9320d82813c29687\n  nice -n 19 sh replay.sh\n)",
   "dependencies": [
     {
       "name": "lean-svm",
@@ -79,7 +79,7 @@
       "tag": 8,
       "name": "Open position",
       "summary": "Create an empty position and issue its NFT in a fixed pool.",
-      "limits": "NFT issuance uses a model of mint authority removal. Full token-program execution remains outside this check."
+      "limits": "The compiled checks cover the signer, pool mode and fresh position. NFT issuance has example coverage only."
     }
   ],
   "claims": [
@@ -620,6 +620,48 @@
       ]
     },
     {
+      "id": "compiled-create-success",
+      "kind": "compiled",
+      "title": "An adjustable pool cannot open a second position",
+      "statement": "Every successful Open position call has seven full account records. The first account has its signer flag set and the original pool has its adjustable flag cleared. The check reads the entry accounts before any NFT operations.",
+      "assumptions": "The decoded instructions pass the stated checks. The kit starts at entry zero with a valid input layout and the given tag, then exits with code zero. The checker follows all six serialized account advances and certifies the validation calls as read-only.",
+      "limits": "The runtime supplies the signer flags. This establishes a necessary condition for success, without proving the NFT issue or final ledger.",
+      "name": "LeanAmmV2.Compiled.Flow.Create.create_success",
+      "file": "LeanAmmV2/Proofs/CompiledPosition.lean",
+      "line": 315,
+      "tags": [
+        8
+      ]
+    },
+    {
+      "id": "compiled-fresh-helper",
+      "kind": "compiled",
+      "title": "The new account check agrees with the Lean source",
+      "statement": "The compiled helper and Create.fresh_source give the same result for arbitrary arguments. They agree on the signer, writable flag, all four owner words, data size and zero first word. Every return leaves memory unchanged.",
+      "assumptions": "The checker matches the fresh-account helper and its nested public key comparison. The proof starts at instruction 220 with a handler caller.",
+      "limits": "A zero first data word does not require all account bytes to be zero. This result concerns one helper.",
+      "name": "LeanAmmV2.Compiled.Flow.Create.fresh_helper",
+      "file": "LeanAmmV2/Proofs/CompiledPosition.lean",
+      "line": 371,
+      "tags": [
+        8
+      ]
+    },
+    {
+      "id": "compiled-create-fresh",
+      "kind": "compiled",
+      "title": "The check applies to the original position account",
+      "statement": "The original fourth account (record 3) passes the source checkFresh for the parsed program ID and exactly 320 data bytes. The same successful execution reaches instruction 640 with all input bytes unchanged.",
+      "assumptions": "The decoded instructions pass the stated checks. The kit starts at entry zero with a valid input layout and the given tag, then exits with code zero. The parsed program ID must lie in the input region so an instruction length cannot wrap it into stack space.",
+      "limits": "The proof ends before NFT validation and issuance. It does not establish general transaction success or later settlement.",
+      "name": "LeanAmmV2.Compiled.Flow.Create.create_fresh",
+      "file": "LeanAmmV2/Proofs/CompiledPosition.lean",
+      "line": 474,
+      "tags": [
+        8
+      ]
+    },
+    {
       "id": "replay-create-case",
       "kind": "replay",
       "title": "A funded pool issues its first NFT",
@@ -737,7 +779,7 @@
       "title": "A new position starts empty",
       "statement": "The position count increases by one, unlocked liquidity starts at zero and the holder receives one NFT with mint authority removed.",
       "assumptions": "The pool has a fixed range. The model adds mint-authority removal to the kit’s token operations.",
-      "limits": "A second position on an adjustable pool fails in another case. The full token runtime is outside this test.",
+      "limits": "Failure cases cover an adjustable pool, missing signer flags, write access, owner, size and reinitialization. The full token runtime is outside this test.",
       "name": "LeanAmmV2.Compiled.Replay.createPositionCase",
       "file": "LeanAmmV2/Proofs/CompiledReplay.lean",
       "line": 265,
