@@ -122,7 +122,7 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
     assert.equal(opts.credentials,"omit");
     const input=JSON.parse(opts.body);
     const names=url.includes("proofs.")?["get_statement","reveal_submission","shell"]:
-      url.includes("launch.")?["about","list_presales"]:["about","quote_route","get_wallet_portfolio"];
+      url.includes("launch.")?["about","list_presales","review_fair_launch"]:["about","quote_route","get_wallet_portfolio"];
     const result=input.method==="tools/list"?
       {tools:names.map(name=>({name,inputSchema:{type:"object"}}))}:
       {content:[{type:"text",text:input.params.name}]};
@@ -134,7 +134,7 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
   const list=(await ask("tools/list")).out.result.tools.map(t=>t.name);
   assert.equal(new Set(list).size,list.length);
   assert(!list.includes("shell"));
-  for(const n of ["about","amm_about","launch_about","get_statement","get_amm_proofs","get_validator_status","plan_validator_setup","quote_route","get_wallet_portfolio","screen_programs","monitor_markets"])assert(list.includes(n));
+  for(const n of ["about","amm_about","launch_about","review_fair_launch","get_statement","get_amm_proofs","get_validator_status","plan_validator_setup","quote_route","get_wallet_portfolio","screen_programs","monitor_markets"])assert(list.includes(n));
   for (const [name,host,tool] of [["launch_about","launch","about"],["amm_about","amm","about"],["get_wallet_portfolio","amm","get_wallet_portfolio"],["get_statement","proofs","get_statement"]]){
     assert.equal((await call(name)).out.result.content[0].text,tool);
     assert.equal(urls.at(-1),"https://"+host+".leanclient.app/mcp");
@@ -628,4 +628,46 @@ test("private monitor controls use fixed POST bodies and no redirects",async t=>
     assert.equal((await post(name,a)).status,name);
   }
   assert.equal(calls,5);
+});
+
+test("Fair Launch reviews bind the sale and cross-check each program without replay or transactions",async t=>{
+  const state=installMonitorFixtures(t), previous=global.fetch;
+  const targets=[{role:"launch",address:second,code_sha256:statement},
+    {role:"settlement",address:pin.program,code_sha256:statement},
+    {role:"protocol",address:base,code_sha256:statement},{role:"transfer_hook",address:quote}];
+  const report={status:"review",cluster:chain,read_only:true,presale:watch.pool,findings:[],
+    snapshot:{observed_at:new Date().toISOString(),commitment:"finalized",slot:1510},
+    release:{program:second,settlement_dependency:{program:pin.program,frozen:false}},
+    protocol:{program:base},token:{controls:{transferHook:quote}},directory_targets:targets,
+    replay:{source_proofs:"not_run"}};
+  let n=0;
+  global.fetch=async(url,init)=>{
+    if(!url.includes("launch.leanclient.app"))return previous(url,init);
+    const msg=JSON.parse(init.body);
+    assert.equal(msg.params.name,"review_fair_launch");
+    assert.equal(msg.params.arguments.presale,watch.pool); n++;
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify(report)}]}});
+  };
+  const check=()=>post("review_fair_launch",{presale:watch.pool});
+  const x=await check();
+  assert.equal(x.status,"review");
+  assert.equal(x.directory_checks.length,4);
+  assert.equal(x.replay.source_proofs,"not_run");
+  assert(x.directory_checks.every(x=>x.status==="met"));
+  assert.equal(x.directory_checks[1].policy.require_frozen,false);
+  assert.equal(x.directory_checks[3].policy.require_frozen,true);
+  state.modifyProgram=p=>{p.finalized.slot=1};
+  assert.equal((await check()).status,"unknown");
+  state.modifyProgram=p=>{p.finalized.code_sha256="a".repeat(64)};
+  assert.equal((await check()).status,"unknown");
+  state.modifyProgram=()=>{};
+  report.directory_targets=targets.concat(targets[0]);
+  assert.equal((await check()).replay,null);
+  report.directory_targets=targets;
+  report.presale=base;
+  assert.equal((await check()).replay,null);
+  report.presale=watch.pool;
+  report.snapshot.observed_at=new Date(0).toISOString();
+  assert.equal((await check()).replay,null);
+  assert.equal(n,6);
 });
