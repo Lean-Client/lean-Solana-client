@@ -134,6 +134,10 @@
       "destination": "https://proofs.leanclient.app/client-proofs.html"
     },
     {
+      "source": "/bounties/:card([1-9A-HJ-NP-Za-km-z]{32,44})",
+      "destination": "https://proofs.leanclient.app/api/bounty-card?card=:card&view=client"
+    },
+    {
       "source": "/bounties/:address",
       "destination": "https://proofs.leanclient.app/client-proofs.html"
     },
