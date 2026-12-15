@@ -254,7 +254,7 @@ lake build AmmProofs.Deployed</code></pre>
       <h2 id="sale-terms">Before you contribute</h2>
       <ol>
         <li><strong>Match the address.</strong> <a href="/presales/check">Check the sale</a> against the creator’s published address. Compare the creator wallet and token mint. Different tokens can share a name or symbol.</li>
-        <li><strong>Check the dates.</strong> The creator deposits the supply at least 24 hours before the sale opens. Look for the opening time, scheduled close and finalization deadline.</li>
+        <li><strong>Check the dates.</strong> Contributions can open as soon as the creator deposits the supply. Check the opening time, scheduled close and finalization deadline before you contribute.</li>
         <li><strong>Review the split.</strong> Check the tokens for contributors, liquidity, the team and any named protocol. Look up who can withdraw liquidity or receive sale proceeds.</li>
         <li><strong>Inspect token permissions.</strong> Mint authority allows further issuance. A permanent delegate can move or burn tokens in wallets and vaults. Freezes and transfer hooks can block claims or trading.</li>
       </ol>
@@ -294,7 +294,13 @@ lake build AmmProofs.Deployed</code></pre>
         <li><strong>Refunding.</strong> Claim your full deposit if the sale missed its minimum at closing or nobody finalized it within 48 hours of the scheduled close.</li>
       </ul>
       <h2 id="sale-create">Set up a sale</h2>
-      <p>In <a href="/presales/new">Create a Fair Launch</a>, choose a mint, divide the supply and select SOL or USDC. Set the opening time between 24 hours and 30 days after announcement. The contribution window can last up to 30 days.</p>
+      <p>In <a href="/presales/new">Create a Fair Launch</a>, choose a mint, divide the supply and select SOL or USDC. Choose when contributions open and how long they run.</p>
+      <ul>
+        <li><strong>Instant</strong> opens contributions when the announcement lands on Solana. Choose a window from 24 hours to 30 days. Time spent signing does not shorten it. There is no opportunity to cancel before opening.</li>
+        <li><strong>Scheduled</strong> lets you set a future start within 30 days. Allow at least two minutes to sign. Set the close between 24 hours and 30 days after the start. You can cancel before opening.</li>
+      </ul>
+      <p>For example, an instant 24-hour sale announced at 15:20 UTC on Monday closes at 15:20 UTC on Tuesday. If a first-come sale fills early, deposits stop at the hard cap and settlement still waits for the close. Existing sales keep their original terms.</p>
+      <p>In <a href="/agents">Lean Core MCP</a>, give <code>plan_presale</code> or <code>build_announce</code> <code>opens_immediately: true</code> and <code>duration_days: 1</code> for that window. To schedule instead, omit <code>opens_immediately</code> and set <code>opens_at</code> to an ISO timestamp or Unix seconds. Use <code>check_presale</code> after confirmation to read the actual opening and closing times.</p>
       <p>Adjust the soft and hard caps in the planner before you announce. Set both to the same positive amount for a single funding target, or set a lower soft cap to allow a range. A 20 SOL minimum and 50 SOL maximum allow the sale to launch with 35 SOL. Below 20 SOL at close, contributors can claim a full refund.</p>
       <aside class="d-note"><strong>What if a USDC sale fills a day early?</strong> At 9,800 USDC raised toward a 10,000 USDC hard cap, a first-come deposit of 500 USDC takes only 200 USDC, assuming the wallet has room. The sale stops taking contributions. The pool can open once the announced end time arrives. At successful finalization, 500 USDC pays the fee and 9,500 USDC remains for liquidity and any disclosed protocol share.</aside>
       <p>Preview the token price and liquidity at both caps. Choose a fill rule and wallet limit. For Lean AMM v2, adjust the percentage, set a fixed SOL or USDC amount, or disable the limit. Check the venue, liquidity recipient and lock terms before depositing the supply and announcing the sale.</p>
