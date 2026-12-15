@@ -256,7 +256,7 @@ lake build AmmProofs.Deployed</code></pre>
         <li><strong>Match the addresses.</strong> <a href="/presales/check">Check the sale</a> against the creator’s published address. Verify the creator wallet, the token you receive and the currency you pay. Compare full mint addresses with the issuers’ published addresses. Different tokens can share a name or symbol.</li>
         <li><strong>Check the dates.</strong> Contributions can open as soon as the creator deposits the supply. Check the opening time, scheduled close and finalization deadline before you contribute.</li>
         <li><strong>Review the split.</strong> Check the tokens for contributors, liquidity, the team and any named protocol. Look up who can withdraw liquidity or receive sale proceeds.</li>
-        <li><strong>Inspect token permissions.</strong> Mint authority allows further issuance. A permanent delegate can move or burn tokens in wallets and vaults. Freezes and transfer hooks can block claims or trading.</li>
+        <li><strong>Inspect both tokens.</strong> A mint authority can issue more tokens. A permanent delegate on the sale token can move or burn tokens in wallets and vaults. Freezes and transfer hooks can block claims or trading.</li>
       </ol>
       <p>For a second check, open <strong>Verification</strong> on the sale and select <strong>Copy prompt</strong>. Paste it into an agent connected to <a href="/agents">Lean MCP</a>. <a href="#agent-review">See what it verifies</a>.</p>
       <p>Enter your contribution in the listed currency. The usual minimum is 0.01 SOL, 1 USDC or one base unit of another raise token. A smaller percentage allowance at opening lowers the minimum to that allowance. If your remaining room is below the minimum, enter the exact remainder. Keep SOL for network fees and account rent. You cannot withdraw during the sale.</p>
@@ -266,7 +266,7 @@ lake build AmmProofs.Deployed</code></pre>
       <p>Lean’s current Fair Launch adapters support these combinations.</p>
       <dl>
         <dt>Lean AMM v2</dt>
-        <dd>Accepts classic SPL tokens and plain Token-2022 mints. Token-2022 raise mints may carry a metadata pointer, token metadata or both. Transfer taxes, hooks and other extensions on the raise mint are unsupported. Choose a fixed or percentage wallet limit, or turn it off.</dd>
+        <dd>Accepts classic SPL and Token-2022 raise tokens. Supported mint extensions are a metadata pointer, token metadata, <a href="#raise-extensions">transfer fees and transfer hooks</a>. Choose a fixed or percentage wallet limit, or turn it off.</dd>
         <dt>Raydium CPMM and Meteora DAMM v2</dt>
         <dd>For <strong>Other token</strong>, choose a classic SPL mint. Set a fixed wallet limit in that token or leave contributions uncapped per wallet.</dd>
         <dt>Meteora DLMM</dt>
@@ -275,13 +275,18 @@ lake build AmmProofs.Deployed</code></pre>
       <p>For a custom raise, the pool’s share at the soft cap must reach at least 100 base units of the raise token on Lean AMM v2, Raydium CPMM and Meteora DAMM v2. DLMM requires at least 900,000 base units of the raise token and 1,000,000 base units of the sale token. With six decimals, 900,000 units equal 0.9 tokens. With zero decimals, they equal 900,000 whole tokens.</p>
       <aside class="d-note"><strong>Who controls the raise token?</strong> An issuer with mint authority can increase supply. A freeze on the raise vault or your account can block deposits, settlement, refunds and claims that return excess funds. On the new custom raise programs, a receipt with zero excess can still claim the sale tokens while the raise account is frozen. Older USDC programs can block even that claim. Check the issuer’s powers separately for both mints.</aside>
       <p><a href="https://github.com/Lean-Client/lean-launch/blob/main/QUOTE.md">Read the raise token rules and proof coverage</a> or <a href="#raise-mcp">plan a raise with an agent</a>.</p>
+      <h2 id="raise-extensions">Token-2022 fees and hooks</h2>
+      <p>For a raise token with a transfer fee or hook, choose Lean AMM v2. Check who can change the fee or hook and who can collect withheld tokens. A raise mint with a permanent delegate or mint close authority is ineligible. The token being sold has <a href="#sale-create">separate permission settings</a>.</p>
+      <aside class="d-note"><strong>Send 100 tokens, get credit for 99.</strong> With a 1% transfer fee, the vault receives 99 spendable tokens. Your receipt, wallet limit and the sale’s progress all count 99. If the sale fails, a second 1% fee on the refund leaves you with 98.01 tokens. This example assumes two decimals, an unchanged rate and a fee maximum above both charges.</aside>
+      <p>Check the current rate, maximum fee per transfer and next scheduled rate before signing. A new rate can take effect when Solana enters the listed epoch. A deposit fails if the vault receives less than the minimum credit you approved. Pool funding, protocol payments, excess returns and refunds can each incur another transfer fee. The pool opens with the spendable balances it receives.</p>
+      <p>A transfer hook is a program that runs on a token transfer. It can reject a deposit, block pool funding or prevent a refund. Each transfer can use up to eight extra accounts, including the hook program and its account list when present. Check the <a href="https://github.com/Lean-Client/lean-launch/blob/main/web/INTERFACE.md#extended-instruction-data-and-hook-resolution">supported hook accounts</a> before announcing. A successful deposit only tests the transfer into the vault.</p>
       <h2 id="sale-cap">How funding limits work</h2>
       <p>The <strong>soft cap</strong> is the minimum raise needed to launch. The <strong>hard cap</strong> is the most the sale can use. Both are fixed when the creator announces the sale. Check the fill rule to see what happens at the hard cap.</p>
       <dl>
         <dt>Pro rata</dt>
         <dd>The sale stays open until the scheduled close. Each receipt gets a proportional share of the sale tokens and any excess contributions after finalization.</dd>
         <dt>First come, first served</dt>
-        <dd>The last deposit takes only the amount that fits. At the hard cap, deposits stop and the sale shows <strong>Filled</strong>. The announced end time stays the same. From that time, anyone can submit Finalize to open the pool.</dd>
+        <dd>Most programs take only the amount that fits. For a <a href="#raise-extensions">raise token with fees or hooks</a>, a deposit that would credit more than the remaining room fails. Refresh the sale and enter a smaller amount. At the hard cap, deposits stop and the sale shows <strong>Filled</strong>. The announced end time stays the same. From that time, anyone can submit Finalize to open the pool.</dd>
         <dt>Older first-come sales</dt>
         <dd>The original programs allow anyone to finalize early when the sale fills. Check the terms on the sale page. A new program cannot change a previously announced sale.</dd>
         <dt>Percentage per wallet</dt>
@@ -305,8 +310,10 @@ lake build AmmProofs.Deployed</code></pre>
         <li><strong>Filled.</strong> Deposits have stopped. Wait until the announced end time for finalization to open.</li>
         <li><strong>Ready to launch.</strong> The sale has closed and reached its minimum. Anyone can submit Finalize to open the pool. Tokens become claimable once that transaction succeeds.</li>
         <li><strong>Launched.</strong> Claim your tokens and any excess in the original contribution currency. Each receipt pays its recorded contributor.</li>
-        <li><strong>Refunding.</strong> Claim your full deposit if the sale missed its minimum at closing or nobody finalized it within 48 hours of the scheduled close.</li>
+        <li><strong>Refunding.</strong> Request the amount credited to your receipt if the sale missed its minimum at closing or nobody finalized it within 48 hours of the scheduled close. The raise token’s transfer fee can reduce what reaches your wallet.</li>
       </ul>
+      <p><strong>If a fee takes the entire excess.</strong> Review the amount marked <strong>Excess withheld</strong> before you sign. You can choose to accept zero back and close the receipt only if you receive spendable sale tokens and sign as the receipt owner. Decline to leave the receipt open. A failed-sale refund has no such waiver and must deliver at least one spendable base unit.</p>
+      <p>If your receipt has no excess to return, the extended program skips the raise token transfer and its hook. The sale token’s own transfer rules still apply.</p>
       <h2 id="sale-create">Set up a sale</h2>
       <p>In <a href="/presales/new">Create a Fair Launch</a>, choose a token to sell, divide the supply and <a href="#raise-token">choose the raise currency</a>. Choose when contributions open and how long they run.</p>
       <ul>
@@ -318,7 +325,7 @@ lake build AmmProofs.Deployed</code></pre>
       <p>Adjust the soft and hard caps in the planner before you announce. Set both to the same positive amount for a single funding target, or set a lower soft cap to allow a range. A 20 SOL minimum and 50 SOL maximum allow the sale to launch with 35 SOL. Below 20 SOL at close, contributors can claim a full refund.</p>
       <aside class="d-note"><strong>What if a USDC sale fills a day early?</strong> At 9,800 USDC raised toward a 10,000 USDC hard cap, a first-come deposit of 500 USDC takes only 200 USDC, assuming the wallet has room. The sale stops taking contributions. The pool can open once the announced end time arrives. At successful finalization, 500 USDC pays the fee and 9,500 USDC remains for liquidity and any disclosed protocol share.</aside>
       <p>Preview the token price and liquidity at both caps. Choose a fill rule and wallet limit. For Lean AMM v2, adjust the percentage, set a fixed amount in the raise currency or disable the limit. Check the venue, liquidity recipient and lock terms before depositing the supply and announcing the sale.</p>
-      <p>Choose whether to revoke mint authority, retain it or hand it to a reviewed frozen program at settlement. Check that the program can use the rights it receives. A failed handover can leave mint authority permanently with the sale’s program address. Review any freeze power, transfer tax, permanent delegate or hook with the full deposit, settlement and claim flow.</p>
+      <p>For the token you sell on Lean AMM v2, choose whether to revoke mint authority, retain it or hand it to a reviewed frozen program at settlement. Check that the program can use the rights it receives. A failed handover can leave mint authority permanently with the sale’s program address. Review any freeze power, transfer tax, permanent delegate or hook with the full deposit, settlement and claim flow.</p>
       <h2 id="venues">Where liquidity goes</h2>
       <p>SOL, USDC and classic SPL raises can open a Lean AMM v2, Raydium CPMM, Meteora DAMM v2 or Meteora DLMM pool. For a supported Token-2022 raise, choose Lean AMM v2. Existing sales keep the program and rules in their original announcement.</p>
       <h3>Lean AMM v2 settlement</h3>
@@ -733,6 +740,7 @@ or freeze powers. Stop at the preview without building a transaction.</code></pr
       <p>Check <code>custom_tokens</code> before choosing <code>custom_token</code> and <code>mint_authority</code>. Inspect <code>token_controls</code> for freeze powers, permanent delegates, transfer hooks and taxes. A handover to a frozen program requires a reviewed program hash and destination. See <a href="/agents/presales#lean-amm-v2">token and pool settings</a>. Only request <code>build_announce</code> after <code>ok</code> is true and <code>preview_only</code> is false.</p>
       <h2 id="raise-buy">Prepare a contribution</h2>
       <p>Read <code>check_presale</code> first. For a custom raise, verify that <code>raise.quote_mint</code> and <code>pool.quote_mint</code> both match the full address you expect. Give <code>build_buy</code> the <code>presale</code>, public <code>wallet</code>, exact <code>quote_mint</code> and <code>amount_quote</code> as a decimal string. For a standard SOL or USDC sale, use <code>amount_sol</code> or <code>amount_usdc</code> alone with the sale and wallet.</p>
+      <p>When <code>raise.extended_quote</code> is true, review <code>raise.quote_controls</code>. Compare the wallet debit, transfer fee and minimum credit in <code>build_buy</code> with your intended contribution. Recheck the current epoch and simulate the exact transaction. See the <a href="/agents/presales#raise-token">agent guide to claims and refunds</a>.</p>
       <p>During the <code>filled</code> phase, deposits have stopped and the program is waiting for the scheduled close. Check <code>raise.early_finalization</code> on older sales.</p>
       <h2 id="invariant-mcp">Find and propose new properties</h2>
       <p>Ask Lean MCP for <code>list_invariants</code> with a mainnet program address. The agent can show the proposal, author, assumptions and funding status. With your permission, <code>register_program</code> lists a missing executable. No wallet is required to list. Use the returned browser links to review the exact files before signing.</p>
