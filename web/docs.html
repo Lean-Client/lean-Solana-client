@@ -246,26 +246,40 @@ lake build AmmProofs.Deployed</code></pre>
 
     <article id="launch" aria-labelledby="launch-h" tabindex="-1">
       <h1 id="launch-h">Fair Launch</h1>
-      <p class="d-lead">Create or join a token sale in SOL or USDC on Solana mainnet. Contributors share one sale price before token taxes and rounding. The creator announces the allocations, dates, funding limits and pool settings in advance.</p>
+      <p class="d-lead">Create or join a token sale on Solana mainnet. Each Fair Launch accepts one currency, chosen by the creator. You can raise SOL, USDC or <a href="#raise-token">another supported token</a>. Contributors share one sale price before token taxes and rounding.</p>
       <div class="d-paths">
         <a href="/presales"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span><b>Find a Fair Launch</b>Browse upcoming and live sales or return to claim.</span></a>
         <a href="/presales/new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span><b>Create a Fair Launch</b>Set the dates, funding limits and token allocation.</span></a>
       </div>
       <h2 id="sale-terms">Before you contribute</h2>
       <ol>
-        <li><strong>Match the address.</strong> <a href="/presales/check">Check the sale</a> against the creator’s published address. Compare the creator wallet and token mint. Different tokens can share a name or symbol.</li>
+        <li><strong>Match the addresses.</strong> <a href="/presales/check">Check the sale</a> against the creator’s published address. Verify the creator wallet, the token you receive and the currency you pay. Compare full mint addresses with the issuers’ published addresses. Different tokens can share a name or symbol.</li>
         <li><strong>Check the dates.</strong> Contributions can open as soon as the creator deposits the supply. Check the opening time, scheduled close and finalization deadline before you contribute.</li>
         <li><strong>Review the split.</strong> Check the tokens for contributors, liquidity, the team and any named protocol. Look up who can withdraw liquidity or receive sale proceeds.</li>
         <li><strong>Inspect token permissions.</strong> Mint authority allows further issuance. A permanent delegate can move or burn tokens in wallets and vaults. Freezes and transfer hooks can block claims or trading.</li>
       </ol>
       <p>For a second check, open <strong>Verification</strong> on the sale and select <strong>Copy prompt</strong>. Paste it into an agent connected to <a href="/agents">Lean MCP</a>. <a href="#agent-review">See what it verifies</a>.</p>
-      <p>Check whether the sale takes SOL or USDC. Connect your wallet and enter an amount in that currency. The usual minimum is 0.01 SOL or 1 USDC. A smaller percentage allowance at opening lowers the minimum to that allowance. If your remaining room is below the minimum, enter the exact remainder. Check the deposit and receipt costs before signing. You cannot withdraw during the sale.</p>
-      <p>Keep some SOL for network fees and account rent even if you contribute in USDC. A freeze on a USDC account can block transfers, including refunds.</p>
+      <p>Enter your contribution in the listed currency. The usual minimum is 0.01 SOL, 1 USDC or one base unit of another raise token. A smaller percentage allowance at opening lowers the minimum to that allowance. If your remaining room is below the minimum, enter the exact remainder. Keep SOL for network fees and account rent. You cannot withdraw during the sale.</p>
+      <h2 id="raise-token">Choose the raise token</h2>
+      <p>In <a href="/presales/new">Create a Fair Launch</a>, open <strong>Sale terms</strong>. Under <strong>Contribution currency</strong>, select SOL, USDC or <strong>Other token</strong>. For another token, paste its mainnet mint or choose a preset. Check the address, token program and decimals before entering both caps. The raise mint must differ from the token you sell. Choose SOL for a native SOL raise.</p>
+      <p>The raise token is also the pool’s quote token. A USDT raise pairs your token with USDT. Contributors pay in USDT, the launch fee comes out of accepted USDT and refunds return USDT. The site shows a USD estimate when a recent price is available. That estimate has no effect on the caps, settlement or refunds.</p>
+      <p>Lean’s current Fair Launch adapters support these combinations.</p>
+      <dl>
+        <dt>Lean AMM v2</dt>
+        <dd>Accepts classic SPL tokens and plain Token-2022 mints. Token-2022 raise mints may carry a metadata pointer, token metadata or both. Transfer taxes, hooks and other extensions on the raise mint are unsupported. Choose a fixed or percentage wallet limit, or turn it off.</dd>
+        <dt>Raydium CPMM and Meteora DAMM v2</dt>
+        <dd>For <strong>Other token</strong>, choose a classic SPL mint. Set a fixed wallet limit in that token or leave contributions uncapped per wallet.</dd>
+        <dt>Meteora DLMM</dt>
+        <dd>For <strong>Other token</strong>, choose a classic SPL mint. Fixed and percentage limits are optional. Check the starting price at both caps against your chosen bin step.</dd>
+      </dl>
+      <p>For a custom raise, the pool’s share at the soft cap must reach at least 100 base units of the raise token on Lean AMM v2, Raydium CPMM and Meteora DAMM v2. DLMM requires at least 900,000 base units of the raise token and 1,000,000 base units of the sale token. With six decimals, 900,000 units equal 0.9 tokens. With zero decimals, they equal 900,000 whole tokens.</p>
+      <aside class="d-note"><strong>Who controls the raise token?</strong> An issuer with mint authority can increase supply. A freeze on the raise vault or your account can block deposits, settlement, refunds and claims that return excess funds. On the new custom raise programs, a receipt with zero excess can still claim the sale tokens while the raise account is frozen. Older USDC programs can block even that claim. Check the issuer’s powers separately for both mints.</aside>
+      <p><a href="https://github.com/Lean-Client/lean-launch/blob/main/QUOTE.md">Read the raise token rules and proof coverage</a> or <a href="#raise-mcp">plan a raise with an agent</a>.</p>
       <h2 id="sale-cap">How funding limits work</h2>
       <p>The <strong>soft cap</strong> is the minimum raise needed to launch. The <strong>hard cap</strong> is the most the sale can use. Both are fixed when the creator announces the sale. Check the fill rule to see what happens at the hard cap.</p>
       <dl>
         <dt>Pro rata</dt>
-        <dd>The sale stays open until the scheduled close. Each receipt gets a proportional share of the sale tokens and any excess SOL or USDC after finalization.</dd>
+        <dd>The sale stays open until the scheduled close. Each receipt gets a proportional share of the sale tokens and any excess contributions after finalization.</dd>
         <dt>First come, first served</dt>
         <dd>The last deposit takes only the amount that fits. At the hard cap, deposits stop and the sale shows <strong>Filled</strong>. The announced end time stays the same. From that time, anyone can submit Finalize to open the pool.</dd>
         <dt>Older first-come sales</dt>
@@ -281,20 +295,20 @@ lake build AmmProofs.Deployed</code></pre>
       <p>Check the sale and opening pool prices at both caps. At 100 SOL accepted with no protocol allocation or tax, the first example divides 100 SOL by 700,000 tokens for the sale price and pairs 95 SOL with 300,000 tokens in the pool. A constant-product pool without virtual reserves would open around 0.000317 SOL per token, above the sale price of 0.000143 SOL. Allocating more tokens to liquidity can put the opening price below the sale price. A small contribution can round down to zero tokens.</p>
       <p>The allocation table records the exact amounts when you announce. <a href="https://github.com/Lean-Client/lean-launch/blob/95a6d795e6d1369ea5c0fa2baab80bdbe427bbf4/SPLIT.md">Check the four frozen releases, rounding rules and proof scope</a>.</p>
       <h2 id="launch-fee">Price and fees</h2>
-      <p>Divide the accepted SOL or USDC by the number of tokens reserved for contributors to get the sale price. With a fixed token allocation, a larger raise increases this price up to the hard cap. Once trading starts, the market price can change.</p>
+      <p>Divide the accepted amount in the raise currency by the number of tokens reserved for contributors to get the sale price. With a fixed token allocation, a larger raise increases this price up to the hard cap. Once trading starts, the market price can change.</p>
       <aside class="d-note"><strong>What does a 3 SOL contribution get?</strong> A pro rata sale with no transfer tax offers 1 million tokens. It collects 60 SOL and accepts 50 SOL. Your 3 SOL is 5% of deposits, so you can claim 50,000 tokens and 0.5 SOL back. You pay 0.00005 SOL per token. The program rounds each receipt’s shares down to whole base units.</aside>
-      <p><strong>The launch fee is 5% of accepted SOL or USDC, rounded down in the sale currency.</strong> In this example, 2.5 SOL pays the fee and 47.5 SOL is allocated to liquidity unless a named protocol receives a share. There is no launch fee on sale tokens, excess contributions or failed sales. Network fees and account rent are separate.</p>
-      <p>A token can charge its own transfer tax. The allocation table uses the amount received in the sale vault after that tax. A later transfer can reduce what reaches the pool or your wallet. Review current and scheduled rates, maximum fees and who can change them.</p>
+      <p><strong>The launch fee is 5% of accepted contributions, rounded down in the raise currency.</strong> In this example, 2.5 SOL pays the fee and 47.5 SOL is allocated to liquidity unless a named protocol receives a share. There is no launch fee on sale tokens, excess contributions or failed sales. Network fees and account rent are separate.</p>
+      <p>The token being sold can charge its own transfer tax. The allocation table uses the amount received in the sale vault after that tax. A later transfer can reduce what reaches the pool or your wallet. Review current and scheduled rates, maximum fees and who can change them.</p>
       <h2 id="refunds">Claim or refund</h2>
       <p>Return to <a href="/presales">Fair Launch</a> with the wallet you used to contribute. Open the sale and check its status before signing.</p>
       <ul>
         <li><strong>Filled.</strong> Deposits have stopped. Wait until the announced end time for finalization to open.</li>
         <li><strong>Ready to launch.</strong> The sale has closed and reached its minimum. Anyone can submit Finalize to open the pool. Tokens become claimable once that transaction succeeds.</li>
-        <li><strong>Launched.</strong> Claim your tokens and any excess SOL or USDC. Each receipt pays its recorded contributor.</li>
+        <li><strong>Launched.</strong> Claim your tokens and any excess in the original contribution currency. Each receipt pays its recorded contributor.</li>
         <li><strong>Refunding.</strong> Claim your full deposit if the sale missed its minimum at closing or nobody finalized it within 48 hours of the scheduled close.</li>
       </ul>
       <h2 id="sale-create">Set up a sale</h2>
-      <p>In <a href="/presales/new">Create a Fair Launch</a>, choose a mint, divide the supply and select SOL or USDC. Choose when contributions open and how long they run.</p>
+      <p>In <a href="/presales/new">Create a Fair Launch</a>, choose a token to sell, divide the supply and <a href="#raise-token">choose the raise currency</a>. Choose when contributions open and how long they run.</p>
       <ul>
         <li><strong>Instant</strong> opens contributions when the announcement lands on Solana. Choose a window from 24 hours to 30 days. Time spent signing does not shorten it. There is no opportunity to cancel before opening.</li>
         <li><strong>Scheduled</strong> lets you set a future start within 30 days. Allow at least two minutes to sign. Set the close between 24 hours and 30 days after the start. You can cancel before opening.</li>
@@ -303,10 +317,10 @@ lake build AmmProofs.Deployed</code></pre>
       <p>In <a href="/agents">Lean Core MCP</a>, give <code>plan_presale</code> or <code>build_announce</code> <code>opens_immediately: true</code> and <code>duration_days: 1</code> for that window. To schedule instead, omit <code>opens_immediately</code> and set <code>opens_at</code> to an ISO timestamp or Unix seconds. Use <code>check_presale</code> after confirmation to read the actual opening and closing times.</p>
       <p>Adjust the soft and hard caps in the planner before you announce. Set both to the same positive amount for a single funding target, or set a lower soft cap to allow a range. A 20 SOL minimum and 50 SOL maximum allow the sale to launch with 35 SOL. Below 20 SOL at close, contributors can claim a full refund.</p>
       <aside class="d-note"><strong>What if a USDC sale fills a day early?</strong> At 9,800 USDC raised toward a 10,000 USDC hard cap, a first-come deposit of 500 USDC takes only 200 USDC, assuming the wallet has room. The sale stops taking contributions. The pool can open once the announced end time arrives. At successful finalization, 500 USDC pays the fee and 9,500 USDC remains for liquidity and any disclosed protocol share.</aside>
-      <p>Preview the token price and liquidity at both caps. Choose a fill rule and wallet limit. For Lean AMM v2, adjust the percentage, set a fixed SOL or USDC amount, or disable the limit. Check the venue, liquidity recipient and lock terms before depositing the supply and announcing the sale.</p>
+      <p>Preview the token price and liquidity at both caps. Choose a fill rule and wallet limit. For Lean AMM v2, adjust the percentage, set a fixed amount in the raise currency or disable the limit. Check the venue, liquidity recipient and lock terms before depositing the supply and announcing the sale.</p>
       <p>Choose whether to revoke mint authority, retain it or hand it to a reviewed frozen program at settlement. Check that the program can use the rights it receives. A failed handover can leave mint authority permanently with the sale’s program address. Review any freeze power, transfer tax, permanent delegate or hook with the full deposit, settlement and claim flow.</p>
       <h2 id="venues">Where liquidity goes</h2>
-      <p>SOL and USDC sales can open a Lean AMM v2, Raydium CPMM, Meteora DAMM v2 or Meteora DLMM pool. Each venue uses its own program and swap instructions. Existing sales keep the program and rules in their original announcement.</p>
+      <p>SOL, USDC and classic SPL raises can open a Lean AMM v2, Raydium CPMM, Meteora DAMM v2 or Meteora DLMM pool. For a supported Token-2022 raise, choose Lean AMM v2. Existing sales keep the program and rules in their original announcement.</p>
       <h3>Lean AMM v2 settlement</h3>
       <p>New Lean AMM sales open a two-sided pool. For example, a 100 USDC raise with no protocol allocation sends 5 USDC to the fee destinations and 95 USDC to the pool alongside the announced pool tokens. Virtual reserves and token taxes can make the opening pool price differ from the sale price. Virtual reserves affect pricing without adding spendable funds.</p>
       <p>Creators can set a fixed or declining swap fee and add a volatility fee. Total swap fees range from 0.05% to 89%. The default 1% rate splits into 0.75% for liquidity providers and 0.25% for the AMM protocol before rounding. Check the collection token, compounding, fee schedule, trading delay and whether the holder of a sole unlocked position can adjust the price.</p>
@@ -693,11 +707,33 @@ Do not request a signature or prepare a transaction.</code></pre>
       <pre data-kind="Fair Launch"><code>https://launch.leanclient.app/mcp</code></pre>
       <p>Ask for <code>list_presales</code> on mainnet, then give <code>review_fair_launch</code> the sale address. For full settlement and position details, call <code>check_presale</code>. Check the creator, mint, closing time, wallet limit and finalization deadline. Use <code>my_presales</code> with a public wallet address to find receipts, or <code>proof_status</code> to see what the program proofs cover. See <a href="/agents/presales">Fair Launch prompts and tools</a>.</p>
       <p>For a new launch, start with <code>launch_about</code> on Lean MCP or <code>about</code> on the Fair Launch endpoint above. Check <code>default_venue</code> and <code>lean_amm.pool_terms</code>. Mainnet defaults to <code>lean_amm_v2</code>. The <code>lean_amm</code> alias selects v2 for new mainnet launches.</p>
-      <p>Call <code>plan_presale</code> with <code>min_sol</code> and <code>max_sol</code>, or pass <code>min_usdc</code> and <code>max_usdc</code> as decimal strings. Set <code>stop_at_max</code> to <code>true</code> for first-come deposits. On configurable Lean AMM v2 sales, <code>wallet_cap_bps</code> defaults to 200. Each wallet can deposit up to 2% of the greater of the soft cap and the amount already raised. Set it to 0 for no limit, or replace it with <code>wallet_cap_sol</code> or <code>wallet_cap_usdc</code> for a fixed amount.</p>
-      <p>For a <a href="#token-split">custom token split</a>, pass <code>contributor_bps</code> to <code>plan_presale</code> or <code>build_announce</code>. Enter <code>7000</code> for 70% of the remaining tokens to contributors. Omit it to use Auto. Check <code>split</code> for the amounts and compare <code>starting_fdv</code> with <code>opening_pool_fdv</code>. Use <code>replay_proofs</code> with family <code>split</code> for these programs.</p>
-      <p>When <code>configurable_fees</code> is true, <code>amm_v2_fees</code> sets the pool’s swap fee. For example, <code>{"opening_pct":"0.3","collection":"quote"}</code> charges 0.3% in SOL or USDC. Review the returned <code>swap_fee</code> and any price adjustment or fee schedule separately from the 5% launch fee.</p>
+      <h2 id="raise-mcp">Plan a Fair Launch with a chosen raise token</h2>
+      <p>Ask <code>plan_presale</code> for a preview. Choose one set of caps and use decimal strings in whole-token units. For SOL, pass <code>min_sol</code> and <code>max_sol</code>. For USDC, pass <code>min_usdc</code> and <code>max_usdc</code>. For <a href="#raise-token">another supported mint</a>, pass <code>quote_mint</code>, <code>min_quote</code> and <code>max_quote</code>.</p>
+      <pre data-kind="Prompt"><code>Use Lean MCP to preview a three-day USDT raise on Solana mainnet.
+Call plan_presale with these inputs.
+{
+  "cluster": "mainnet-beta",
+  "venue": "lean_amm_v2",
+  "token": {"name": "Sample", "symbol": "SMP", "supply": "1000000", "decimals": 6},
+  "quote_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+  "min_quote": "1000",
+  "max_quote": "5000",
+  "wallet_cap_quote": "50",
+  "duration_days": 3,
+  "contributor_bps": 7000,
+  "lp_locked": true
+}
+Verify the raise mint and pool quote match. Show the sale price,
+opening pool price, fee and reserves at both caps. Flag any mint
+or freeze powers. Stop at the preview without building a transaction.</code></pre>
+      <p>In this example, 50 USDT is the cumulative limit per wallet. The 70% allocation applies to the available sale tokens. At the 5,000 USDT cap, the launch fee is 250 USDT and 4,750 USDT goes to liquidity. In the plan, compare <code>quote_mint</code> with <code>pool_quote_mint</code> and check <code>quote_token_program</code> and <code>quote_decimals</code>.</p>
+      <p>Set <code>stop_at_max</code> to <code>true</code> for first-come deposits. On configurable Lean AMM v2 and DLMM sales, <code>wallet_cap_bps</code> defaults to 200. Each wallet can deposit up to 2% of the greater of the soft cap and the amount already raised. Set it to 0 for no limit, or supply just one fixed amount using <code>wallet_cap_sol</code>, <code>wallet_cap_usdc</code> or <code>wallet_cap_quote</code>.</p>
+      <p>For a <a href="#token-split">custom token split</a>, pass <code>contributor_bps</code> to <code>plan_presale</code> or <code>build_announce</code>. Omit it to use Auto. Check <code>split</code> for the amounts and compare <code>starting_fdv</code> with <code>opening_pool_fdv</code>. For the original programs with <code>split_evidence</code>, use <code>replay_proofs</code> with family <code>split</code>.</p>
+      <p>When <code>configurable_fees</code> is true, <code>amm_v2_fees</code> sets the pool’s swap fee. For example, <code>{"opening_pct":"0.3","collection":"quote"}</code> charges 0.3% in the pool’s quote token. Review the returned <code>swap_fee</code> and any price adjustment or fee schedule separately from the 5% launch fee.</p>
       <p>Check <code>custom_tokens</code> before choosing <code>custom_token</code> and <code>mint_authority</code>. Inspect <code>token_controls</code> for freeze powers, permanent delegates, transfer hooks and taxes. A handover to a frozen program requires a reviewed program hash and destination. See <a href="/agents/presales#lean-amm-v2">token and pool settings</a>. Only request <code>build_announce</code> after <code>ok</code> is true and <code>preview_only</code> is false.</p>
-      <p>Use <code>build_buy</code> with either <code>amount_sol</code> or <code>amount_usdc</code> to prepare a contribution. During the <code>filled</code> phase, deposits have stopped and the program is waiting for the scheduled close. Check <code>raise.early_finalization</code> on older sales.</p>
+      <h2 id="raise-buy">Prepare a contribution</h2>
+      <p>Read <code>check_presale</code> first. For a custom raise, verify that <code>raise.quote_mint</code> and <code>pool.quote_mint</code> both match the full address you expect. Give <code>build_buy</code> the <code>presale</code>, public <code>wallet</code>, exact <code>quote_mint</code> and <code>amount_quote</code> as a decimal string. For a standard SOL or USDC sale, use <code>amount_sol</code> or <code>amount_usdc</code> alone with the sale and wallet.</p>
+      <p>During the <code>filled</code> phase, deposits have stopped and the program is waiting for the scheduled close. Check <code>raise.early_finalization</code> on older sales.</p>
       <h2 id="invariant-mcp">Find and propose new properties</h2>
       <p>Ask Lean MCP for <code>list_invariants</code> with a mainnet program address. The agent can show the proposal, author, assumptions and funding status. With your permission, <code>register_program</code> lists a missing executable. No wallet is required to list. Use the returned browser links to review the exact files before signing.</p>
       <h2 id="proofs-mcp">Work on a proof bounty</h2>
