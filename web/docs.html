@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project guide · Lean Client</title>
-<meta name="description" content="Create or join a Fair Launch, compare Solana markets, read program proofs, connect an MCP client or explore the validator and developer tools.">
+<meta name="description" content="Integrate Lean AMM v2 routing on Solana, join a Fair Launch, inspect program proofs and connect agent or validator tools.">
 <meta property="og:title" content="Project guide · Lean Client">
 <meta property="og:description" content="Guides to Lean AMM, Fair Launch, Lean Proofs, agent tools, the public node and building Solana programs in Lean 4.">
 <meta property="og:type" content="website">
@@ -91,6 +91,11 @@
           <a href="#launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10l5-1 4-5 6-1-1 6-5 4-1 5-3-3-1-2-2-1zM7 16l-4 4m1-5-1 1m5 4-1 1"/></svg>Fair Launch</a>
         </div>
         <div>
+          <strong>Integrations</strong>
+          <a href="#amm-routing"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 6h9.8a3 3 0 0 1 0 6H6.7a3 3 0 0 0 0 6h9.8"/></svg>AMM v2 routing</a>
+          <a href="#jupiter-amm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M5 8q5 0 10 3t5 2M4 12q5 0 10 3t4 2M9 5q6 0 10 4"/></svg>Jupiter adapter</a>
+        </div>
+        <div>
           <strong>Proofs &amp; tools</strong>
           <a href="#proofs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM8 11l3 3 5-6"/></svg>Lean Proofs</a>
           <a href="#verify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5m11 5h5v-5M7 12l3 3 6-6"/></svg>Lean Verify</a>
@@ -175,7 +180,7 @@
         <dt><a href="https://github.com/Lean-Client/lean-solana-kit">lean-solana-kit</a></dt>
         <dd>Libraries, templates and a bytecode prover for Solana. Apache-2.0 licence.</dd>
         <dt><a href="https://github.com/Lean-Client/lean-amm">lean-amm</a></dt>
-        <dd>Exchange, token launchpad and <a href="/stake">stake pool interface</a>. Apache-2.0 licence.</dd>
+        <dd>Exchange, token launchpad, <a href="#amm-routing">routing examples</a> and <a href="/stake">stake pool interface</a>. Apache-2.0 licence.</dd>
         <dt><a href="https://github.com/Lean-Client/lean-launch">lean-launch</a></dt>
         <dd>Fair Launch programs, settlement rules, build hashes and proofs for each mainnet release.</dd>
         <dt><a href="https://github.com/Lean-Client/lean-proofs">lean-proofs</a></dt>
@@ -214,6 +219,7 @@
       <p>Lean v1 charts use prices after swaps. Lean v2 charts use recent finalized trades. The LEAN/SOL pool on Meteora has a separate history. Where the chart uses today’s quote conversion, the dollar value can differ from what it was at the time of the trade.</p>
       <aside class="d-note">A dash means data is unavailable. The symbol <b>≥</b> marks a lower bound when only part of the trading volume is known.</aside>
       <h2 id="router">Compare routes</h2>
+      <p>To add Lean liquidity to your own router, see <a href="#amm-routing">AMM v2 routing</a>.</p>
       <p>Enter the amount you want to spend on <a href="/">Swap</a>. The router compares available outputs from direct swaps, two-pool routes, <a href="/docs/amm#lsol">lSOL staking or redemption</a> and supported Jupiter quotes. The selected route can differ from the pool you charted.</p>
       <p>A larger order can move the price. Your <a href="/docs/amm#fees">slippage setting</a> limits how much less you’ll accept if the quote changes. Check the route, fees, price impact and minimum received against the wallet transaction before signing.</p>
     </article>
@@ -221,6 +227,7 @@
     <article id="amm" aria-labelledby="amm-h" tabindex="-1">
       <h1 id="amm-h">Lean AMM</h1>
       <p class="d-lead">Use <a href="/">Lean AMM</a> to create a market or provide liquidity on Solana mainnet. New pools use the upgradeable v2 program. Existing v1 pools remain available.</p>
+      <p>Building a wallet, aggregator or protocol? Use the <a href="#amm-routing">AMM v2 routing guide</a> to discover pools and reproduce a swap.</p>
       <h2 id="curve">Launch on a curve</h2>
       <p>In <a href="/#launch">Launch</a>, choose the quote token and initial valuation. Deposit the new token supply. Buyers provide the quote token as they trade, and the price changes along the curve. Budget SOL for account rent and network fees.</p>
       <p>See the <a href="/docs/amm#v2-launch">v2 launch guide</a> for curve settings. If you want all contributors to pay one price, see <a href="#launch">Fair Launch</a>.</p>
@@ -288,7 +295,7 @@ lake build AmmProofs.Deployed</code></pre>
       <p>Preview the token price and liquidity at both caps. Choose a fill rule and wallet limit. For Lean AMM v2, adjust the percentage, set a fixed SOL or USDC amount, or disable the limit. Check the venue, liquidity recipient and lock terms before depositing the supply and announcing the sale.</p>
       <p>Choose whether to revoke mint authority, retain it or hand it to a reviewed frozen program at settlement. Check that the program can use the rights it receives. A failed handover can leave mint authority permanently with the sale’s program address. Review any freeze power, transfer tax, permanent delegate or hook with the full deposit, settlement and claim flow.</p>
       <h2 id="venues">Where liquidity goes</h2>
-      <p>SOL and USDC sales support all three mainnet venues. Choose Lean AMM v2, Raydium CPMM or Meteora DAMM v2. Existing sales keep the program and rules in their original announcement.</p>
+      <p>SOL and USDC sales can open a Lean AMM v2, Raydium CPMM, Meteora DAMM v2 or Meteora DLMM pool. Each venue uses its own program and swap instructions. Existing sales keep the program and rules in their original announcement.</p>
       <h3>Lean AMM v2 settlement</h3>
       <p>New Lean AMM sales open a two-sided pool. For example, a 100 USDC raise with no protocol allocation sends 5 USDC to the fee destinations and 95 USDC to the pool alongside the announced pool tokens. Virtual reserves and token taxes can make the opening pool price differ from the sale price. Virtual reserves affect pricing without adding spendable funds.</p>
       <p>Creators can set a fixed or declining swap fee and add a volatility fee. Total swap fees range from 0.05% to 89%. The default 1% rate splits into 0.75% for liquidity providers and 0.25% for the AMM protocol before rounding. Check the collection token, compounding, fee schedule, trading delay and whether the holder of a sole unlocked position can adjust the price.</p>
@@ -296,8 +303,287 @@ lake build AmmProofs.Deployed</code></pre>
       <p>After the scheduled close, anyone can prepare the accounts and finalize the pool. Keep the same wallet, browser and site for both transactions. Keep the recovery message signature private. A competing finalizer or expired deadline can leave account rent stranded. If nobody finalizes within 48 hours, depositors can claim refunds.</p>
       <p>Review the <a href="https://github.com/Lean-Client/lean-launch/blob/d7ed451cd299c338b4d07352cdd3ea0e52c588ae/CREATOR.md">creator settings and deployed builds</a>. The <a href="https://github.com/Lean-Client/lean-launch/blob/f861cc04a1f964f4ea0cededbb5a560f5305b136/AMM-V2.md">original native v2 programs</a> still use their fixed 1% swap fee. Manage your position under <a href="/#pools">Pools</a>.</p>
       <h3>Raydium and Meteora</h3>
-      <p>For Raydium, check <code>lpDone</code> after finalization. Locking or sending the liquidity position requires the separate LockLp action. On Meteora, Finalize delivers the position NFT.</p>
+      <p>For Raydium, check <code>lpDone</code> after finalization. Locking or sending the liquidity position requires the separate LockLp action. For Meteora DAMM v2, Finalize delivers the position NFT. For <a href="https://github.com/Lean-Client/lean-launch/blob/751e9230c81adf9f8b72f05765c2d04fd34be96e/DLMM.md">Meteora DLMM</a>, the launch authority holds a position across 19 bins and the designated recipient can collect fees. An unlocked position also permits withdrawal.</p>
       <p>For a single-sided pool with a changing price from the first trade, use the <a href="/#launch">AMM v2 launchpad</a>. For Fair Launch, review the <a href="https://github.com/Lean-Client/lean-launch#what-to-check">allocation and liquidity rules</a>, <a href="#launch-proofs">proof coverage</a> and <a href="https://github.com/Lean-Client/lean-launch#replay-v5">v5 build checks</a>.</p>
+    </article>
+
+    <article id="amm-routing" aria-labelledby="amm-routing-h" tabindex="-1">
+      <h1 id="amm-routing-h">Route swaps through Lean AMM v2</h1>
+      <p class="d-lead">Add a Solana mainnet pool to a router, wallet or protocol. Discover the market, quote both directions from cached accounts and build one native swap instruction. Start with exact input and classic SPL Token pairs, including wrapped SOL.</p>
+      <div class="route-start">
+        <a href="#route-fixture">Run a reference swap</a>
+        <a href="#route-price">Quote math</a>
+        <a href="#route-ix">Instruction layout</a>
+        <a href="#route-release-checks">Release checklist</a>
+      </div>
+      <aside class="d-note"><strong>Integration scope</strong>The <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/web/examples/route-v2.mjs">reference adapter</a> is JavaScript. The <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/tests/examples/router_v2.rs">Rust example</a> replays swaps in LiteSVM. For a platform-specific implementation see the <a href="#jupiter-amm">Jupiter adapter</a>.</aside>
+
+      <h2 id="route-fixture">Reproduce a swap</h2>
+      <p>Use Node 22 or 24 and npm in a new working directory. The test reads a <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/tests/fixtures/router-v2.json">finalized snapshot</a> at slot <code>481607431</code>. After setup it needs no network or wallet.</p>
+      <pre data-kind="Terminal"><code>git -C . clone https://github.com/Lean-Client/lean-amm.git lean-routing
+git -C lean-routing checkout --detach afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77
+npm ci --prefix lean-routing/web --ignore-scripts
+node lean-routing/web/test/router-v2.mjs</code></pre>
+      <p>Pool <a href="https://explorer.solana.com/address/Bb87uJ7Tr9ZnPwzgRLMZasPUQsy4i8aCrZunpEgwAaNH"><code>Bb87uJ7Tr9ZnPwzgRLMZasPUQsy4i8aCrZunpEgwAaNH</code></a> pairs a six-decimal mint A with wrapped SOL as mint B. It charges 0.05% in B. Each row starts from the same state. All amounts below are raw units.</p>
+      <table class="route-credits">
+        <caption>Expected credits at the fixture slot</caption>
+        <thead><tr><th scope="col">Direction</th><th scope="col">Debit</th><th scope="col">Fee in B</th><th scope="col">Net credit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A → B</th><td data-label="Debit">1,000,000,000</td><td data-label="Fee in B">49</td><td data-label="Net credit">97,093</td></tr>
+          <tr><th scope="row">B → A</th><td data-label="Debit">10,000,000</td><td data-label="Fee in B">5,000</td><td data-label="Net credit">102,879,125,346</td></tr>
+        </tbody>
+      </table>
+      <p>In the first row, pricing yields 97,142 units of B. The pool takes 49, including 25 for the protocol. In the reverse direction, it takes the fee first and prices 9,995,000 units of B. Subtracting the protocol share a second time would underquote both trades.</p>
+      <p>To check execution, follow the <a href="/amm-v2">v2 release replay</a>. Set <code>AMM_V2_SO</code> to the absolute path of the resulting <code>build/lean_amm_v2.so</code>. Run this command from the same parent directory with Rust and Cargo installed.</p>
+      <pre data-kind="Terminal"><code>cargo run --release --locked --manifest-path lean-routing/tests/Cargo.toml --example router_v2 -- "$AMM_V2_SO"</code></pre>
+      <p>The harness verifies the executable hash, restores the snapshot and creates local token accounts. Four trades must match exactly. Four trades with the minimum raised by one unit and two dust trades must fail without changing either token balance, either vault or the pool state.</p>
+
+      <h2 id="route-release">Verify the deployment</h2>
+      <dl>
+        <dt>Program ID and pool owner</dt><dd><a href="https://explorer.solana.com/address/E7t84KhzNoYonT5UmzYKPVvW3WJKazj2Q34A1fhiCDJs"><code>E7t84KhzNoYonT5UmzYKPVvW3WJKazj2Q34A1fhiCDJs</code></a></dd>
+        <dt>Release</dt><dd>Solana mainnet-beta, deployment slot <code>480486410</code>, upgradeable. Identify the release by the executable hash.</dd>
+        <dt>SHA-256 of the 44,616 executable bytes</dt><dd><code>487a7a9b77bdb4a2f12bea1482d107440af0ebce31aad5214338e36756d8e640</code></dd>
+      </dl>
+      <p>Run <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/web/src/v2verify.js">the deployment check</a> before indexing. It verifies the cluster, loader, ProgramData link, authority policy and bytes. The executable begins at offset 45 in ProgramData. This deployment reserves 89,232 bytes for code. Verify that the unused tail is zero and exclude it and the loader header from the hash.</p>
+      <p>Monitor the program and ProgramData accounts. On a change, suspend affected routes, invalidate cached quotes and review the new deployment. Keep v1 and v2 decoders separate. The <a href="/amm-v2">release archive and proof scope</a> identify the source for this executable.</p>
+
+      <h2 id="route-discovery">Discover and refresh pools</h2>
+      <p>Use <a href="https://solana.com/developers/docs/rpc/http/getprogramaccounts">getProgramAccounts</a> with the v2 program ID and these options. The base58 filter encodes the eight ASCII bytes <code>LEANAMM2</code>.</p>
+      <pre data-kind="JSON"><code>{
+  "commitment": "finalized",
+  "encoding": "base64",
+  "withContext": true,
+  "filters": [
+    { "dataSize": 1024 },
+    { "memcmp": { "offset": 0, "bytes": "DkvLjahoKds" } }
+  ]
+}</code></pre>
+      <ol>
+        <li>Key each market by its pool address. Preserve the stored A/B order. A mint pair can have several pools with different fees and reserves. Index each direction separately.</li>
+        <li>Read <b>pool, mint A, mint B, vault A, vault B, Clock</b> together with <a href="https://solana.com/developers/docs/rpc/http/getmultipleaccounts">getMultipleAccounts</a>. Use <code>SysvarC1ock11111111111111111111111111111111</code> for Clock. Set <code>minContextSlot</code> to at least the discovery slot. Recheck all identities from the returned pool.</li>
+        <li>Publish one coherent snapshot to the quote engine. Retain the context slot, reject older updates, and expire stale data according to your venue policy. The minimum context slot is a lower bound. Separate calls can observe different banks.</li>
+        <li>Subscribe to pool, mint and vault changes. Refresh Clock for activation, fee periods and epoch changes. Rescan after reconnects. Drop the edge if a dependency disappears or validation fails.</li>
+      </ol>
+      <p>In the cloned <code>web</code> directory, pass a trusted web3.js <code>Connection</code> to this read-only example. The <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/web/examples/read-v2.mjs">reader</a> handles RPC. The <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/web/examples/route-v2.mjs">quote function</a> uses only cached state.</p>
+      <pre data-kind="JavaScript"><code>import { discover, refresh } from "./examples/read-v2.mjs"
+import { exactIn } from "./examples/route-v2.mjs"
+
+export async function example(connection) {
+  const id = "Bb87uJ7Tr9ZnPwzgRLMZasPUQsy4i8aCrZunpEgwAaNH"
+  const markets = await discover(connection)
+  const market = markets.find(m =&gt; m.address.toBase58() === id)
+  if (!market) return null
+  const { pool, slot } = await refresh(connection, market)
+  const quote = exactIn(pool, pool.mintB, pool.mintA, 10_000_000n)
+  return quote ? { slot, quote } : null
+}</code></pre>
+      <p>Handle a rejected refresh as an unavailable market. Live results can differ from the fixture. Encode bigint amounts as decimal strings across JSON boundaries.</p>
+
+      <h2 id="route-accounts">Decode and validate state</h2>
+      <p>Offsets are zero-based bytes. Integers are unsigned little-endian unless specified. Addresses occupy 32 bytes. See the <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/web/src/v2.js">decoder</a> and <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/web/src/v2accounts.js">validation checks</a> for the full layout and parameter bounds.</p>
+      <table>
+        <caption>Pool fields used by a swap router</caption>
+        <thead><tr><th scope="col">Offsets</th><th scope="col">Type</th><th scope="col">Fields in order</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0, 8</th><td>8 bytes, u8</td><td>Magic, authority bump</td></tr>
+          <tr><th scope="row">9–15</th><td>7 × u8</td><td>Decimals A and B, fee mode, adjustable, time basis, schedule, dynamic flag</td></tr>
+          <tr><th scope="row">16, 48</th><td>keys</td><td>Mint A and B</td></tr>
+          <tr><th scope="row">80, 112, 144</th><td>keys</td><td>Vault A, vault B, authority</td></tr>
+          <tr><th scope="row">176, 184</th><td>u64</td><td>Real reserves A and B</td></tr>
+          <tr><th scope="row">192, 200</th><td>u64</td><td>Virtual reserves A and B</td></tr>
+          <tr><th scope="row">208, 216</th><td>u64</td><td>Total and permanently locked liquidity</td></tr>
+          <tr><th scope="row">224, 240</th><td>u128</td><td>LP fee growth A and B</td></tr>
+          <tr><th scope="row">256, 264, 272, 280</th><td>u64</td><td>LP fees owed A and B, protocol fees A and B</td></tr>
+          <tr><th scope="row">288, 296, 304, 312, 320</th><td>u64</td><td>Cliff rate, periods, frequency, reduction, activation</td></tr>
+          <tr><th scope="row">328, 330, 332, 334</th><td>u16</td><td>Compounding bps, filter seconds, decay seconds, dynamic reduction bps</td></tr>
+          <tr><th scope="row">336, 340</th><td>u32</td><td>Volatility cap, variable fee control</td></tr>
+          <tr><th scope="row">344, 352, 360, 368</th><td>u64</td><td>Last update, volatility, volatility reference, reference effective B</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>Require a non-executable, program-owned pool. Recreate its authority with <code>createProgramAddress</code> using the UTF-8 seed <code>auth</code>, the 32 pool address bytes and the stored one-byte bump under v2. Compare with offset 144. A search for the first valid bump can produce a different address.</li>
+        <li>Require six distinct addresses for the pool, authority, both mints and both vaults. Check each mint’s owner, initialization and decimals. Verify that its vault belongs to the same token program, matches the mint and authority, is initialized and unfrozen, and has no delegate or close authority.</li>
+        <li>For each side require <code>balance ≥ reserve + LP owed + protocol owed</code> using widened arithmetic. Exclude fees and unsolicited deposits from reserves. Virtual amounts influence price only. At the example slot, B has 5,208,852,680 in its vault, 5,174,829,672 in real reserves and 86,482,952,088 in virtual reserves.</li>
+        <li>Require positive liquidity and activation reached. Check the two directions separately. A one-sided launch may accept buys while having no real quote tokens available for sells.</li>
+      </ul>
+
+      <h2 id="route-price">Quote exact input</h2>
+      <p>Accept only a positive <code>u64</code> amount and a matching ordered pair. All calculations use base units. Use checked additions and exact products at least 128 bits wide. Round down at every division unless <code>ceil</code> is shown. Return no quote on invalid data, overflow or zero output.</p>
+      <table>
+        <caption>Which token pays the swap fee?</caption>
+        <thead><tr><th scope="col">Mode</th><th scope="col">A → B</th><th scope="col">B → A</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0 · Output</th><td>B on output</td><td>A on output</td></tr>
+          <tr><th scope="row">1 · B only</th><td>B on output</td><td>B on input</td></tr>
+          <tr><th scope="row">2 · B with compounding</th><td>B on output</td><td>B on input</td></tr>
+        </tbody>
+      </table>
+      <p>Set <code>r</code> to the current pool rate in parts per billion. For classic SPL Token, both transfer fees below are zero. The quoted output is the destination account’s increase.</p>
+      <pre data-kind="Integer math"><code>D       = 1_000_000_000
+paid    = amountIn - transferFeeIn(amountIn)
+onInput = (mode != 0 and direction == 1)
+net     = paid - (onInput ? ceil(paid * r / D) : 0)
+X       = reserveIn  + virtualIn
+Y       = reserveOut + virtualOut
+gross   = floor(net * Y / (X + net))
+basis   = onInput ? paid : gross
+total   = ceil(basis * r / D)
+sent    = gross - (onInput ? 0 : total)
+netOut  = sent - transferFeeOut(sent)</code></pre>
+      <p>Require positive <code>X</code>, <code>Y</code>, <code>net</code> and <code>netOut</code>. The gross output must be strictly below the real output reserve, even when charging on output. Reject overflow of the input vault plus paid, the effective reserves or their post-swap values.</p>
+      <h3>Fee schedule and volatility</h3>
+      <p>Use Clock’s slot when the time-basis byte is 0 and Unix seconds when it is 1. Refuse quotes before activation. Schedule 0 keeps the cliff rate. For schedules 1 and 2, set <code>n = min(periods, floor((point − activation) / frequency))</code>.</p>
+      <ul>
+        <li><b>Linear, 1.</b> Subtract <code>n × reduction</code> from the cliff rate.</li>
+        <li><b>Exponential, 2.</b> Apply <code>(1 − reduction / 10000)ⁿ</code> to the cliff using exponentiation by squaring with scale <code>10¹⁸</code>. Floor after each fixed-point multiply, including the final application. See <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/web/src/v2.js">feeRate</a> for the exact order.</li>
+        <li><b>Dynamic flag.</b> Add <code>ceil(volatility² × control / 10¹¹)</code> using the stored accumulator. Cap the combined rate at <code>890000000</code>. The swap updates volatility for the next trade. Use Unix seconds for filter and decay even on a slot schedule.</li>
+      </ul>
+      <h3>Protocol share and pool state</h3>
+      <p>For <code>r &lt; 5000000</code>, the protocol rate is <code>floor(r / 2)</code>. Otherwise use <code>2500000 + floor(max(0, r − 10000000) / 10)</code>. Round the protocol amount up on the same fee basis as the total. The protocol takes its share from the total.</p>
+      <p>The compounded amount is <code>floor((total − protocol) × compound / 10000)</code>. Add <code>net</code> to the real input reserve, subtract <code>gross</code> from the real output reserve and add the compounded amount to the fee side’s reserve. Separate the remaining LP and protocol fees from the curve.</p>
+      <p>For dynamic pools, check the change in effective B against both the old value and the volatility reference. If elapsed Unix seconds reach the filter, use old B as the reference. The program computes <code>floor(20000 × |a − b| / min(a,b))</code> with a zero-side sentinel of <code>16777215</code>. Reject a quotient above <code>u64::MAX</code>. Refresh state after execution.</p>
+
+      <h2 id="route-ix">Build the native instruction</h2>
+      <p>Target the v2 program directly. Encode exactly 20 bytes for an exact-input swap. No Anchor discriminator precedes the opcode. The program measures <code>minOut</code> against the destination balance increase after the output transfer.</p>
+      <table>
+        <caption>Instruction data</caption>
+        <thead><tr><th scope="col">Byte</th><th scope="col">Type</th><th scope="col">Value</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0</th><td>u8</td><td>Swap opcode 3</td></tr>
+          <tr><th scope="row">1</th><td>u8</td><td>0 for A → B, 1 for B → A</td></tr>
+          <tr><th scope="row">2–9</th><td>u64 LE</td><td>Gross input debit</td></tr>
+          <tr><th scope="row">10–17</th><td>u64 LE</td><td>Minimum net output</td></tr>
+          <tr><th scope="row">18, 19</th><td>u8 each</td><td>Input and output extra-account counts. Both zero for ordinary transfers.</td></tr>
+        </tbody>
+      </table>
+      <p>For the first fixture swap, <code>amountIn = 1000000000</code> and <code>minOut = 97093</code> produce these hexadecimal bytes.</p>
+      <pre data-kind="Hex"><code>030000ca9a3b00000000457b0100000000000000</code></pre>
+      <table>
+        <caption>Native account metas in order</caption>
+        <thead><tr><th scope="col">Index</th><th scope="col">Account</th><th scope="col">Access</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0</th><td>Source transfer authority</td><td>Signer, writable in the reference builder</td></tr>
+          <tr><th scope="row">1</th><td>Pool</td><td>Writable</td></tr>
+          <tr><th scope="row">2</th><td>Pool authority PDA</td><td>Read-only</td></tr>
+          <tr><th scope="row">3, 4</th><td>Input mint, output mint</td><td>Read-only</td></tr>
+          <tr><th scope="row">5, 6</th><td>Input vault, output vault</td><td>Writable</td></tr>
+          <tr><th scope="row">7, 8</th><td>Source token account, destination token account</td><td>Writable</td></tr>
+          <tr><th scope="row">9, 10</th><td>Input token program, output token program</td><td>Read-only</td></tr>
+          <tr><th scope="row">11 onward</th><td>Input extras, then output extras</td><td>Per transfer hook</td></tr>
+        </tbody>
+      </table>
+      <p>Keep both token program entries when they share a public key. The first nine entries must be distinct. Use the actual swap direction for every pair. Clock is read by the program internally. Pass only the listed metas. The executable is the instruction target.</p>
+      <p>For <a href="https://solana.com/developers/docs/core/cpi">cross-program invocation</a>, pass the v2 executable to the parent router and forward the required account privileges. If the router controls the transfer authority via a PDA, sign with the router’s seeds. The AMM signs for its own vault authority. Verify the token accounts’ mints, ownership or delegated allowance, recipient and available balance before composing the route.</p>
+      <pre data-kind="JavaScript"><code>import { swapInstruction } from "./examples/route-v2.mjs"
+
+export function buildLeg(freshPool, approved) {
+  return swapInstruction(freshPool, {
+    authority: approved.transferAuthority,
+    source: approved.sourceTokenAccount,
+    destination: approved.destinationTokenAccount,
+    input: approved.inputMint,
+    output: approved.outputMint,
+    amount: approved.amountIn,
+    minOut: approved.minOut
+  })
+}</code></pre>
+      <p>The caller binds <code>freshPool</code> to the approved market, supplies public keys and uses bigint amounts. Create and fund any wrapped SOL accounts before swapping. Close only temporary accounts your route controls, after their last use.</p>
+
+      <h2 id="route-execution">Protect the route</h2>
+      <ol>
+        <li><b>Fix a positive output floor.</b> For example, a 50 bps tolerance on a quoted net credit of 102,879,125,346 gives <code>floor(102879125346 × 9950 / 10000) = 102364729719</code>. Requote with fresh data. If the floor no longer holds, require a new decision.</li>
+        <li><b>Handle intermediate balances.</b> For fixed-input legs in one transaction, require the first leg to credit at least the next leg’s gross debit. Define who gets surplus. Preserve the final minimum and check the final recipient. Avoid reusing the same pool across splits or hops against an unchanged snapshot.</li>
+        <li><b>Simulate the complete route.</b> Include setup, every transfer, cleanup and the actual compute budget. Check source debits, intermediary deltas, destination credits, signers and writable accounts. Keep preflight enabled. Refresh on stale blockhashes or state changes.</li>
+      </ol>
+      <h3>Token-2022 policy</h3>
+      <p>The starter example accepts classic SPL Token pairs only. A broader integration must parse both live mints and token accounts. Reject unknown extensions, frozen or paused transfers and unsupported account requirements. Creation-time risk flags can become stale.</p>
+      <p>For <a href="https://solana.com/developers/docs/tokens/extensions/transfer-fees">transfer fees</a>, select the active schedule at Clock’s epoch and deduct <code>min(maximum, ceil(amount × bps / 10000))</code> independently on each transfer. Report mint-level taxes separately from the pool fee. Account for both transfers through an intermediate account.</p>
+      <p>For transfer hooks, resolve each transfer’s extra metas in order, then its hook program and validation account. The native limit is eight extras per transfer including those two accounts. Exclude the route unless all required addresses, permissions and balance effects can be validated. The <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/web/src/v2hooks.js">direct swap hook checks</a> document the browser’s supported subset.</p>
+      <h3>Diagnose failed simulations</h3>
+      <p>Identify the failing program in the logs first. For Lean v2, error 1 signals a pool or address mismatch, 4 bad parameters, 5 early activation, 6 a vault shortfall, 7 slippage or an unfillable size, 11 a mint mismatch, 12 a vault mismatch and 13 arithmetic failure. Quarantine invalid markets. Never fix a failure by silently lowering the approved floor.</p>
+
+      <h2 id="route-release-checks">Release checklist</h2>
+      <ul>
+        <li>Verify the executable, cluster, account owners, ordered mints, vault backing and activation on each supported deployment.</li>
+        <li>Reproduce both directions against captured accounts. Include fee rounding, one-sided liquidity, maximum trade size, changing fees and every supported token extension.</li>
+        <li>Test missing data, changed authorities, rejected trades and rollback. Simulate a complete multi-hop route with the accounts your router actually uses.</li>
+        <li>Track snapshot age, quote mismatches and failures by program and pool. Disable affected edges on drift. Rerun the suite before accepting a new deployment.</li>
+      </ul>
+      <p>See the <a href="https://github.com/Lean-Client/lean-amm/blob/afa4e4a0a09d3a4e946d8662dc02fc70a4ff6e77/web/V2.md">client reference</a>, <a href="/docs/amm#v2-checks">pool checks</a> and <a href="#jupiter-amm">Jupiter implementation</a>.</p>
+    </article>
+
+    <article id="jupiter-amm" aria-labelledby="jupiter-amm-h" tabindex="-1">
+      <h1 id="jupiter-amm-h">Jupiter adapter</h1>
+      <p class="d-lead">Run Jupiter’s Rust test kit against Lean AMM v2. Compare each quote with the tokens a recipient actually gets when the Solana program executes in LiteSVM.</p>
+      <div class="route-start">
+        <a href="https://github.com/Lean-Client/lean-amm/tree/051400ec57877c27b5a8dc8f8e840eb5b777ffd9/integrations/jupiter">Adapter source</a>
+        <a href="#jupiter-run">Run the tests</a>
+        <a href="#jupiter-review">Review checklist</a>
+      </div>
+      <aside class="d-note"><strong>Integration status</strong>This is a candidate for Jupiter review. The tests execute a native swap locally. Jupiter has yet to assign a production swap variant or enable Lean AMM v2 routes. For other routers, start with the <a href="#amm-routing">protocol integration guide</a>.</aside>
+
+      <h2 id="jupiter-run">Reproduce the results</h2>
+      <p>Use Rust and Cargo in a new working directory. We tested with Rust 1.97. The first run fetches the pinned dependencies. The tests use committed public accounts and a local executable. They need no RPC, wallet or SOL.</p>
+      <pre data-kind="Terminal"><code>git -C . clone https://github.com/Lean-Client/lean-amm.git lean-jupiter
+git -C lean-jupiter checkout --detach 051400ec57877c27b5a8dc8f8e840eb5b777ffd9
+cargo test --locked -j 1 --manifest-path lean-jupiter/integrations/jupiter/Cargo.toml -- --nocapture --test-threads=1</code></pre>
+      <p>Expect three unit tests and four integration tests to pass. Two of the integration tests run 26 swaps in total. Keep <code>--locked</code> and add <code>--offline</code> after caching the dependencies.</p>
+      <h3>Use the adapter in a Rust project</h3>
+      <p>Add these entries to your existing <code>[dependencies]</code> section. Pin the same source for the <a href="https://github.com/jup-ag/jupiter-amm-interface/tree/70f56e0495b7c818e4c38e37b2007656892ca2a1/interface">Jupiter interface</a> in both crates so the trait types match.</p>
+      <pre data-kind="TOML"><code>lean-amm-v2-jupiter = { git = "https://github.com/Lean-Client/lean-amm", rev = "051400ec57877c27b5a8dc8f8e840eb5b777ffd9" }
+jupiter-amm-interface = { git = "https://github.com/jup-ag/jupiter-amm-interface", rev = "70f56e0495b7c818e4c38e37b2007656892ca2a1" }</code></pre>
+
+      <h2 id="jupiter-interface">Connect a market</h2>
+      <p>The <a href="https://github.com/Lean-Client/lean-amm/blob/051400ec57877c27b5a8dc8f8e840eb5b777ffd9/integrations/jupiter/src/lib.rs">LeanAmmV2 type</a> implements <code>Amm</code> and <code>SingleProgramAmm</code> for interface 0.7.0. Its label is <b>Lean AMM v2</b>. Verify the <a href="#route-release">mainnet executable</a> before loading pools.</p>
+      <dl>
+        <dt>Construct</dt><dd>Pass one <a href="#route-discovery">discovered pool</a> to <code>from_keyed_account</code> with an <code>AmmContext</code>. Each pool has its own market key, even when two pools trade the same pair. Reserve mints follow stored A/B order.</dd>
+        <dt>Refresh</dt><dd>Feed the pool, two mints and two vaults from <code>get_accounts_to_update</code> to <code>update</code>. Set <code>clock_ref</code> from the same bank. The adapter performs <a href="https://github.com/Lean-Client/lean-amm/blob/051400ec57877c27b5a8dc8f8e840eb5b777ffd9/integrations/jupiter/src/state.rs">account checks</a> and discards prior quotes on a failed update. The host must expire old snapshots and monitor deployments.</dd>
+        <dt>Quote</dt><dd>Call <code>quote</code> with <code>SwapMode::ExactIn</code>, the ordered mint pair and raw input. The <a href="https://github.com/Lean-Client/lean-amm/blob/051400ec57877c27b5a8dc8f8e840eb5b777ffd9/integrations/jupiter/src/math.rs">integer calculation</a> uses cached state. Read <code>out_amount</code> as net credit and <code>fee_amount</code> in <code>fee_mint</code>. It includes the protocol share. Test each direction independently. Exact output is unsupported.</dd>
+        <dt>Build</dt><dd>Give <code>get_swap_and_account_metas</code> the source transfer authority and both token accounts. It returns the <a href="#route-ix">11 ordered account metas</a> and a direction tag. The router handles wrapping SOL, account setup and cleanup. Treat the pool as one liquidity source across all legs.</dd>
+      </dl>
+      <h3>Quote A to B from one snapshot</h3>
+      <p>Pass the five accounts and Clock described above. For the reverse direction, exchange the mint indices and use an input amount in B’s raw units. In a running router, retain the updated market between quotes and refresh it on state changes.</p>
+      <pre data-kind="Rust"><code>use jupiter_amm_interface::{
+    AccountProvider, Amm, AmmContext, AmmError, FlowType,
+    KeyedAccount, Quote, QuoteParams, SwapMode,
+};
+use lean_amm_v2_jupiter::LeanAmmV2;
+
+pub fn quote_a_to_b(
+    pool: &amp;KeyedAccount,
+    context: &amp;AmmContext,
+    accounts: impl AccountProvider,
+    amount: u64,
+) -&gt; Result&lt;Quote, AmmError&gt; {
+    let mut market = LeanAmmV2::from_keyed_account(pool, context)?;
+    market.update(accounts)?;
+    let mints = market.get_reserve_mints();
+    market.quote(&amp;QuoteParams {
+        input_mint: mints[0],
+        output_mint: mints[1],
+        amount,
+        swap_mode: SwapMode::ExactIn,
+        flow_type: FlowType::Binary,
+    })
+}</code></pre>
+      <p>The adapter accepts classic SPL Token and a limited set of Token-2022 extensions. Mints may have MetadataPointer and TokenMetadata. Accounts may have ImmutableOwner. Exclude transfer taxes, hooks, permanent delegates and other extensions. Check user accounts and apply your own mint and freeze authority policies before routing.</p>
+
+      <h2 id="jupiter-evidence">What the tests cover</h2>
+      <p>The <a href="https://github.com/Lean-Client/lean-amm/blob/051400ec57877c27b5a8dc8f8e840eb5b777ffd9/integrations/jupiter/tests/routing.rs">test suite</a> verifies the executable hash, restores each trade’s input state and uses <a href="https://github.com/jup-ag/jupiter-amm-interface/tree/70f56e0495b7c818e4c38e37b2007656892ca2a1/test-kit">Jupiter’s test kit 0.1.0</a> to compare the quote with the destination balance change. A one-unit difference fails the check.</p>
+      <ul>
+        <li><b>17 swaps across four mainnet pools.</b> The <a href="https://github.com/Lean-Client/lean-amm/tree/051400ec57877c27b5a8dc8f8e840eb5b777ffd9/integrations/jupiter/tests/fixtures">finalized snapshots</a> come from slots 481607431 and 481609903. They include both directions, wrapped SOL and a dynamic-fee pool with a Token-2022 metadata mint.</li>
+        <li><b>Nine swaps across five synthetic states.</b> Local changes exercise linear and exponential schedules, fee collection, compounding and a pool with one empty reserve.</li>
+        <li><b>Rejection cases.</b> Separate assertions cover dust, invalid pairs, missing updates, incompatible extensions, vault mismatches and insufficient backing.</li>
+      </ul>
+      <p>The executable at deployment slot 480486410 is upgradeable. Repeat the <a href="#route-release-checks">release checks</a> when the program changes. The fixtures reproduce historical states and cannot supply current prices.</p>
+
+      <h2 id="jupiter-review">Review checklist</h2>
+      <ol>
+        <li><b>Review the source and fixtures.</b> Fork the <a href="https://github.com/Lean-Client/lean-amm/tree/051400ec57877c27b5a8dc8f8e840eb5b777ffd9/integrations/jupiter">pinned adapter</a>, reproduce the tests and compare the executable against the <a href="/amm-v2">release and proof scope</a>.</li>
+        <li><b>Prepare the review materials.</b> <a href="https://developers.jup.ag/docs/swap/routing/amm/integration">Jupiter’s onboarding guide</a> links to the integrator form and asks for a security audit, traction metrics, and team and backer information alongside the repository.</li>
+        <li><b>Agree on the production instruction.</b> The kit uses <code>Swap::Placeholder</code> to carry a single direction byte. Its test encoder sets a one-unit floor and checks the exact result separately. Never send the test instruction. Use the assigned production variant and encode the approved positive minimum with <code>swap_data</code>.</li>
+        <li><b>Test the complete route.</b> Validate cross-program privileges, intermediate accounts, minimum net credit and transaction limits with Jupiter’s executor. Each market also needs to meet Jupiter’s liquidity criteria.</li>
+      </ol>
     </article>
 
     <article id="proofs" aria-labelledby="proofs-h" tabindex="-1">

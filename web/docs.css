@@ -256,3 +256,35 @@ body[data-page="docs"] {background:var(--paper)}
   .d-side,.d-outline,.d-turn,.d-trail,.d-shore,.d-page button,.d-anchor {display:none}
   .d-cover {background:none}
 }
+
+/* Routing reference. Label each column again on narrow screens. */
+.route-start {display:flex;gap:8px 16px;flex-wrap:wrap;margin:18px 0 24px;font-size:15px}
+.d-page #amm-routing h3,.d-page #jupiter-amm h3 {font-size:19px;letter-spacing:-.02em;margin:24px 0 8px;color:var(--ink)}
+.d-page #amm-routing table {
+  font:450 14.5px/1.5 var(--sans);
+  margin:20px 0 24px;
+  color:var(--ink-2);
+  width:100%;
+  border-spacing:0;
+  text-align:left;
+  font-variant-numeric:tabular-nums;
+}
+#amm-routing caption {color:var(--ink-2);text-align:left;font-size:14px;font-weight:550;padding-bottom:9px}
+#amm-routing th,#amm-routing td {vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--paper-3)}
+#amm-routing th {color:var(--ink);font-weight:600}
+#amm-routing thead th {background:var(--paper-2)}
+#amm-routing thead th:first-child {border-top-left-radius:9px}
+#amm-routing thead th:last-child {border-top-right-radius:9px}
+#amm-routing tbody th {font-weight:500;min-width:76px}
+#amm-routing tbody tr:hover {background:var(--tint)}
+#amm-routing .route-credits :is(th,td):not(:first-child) {text-align:right;white-space:nowrap}
+@media(max-width:590px) {
+  .d-page #amm-routing table {font-size:14px}
+  #amm-routing th,#amm-routing td {padding:9px 6px}
+  #amm-routing tbody th {min-width:54px}
+  #amm-routing .route-credits :is(tbody,tr,th,td) {display:block}
+  #amm-routing .route-credits thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #amm-routing .route-credits tbody th {background:var(--paper-2)}
+  #amm-routing .route-credits td::before {content:attr(data-label);float:left;font-weight:550;color:var(--ink)}
+  #amm-routing .route-credits tr + tr {margin-top:12px}
+}

@@ -78,7 +78,7 @@
   for (const pre of docs.querySelectorAll("article pre")) {
     const button = text("button","Copy");
     button.type = "button";
-    button.setAttribute("aria-label","Copy " + pre.dataset.kind + (pre.dataset.kind === "Terminal" ? " commands" : " URL"));
+    button.setAttribute("aria-label","Copy " + pre.dataset.kind + (pre.dataset.kind === "Terminal" ? " commands" : " example"));
     pre.append(button);
     copyButton(button, () => pre.querySelector("code").textContent, "Copy");
   }
