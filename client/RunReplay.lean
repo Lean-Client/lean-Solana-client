@@ -8,6 +8,7 @@ import Solana.Block
 import Solana.Accounts
 import Solana.Snapshot
 import Solana.SlotTiming
+import Solana.IntegerRewards
 import Solana.LtHash
 import Solana.LeaderSchedule
 import Solana.Alpenglow
@@ -577,6 +578,11 @@ structure Staked where
   active : Bool
   validator : Nat
 
+def activeFromGenesis (world : World) (address : String) : IO Bool := do
+  let a ← world.get (Base58.decode address)
+  return a.owner == Bank.featureProgram && a.lamports != 0 && a.data.size >= 9 &&
+    Wire.u8 a.data 0 == 1 && Wire.u64 a.data 1 == 0
+
 /-- What the first block of `epoch` does before its transactions (`Solana.Epoch` has the arithmetic).
 `keys` are the addresses of all stake accounts that may be delegated, `supply` and `height` the lamports
 in existence and the number of blocks before this one, `blockhash` the parent block's. Returns the
@@ -730,7 +736,20 @@ def turn (world : World) (machine : Sbpf.Machine) (manifest : Snapshot.Manifest)
   record := Wire.putU64 (Wire.putU64 (Sbpf.zeros record 16) (Wire.u64 oldBudget.data 0)) (paid + incinerated + burned)
   writes := writes.push { oldRewards with data := record.push 1 }
   -- the new epoch's budget, from the supply as these rewards will leave it; the old one stays beside it
-  let budget := Epoch.budget manifest.inflation epoch manifest.slotsPerEpoch (supply + paid + stakeRewards)
+  let capital := supply + paid + stakeRewards
+  let mut budget : UInt64 := 0
+  if ← activeFromGenesis world "CJytyQPpbdLUwqyDHdDYxWK4p8opzVd1mXS1gP5NZgAX" then
+    let full ← activeFromGenesis world "DT4n6ABDqs6w4bnfwrXT9rsprcPf6cdDga1egctaPkLC"
+    let accelerated ← activeFromGenesis world "3jcLEDNBGKmoMcr92WadR7ZWKHqX52im2V7vRrrStz7v"
+    if !full || !accelerated || manifest.warmup then
+      fail "unsupported genesis inflation schedule"
+    let firstSlot := epoch * manifest.slotsPerEpoch
+    let timing ← voteSchedule world manifest firstSlot
+    match IntegerRewards.budget manifest.nsPerSlot timing firstSlot manifest.slotsPerEpoch capital with
+    | some reward => budget := reward
+    | none => fail "unsupported integer reward timing"
+  else
+    budget := Epoch.budget manifest.inflation epoch manifest.slotsPerEpoch capital
   let mut state := Wire.putU64 (Wire.putU64 (Wire.putU64 (ByteArray.emptyWithCapacity 49) budget) manifest.slotsPerEpoch) epoch
   state := if oldBudget.data.size >= 24 then state.push 1 ++ oldBudget.data.extract 0 24 else state.push 0
   writes := writes.push ⟨voteRewardAccount, Sbpf.systemProgram, machine.rentMinimum state.size, state, false⟩

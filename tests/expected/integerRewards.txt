@@ -1,0 +1,5 @@
+slot 0 at fixed supply: 12241509000
+slot 32 at fixed supply: 8161005114
+slot 64 at fixed supply: 8161004524
+rate after 32 slots: 79999991319612
+another 32 shorter slots: 79999985532687
