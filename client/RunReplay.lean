@@ -72,6 +72,9 @@ def usage : String :=
   "  --lines        print one line per transaction: its outcome, fee, compute units and balances\n" ++
   "  --results      print each transaction's outcome, fee and compute units (with --workers, in the order\n" ++
   "                 kept)\n" ++
+  "  --require-match  offline: fail on missing or different footer bank hash or invalid signatures\n" ++
+  "                 (requires signature workers; incompatible with --follow and --live).\n" ++
+  "                 This checks replay agreement; it does not establish finality.\n" ++
   "  --follow       after a block whose hash differs, continue from the block's own hash\n" ++
   "  --timing       say where each block's time went\n" ++
   "  --interpret    run every program with the interpreter, none as machine code\n" ++
@@ -2266,6 +2269,7 @@ def main : IO Unit := do
   -- for looking into a block that does not match: carry on from the block's own bank hash, so that what
   -- later blocks read of it (the slot hashes) is right and their transactions can still be compared
   let mut follow := false
+  let mut requireMatch := false
   -- say where each block's time went
   let mut timing := false
   let mut interpret := false
@@ -2284,6 +2288,9 @@ def main : IO Unit := do
     let a := RunProgram.part args i
     if a == "--lines" then
       lines := true
+      i := i + 1
+    else if a == "--require-match" then
+      requireMatch := true
       i := i + 1
     else if a == "--follow" then
       follow := true
@@ -2347,6 +2354,8 @@ def main : IO Unit := do
       else
         fail s!"unknown option {a}\n{usage}"
       i := i + 2
+  if requireMatch && (live || follow || checkers == 0 || blocksDir == "") then
+    fail "--require-match needs offline blocks and signature checks, without --follow"
   if compact && stateDir != "" then
     compactLive stateDir
     if blocksDir == "" then
@@ -2896,6 +2905,11 @@ def main : IO Unit := do
           signaturesChecked := signaturesChecked + r.signatures
         if r.error != "" then
           stopAt stopFile w.slot s!"slot {w.slot}: {r.error}"
+        if requireMatch then
+          if r.bad != 0 then
+            fail s!"slot {w.slot}: signature verification failed"
+          if w.block.bankHash.size != 32 || r.chain.bankHash != w.block.bankHash then
+            fail s!"slot {w.slot}: missing or mismatched footer bank hash"
         tell sock votes (executedEvent w (r.chain.bankHash == w.block.bankHash))
         if live && r.chain.bankHash != w.block.bankHash then
           stopAt stopFile w.slot s!"slot {w.slot}: its bank hash differs from the one its footer states, on slot {final.slot}. The state saved is that of slot {savedSlot}, and the blocks since are in {blocksDir}"
