@@ -7,6 +7,7 @@ import Solana.Bank
 import Solana.Block
 import Solana.Accounts
 import Solana.Snapshot
+import Solana.VoteTime
 import Solana.LtHash
 import Solana.LeaderSchedule
 import Solana.Alpenglow
@@ -813,6 +814,7 @@ structure Chain where
   /-- the stakes of the epochs known (the snapshot's, and those worked out at each turn of an epoch since),
   and from them who leads each slot: its vote account, and who collects its fees -/
   manifest : Snapshot.Manifest
+  voteTimes : VoteTime.Schedule
   leaderVotes : ByteArray
   leaderCollectors : ByteArray
   /-- the validators of `rankedEpoch` in the order certificates name them -/
@@ -1370,6 +1372,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
   let mut world : World := { base with below := c.layers, top := Held.empty 16384 }
   let mut machine := c.machine
   let mut manifest := c.manifest
+  let mut voteTimes := c.voteTimes
   let mut leaderVotes := c.leaderVotes
   let mut leaderCollectors := c.leaderCollectors
   let mut owing := c.owing
@@ -1406,6 +1409,8 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
   -- the rules of stops it here.
   if turning then
     let accounts ← featureAccounts world
+    -- Only gates active in earlier epochs affect this epoch. Pending ones take effect at the next turn.
+    voteTimes := VoteTime.schedule manifest accounts slot
     let before := Features.slots accounts slot
     let (after, writes) := Features.activate before accounts slot
     let newly := Features.setOf after &&& ~~~(Features.setOf before)
@@ -1956,8 +1961,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
         rankedOrder := Alpenglow.ranks stakes.voters
         rankedEpoch := stakes.epoch
       let ranked := rankedOrder
-      -- when the slot in question ended, counted back from when this block was produced (slots are 200 ms)
-      let nanos := block.producedAt - 200000000 * (slot - about)
+      let nanos := VoteTime.timestamp voteTimes about slot block.producedAt
       let inflation ← world.get voteRewardAccount
       let mut possible : UInt64 := 0
       let mut perEpoch : UInt64 := 0
@@ -2099,7 +2103,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
     IO.println s!"  the block's {Base58.encode block.bankHash}  {if bankHash == block.bankHash then "MATCH" else "(differs)"}{if hearChecker.size == 0 then "" else if bad == 0 then " · signatures valid" else s!" · {bad} SIGNATURES DO NOT VERIFY"}"
   -- the programs' machine code, kept within its budget (`Sbpf.Machine.trim`)
   machine := machine.trim codeBudget slot
-  let next : Chain := ⟨slot, w.id, w.parent, block.parentId, bankHash, sum, block.blockhash, recent, supply, height, machine, manifest,
+  let next : Chain := ⟨slot, w.id, w.parent, block.parentId, bankHash, sum, block.blockhash, recent, supply, height, machine, manifest, voteTimes,
     leaderVotes, leaderCollectors, rankedOrder, rankedEpoch, owing, owingFrom, c.layers.push world.top, processed⟩
   if invalid != "" then
     IO.println s!"slot {slot}: not to be voted for: {invalid}"
@@ -2519,14 +2523,16 @@ def main : IO Unit := do
       owing := file.extract (8 + 8 * shares) file.size
   -- the features the accounts say are on (`Features`): whatever has turned on since the snapshot changes
   -- inflation as it did then, and one whose rules this client does not have yet stops it
-  let featureSlots := Features.slots (← featureAccounts world) slot
+  let accounts ← featureAccounts world
+  let featureSlots := Features.slots accounts slot
+  let voteTimes := VoteTime.schedule manifest accounts slot
   let features := Features.setOf featureSlots
   if features &&& Features.missing != 0 then
     stopAt stopFile slot s!"the chain has turned on features this client does not have the rules of yet: {Features.names (features &&& Features.missing)}"
   manifest := { manifest with inflation := inflationAfter manifest featureSlots manifest.slot }
   let machine := { Sbpf.Machine.create ⟨0, 0, 0, 0, 0⟩ 200000 with interpret := interpret, features := features }
   -- the last block known to be final, and the blocks executed since that are not yet known to be
-  let mut final : Chain := ⟨slot, ByteArray.empty, 0, ByteArray.empty, bankHash, sum, latest, recent, supply, height, machine, manifest,
+  let mut final : Chain := ⟨slot, ByteArray.empty, 0, ByteArray.empty, bankHash, sum, latest, recent, supply, height, machine, manifest, voteTimes,
     LeaderSchedule.table manifest 1, LeaderSchedule.table manifest 2, Array.emptyWithCapacity 0, 0, owing, owingFrom, Array.emptyWithCapacity 0,
     Array.emptyWithCapacity 151⟩
   let mut tree : Array Chain := Array.emptyWithCapacity 16
