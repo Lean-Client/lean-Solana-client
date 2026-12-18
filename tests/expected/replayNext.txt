@@ -1,0 +1,4 @@
+short, forward, reverse and interleaved: true
+full window: 0 via 255, no conflict true, missing 0
+gaps, conflicts, out of range: true
+first occurrence wins: true

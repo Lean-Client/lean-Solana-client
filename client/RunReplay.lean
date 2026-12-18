@@ -444,6 +444,19 @@ def skipped (waiting : Array Waiting) (slot : UInt64) : Bool := Id.run do
       return true
   return false
 
+/-- The first position per slot in the live lookahead window. Leave short queues on the linear path. -/
+def waitingIndex (waiting : Array Waiting) (root : UInt64) : Array Nat := Id.run do
+  if waiting.size <= 8 then
+    return #[]
+  let mut positions := Array.replicate 256 Sbpf.notFound
+  for h : i in [0:waiting.size] do
+    let s := waiting[i].slot
+    let offset := (s - root - 1).toNat
+    if hi : s > root ∧ offset < positions.size then
+      if positions[offset] == Sbpf.notFound then
+        positions := positions.set offset i hi.2
+  return positions
+
 /-- Which block is final after `slot`'s: the one built on it that leads to a block some footer calls
 final. Only footers whose certificates are `proven`
 (or only those not checked yet) are listened to, the latest first, and the blocks are followed back by
@@ -451,7 +464,8 @@ their ids, down to `id`, that of `slot`'s block (empty if not known). Returns th
 `waiting` and that of the footer, or `Sbpf.notFound`; the latest footer that wants, for some slot, another
 block than the one held there; and the slot of a block that is needed to tell, or of one held there that
 is not the one wanted (0 if none is known to be). -/
-def next (waiting : Array Waiting) (slot : UInt64) (id : ByteArray) (proven : Bool) : Nat × Nat × Nat × UInt64 := Id.run do
+def selectNext (waiting : Array Waiting) (slot : UInt64) (id : ByteArray) (proven : Bool)
+    (positions : Array Nat) : Nat × Nat × Nat × UInt64 := Id.run do
   let mut found := Sbpf.notFound
   let mut via := Sbpf.notFound
   let mut missing : UInt64 := 0
@@ -464,7 +478,8 @@ def next (waiting : Array Waiting) (slot : UInt64) (id : ByteArray) (proven : Bo
       let mut wanted := w.final.finalBlock
       for _ in [0:waiting.size] do
         if s > slot then
-          let k := waitingAt waiting s
+          let offset := (s - slot - 1).toNat
+          let k := if hk : offset < positions.size then positions[offset] else waitingAt waiting s
           if h2 : k < waiting.size then
             if waiting[k].id != wanted then
               if missing == 0 || s < missing then
@@ -484,7 +499,12 @@ def next (waiting : Array Waiting) (slot : UInt64) (id : ByteArray) (proven : Bo
             if missing == 0 || s < missing then
               missing := s
             s := 0
+        else
+          break
   return (found, via, against, missing)
+
+def next (waiting : Array Waiting) (slot : UInt64) (id : ByteArray) (proven : Bool) : Nat × Nat × Nat × UInt64 :=
+  selectNext waiting slot id proven (waitingIndex waiting slot)
 
 /-- The validators who can certify `slot`: those of its epoch, worked out anew only when the epoch changes. -/
 def signersFor (m : Snapshot.Manifest) (known : Alpenglow.Signers) (slot : UInt64) : Alpenglow.Signers :=
