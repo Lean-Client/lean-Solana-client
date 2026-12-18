@@ -1313,11 +1313,55 @@ def writesLast (last : Array UInt64) (uses : Array (Array (ByteArray × Bool))) 
           return true
   return false
 
+/-- First writes in block order. The table index also names any speculative hash sent to a worker. -/
+structure Touched where
+  slots : Array UInt64
+  before : Array Sbpf.Account
+  hashes : Array ByteArray
+
+def Touched.empty : Touched :=
+  ⟨Array.replicate 65536 0, Array.emptyWithCapacity 4096, Array.emptyWithCapacity 4096⟩
+
+/-- Retain the preimage and its hash just once, even for writes in different phases of a block. -/
+def Touched.record (t : Touched) (world : World) (was : Sbpf.Account) : Touched × Nat :=
+  let ⟨slots, before, hashes⟩ := t
+  let index := Sbpf.accountAt slots before was.key
+  if index != Sbpf.notFound then
+    (⟨slots, before, hashes⟩, index)
+  else
+    let next := before.size
+    let room := if next >= slots.size / 2 then relinked slots before else slots
+    let linked := Sbpf.accountLink room before was.key next
+    (⟨linked, before.push was, hashes.push (world.hashOf was.key)⟩, next)
+
+/-- Parallel arrays of original and final images. Every write left its final value in the block's
+own layer, including deletions. A missing row or a shortened hash table invalidates the projection. -/
+def Touched.net (t : Touched) (top : Held) : Option (Array Sbpf.Account × Array Sbpf.Account) := Id.run do
+  if t.before.size != t.hashes.size then
+    return none
+  let mut after : Array Sbpf.Account := Array.emptyWithCapacity t.before.size
+  for was in t.before do
+    let i := top.find was.key
+    if h : i < top.accounts.size then
+      after := after.push top.accounts[i]
+    else
+      return none
+  return some (t.before, after)
+
+def Touched.checkedNet (t : Touched) (top : Held) : IO (Array Sbpf.Account × Array Sbpf.Account) := do
+  match t.net top with
+  | some pair => return pair
+  | none =>
+    fail "incomplete account changes while computing the lattice hash"
+    return (#[], #[])
+
 /-- The lattice hash moved by what a block changed (`touched`, each as it was, with what it added to the
 hash before if that is on record): each account's present state hashed (by the workers of `pool`), unless it
 is still exactly as it was hashed while the block went (`aside`); each account's new hash noted in the world. -/
-def latticeMoved (world0 : World) (pool : Array Parallel.Worker) (sum0 : Array UInt64) (touched : Array Sbpf.Account)
-    (touchedHashes : Array ByteArray) (aside : Aside) : IO (World × Array UInt64) := do
+def latticeMoved (world0 : World) (pool : Array Parallel.Worker) (sum0 : Array UInt64) (table : Touched)
+    (aside : Aside) : IO (World × Array UInt64) := do
+  let (touched, nows) ← table.checkedNet world0.top
+  let touchedHashes := table.hashes
   let doneIdx := aside.doneIdx
   let doneAcc := aside.doneAcc
   let doneHash := aside.doneHash
@@ -1328,51 +1372,52 @@ def latticeMoved (world0 : World) (pool : Array Parallel.Worker) (sum0 : Array U
     if h : i < earlyAt.size then
       earlyAt := earlyAt.set i k h
   -- (the accounts as they are now are hashed together: sixteen chunks at a time, whoever's they are)
-  let mut nows : Array Sbpf.Account := Array.emptyWithCapacity touched.size
   let mut inputs : Array ByteArray := Array.emptyWithCapacity touched.size
-  for hk : k in [0:touched.size] do
-    let was := touched[k]
-    let now ← world.get was.key
+  for hk : k in [0:nows.size] do
+    let now := nows[k]
     let e := if h : k < earlyAt.size then earlyAt[k] else Sbpf.notFound
     let early := if h : e < doneAcc.size then (doneAcc[e]).key == now.key && same doneAcc[e] now
       && (if h2 : e < doneHash.size then doneHash[e].size == 2048 else false) else false
     if !early && e != Sbpf.notFound then
       if h : k < earlyAt.size then
         earlyAt := earlyAt.set k Sbpf.notFound h
-    nows := nows.push now
     if now.lamports != 0 && !early then
       inputs := inputs.push (LtHash.accountInput now.lamports now.data now.executable now.owner now.key)
   -- (and what accounts added before, where that is not on record: worked out with the rest)
   let afters := inputs.size
-  for hk : k in [0:min touched.size touchedHashes.size] do
-    have : k < min touched.size touchedHashes.size := hk.upper
-    let was := touched[k]'(by omega)
-    if (touchedHashes[k]'(by omega)).size != 2048 && was.lamports != 0 then
+  for hk : k in [0:touched.size] do
+    let was := touched[k]
+    let cached := if h : k < touchedHashes.size then touchedHashes[k].size == 2048 else false
+    if !cached && was.lamports != 0 then
       inputs := inputs.push (LtHash.accountInput was.lamports was.data was.executable was.owner was.key)
   let outs ← Parallel.hashAll pool inputs
+  if outs.size % 2048 != 0 || outs.size / 2048 != inputs.size then
+    fail "incomplete lattice hashes from workers"
   let mut beforeAt : UInt64 := afters.toUInt64
   let mut hashed : UInt64 := 0
   let mut sumFile := LtHash.toFile sum0
   -- (each account touched has its hash beside it, and each that holds lamports its root)
-  for hk : k in [0:min touched.size (min nows.size touchedHashes.size)] do
-    have : k < min touched.size (min nows.size touchedHashes.size) := hk.upper
-    let was := touched[k]'(by omega)
-    let now := nows[k]'(by omega)
-    let noted := touchedHashes[k]'(by omega)
-    let mut before := noted
-    if noted.size != 2048 && was.lamports != 0 then
-      before := outs.extract (2048 * beforeAt).toNat (2048 * beforeAt + 2048).toNat
-      beforeAt := beforeAt + 1
-    let mut after := ByteArray.empty
-    let e := if h : k < earlyAt.size then earlyAt[k] else Sbpf.notFound
-    if now.lamports != 0 then
-      if h : e < doneHash.size then
-        after := doneHash[e]
-      else
-        after := outs.extract (2048 * hashed).toNat (2048 * hashed + 2048).toNat
-        hashed := hashed + 1
-    sumFile := LtHash.addToFile (LtHash.addToFile sumFile before true Fast.quick) after false Fast.quick
-    world := world.noteHash now.key after
+  for hk : k in [0:touched.size] do
+    let was := touched[k]
+    if h : k < nows.size ∧ k < touchedHashes.size then
+      let now := nows[k]'h.1
+      let noted := touchedHashes[k]'h.2
+      let mut before := noted
+      if noted.size != 2048 && was.lamports != 0 then
+        before := outs.extract (2048 * beforeAt).toNat (2048 * beforeAt + 2048).toNat
+        beforeAt := beforeAt + 1
+      let mut after := ByteArray.empty
+      let e := if h : k < earlyAt.size then earlyAt[k] else Sbpf.notFound
+      if now.lamports != 0 then
+        if h : e < doneHash.size then
+          after := doneHash[e]
+        else
+          after := outs.extract (2048 * hashed).toNat (2048 * hashed + 2048).toNat
+          hashed := hashed + 1
+      sumFile := LtHash.addToFile (LtHash.addToFile sumFile before true Fast.quick) after false Fast.quick
+      world := world.noteHash now.key after
+    else
+      fail "incomplete account row while computing the lattice hash"
   return (world, LtHash.ofFile sumFile)
 
 -- (the official compiler needs more than its default time for a function this long)
@@ -1411,10 +1456,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
   let mut usRun : UInt64 := 0
   let mut usKeep : UInt64 := 0
   -- every account this block changes, as it was before the block
-  let mut touched : Array Sbpf.Account := Array.emptyWithCapacity 4096
-  let mut touchedSlots : Array UInt64 := Array.replicate 65536 0
-  -- what each of them added to the lattice hash, where the last block to change it left that on record
-  let mut touchedHashes : Array ByteArray := Array.emptyWithCapacity 4096
+  let mut touched := Touched.empty
   -- ---- a new bank: the parent's hash joins the recent slot hashes, and the clock moves to this slot
   let oldHashes ← world.get Sbpf.slotHashesSysvar
   let newHashes := { oldHashes with data := slotHashesWith oldHashes.data parent c.bankHash }
@@ -1447,9 +1489,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
           changes := changes.push ⟨Features.zkTokenProgram, Features.nativeLoader, 1, "zk_token_proof_program".toUTF8, true⟩
       for a in changes do
         let was ← world.get a.key
-        touchedSlots := Sbpf.accountLink touchedSlots touched was.key touched.size
-        touched := touched.push was
-        touchedHashes := touchedHashes.push (world.hashOf was.key)
+        touched := (touched.record world was).1
         world := world.keep a true
       machine := { machine with features := Features.setOf after }
       manifest := { manifest with inflation := inflationAfter manifest after (slot - 1) }
@@ -1479,9 +1519,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
         owing := ByteArray.empty
   for a in (opening.push newHashes).push newClock do
     let was ← world.get a.key
-    touchedSlots := Sbpf.accountLink touchedSlots touched was.key touched.size
-    touched := touched.push was
-    touchedHashes := touchedHashes.push (world.hashOf was.key)
+    touched := (touched.record world was).1
     world := world.keep a true
   let schedule ← world.get Sbpf.epochScheduleSysvar
   let rewards ← world.get Sbpf.epochRewardsSysvar
@@ -1825,13 +1863,11 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
       let was := change.1
       let now := change.2
       if !(same was now) then
-        if Sbpf.accountAt touchedSlots touched was.key == Sbpf.notFound then
-          touchedSlots := Sbpf.accountLink touchedSlots touched was.key touched.size
-          touched := touched.push was
-          touchedHashes := touchedHashes.push (world.hashOf was.key)
+        let (recorded, position) := touched.record world was
+        touched := recorded
         world := world.keep now true
         if hashing && now.lamports != 0 && writesLast lastWriter planUses places t now.key then
-          batchIdx := batchIdx.push (Sbpf.accountAt touchedSlots touched now.key)
+          batchIdx := batchIdx.push position
           batchAcc := batchAcc.push now
         if now.owner == Bank.stakeProgram then
           world := world.staked now.key
@@ -2072,16 +2108,13 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
   closing := closing.push { oldHistory with data := slotHistoryWith oldHistory.data slot }
   -- what was sent to the incinerator in this slot is gone
   let ashes ← world.get incinerator
-  for was in touched do
+  for was in touched.before do
     if was.key == incinerator && ashes.lamports != 0 then
       closing := closing.push (absent incinerator)
       supply := supply - ashes.lamports
   for a in closing do
     let was ← world.get a.key
-    if Sbpf.accountAt touchedSlots touched a.key == Sbpf.notFound then
-      touchedSlots := Sbpf.accountLink touchedSlots touched a.key touched.size
-      touched := touched.push was
-      touchedHashes := touchedHashes.push (world.hashOf a.key)
+    touched := (touched.record world was).1
     world := world.keep a true
   let mut recent := c.recent ++ block.blockhash
   if recent.size > 32 * 151 then
@@ -2095,10 +2128,10 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
   let usFooter := (← Sys.nowUs) - mark
   mark ← Sys.nowUs
   -- ---- the lattice hash moves by exactly what changed (`latticeMoved`)
-  let (moved, sum) ← latticeMoved world (if parallel then pool else Array.emptyWithCapacity 0) c.sum touched touchedHashes aside
+  let (moved, sum) ← latticeMoved world (if parallel then pool else Array.emptyWithCapacity 0) c.sum touched aside
   world := moved
   if o.lines then
-    for was in touched do
+    for was in touched.before do
       let now ← world.get was.key
       IO.println s!"changed {Base58.encode was.key} {now.lamports} {Base58.encode now.owner} {now.data.size} {Hex.encode ((Sha256.hash now.data).extract 0 8)} was {was.lamports} {was.data.size} {Hex.encode ((Sha256.hash was.data).extract 0 8)}"
   let usHash := (← Sys.nowUs) - mark
@@ -2116,7 +2149,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
     IO.println s!"timing: waited {((← Sys.nowUs) - waited) / 1000} ms for the signature checks"
   let took := (← Sys.nowMs) - started
   if !o.live || (block.bankHash.size == 32 && bankHash != block.bankHash) then
-    IO.println s!"slot {slot}: {block.transactions.size} transactions ({failedCount} failed), {signatures} signatures, {Fmt.thousands units} compute units, {touched.size} accounts changed ({votes.size} vote accounts by the footer), fees {fees} · {took} ms"
+    IO.println s!"slot {slot}: {block.transactions.size} transactions ({failedCount} failed), {signatures} signatures, {Fmt.thousands units} compute units, {touched.before.size} accounts changed ({votes.size} vote accounts by the footer), fees {fees} · {took} ms"
     if o.lines then
       IO.println s!"footer: final slot {certs.finalSlot} ({certs.finalBits.size} bitmaps), reward slot {certs.rewardSlot} ({certs.rewardBits.size} bitmaps), leader reward {leaderReward} to {leaderCredited}, migration epoch {migrationEpoch}"
     IO.println s!"  bank hash  {Base58.encode bankHash}"

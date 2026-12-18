@@ -1,0 +1,4 @@
+first write retained: true
+short hash table refused: true, missing postimage refused: true
+early hashes 0: all 2048 bytes agree true, final hashes cached true
+early hashes 2: all 2048 bytes agree true, final hashes cached true
