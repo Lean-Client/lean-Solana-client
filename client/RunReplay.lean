@@ -72,7 +72,9 @@ def usage : String :=
   "  --lines        print one line per transaction: its outcome, fee, compute units and balances\n" ++
   "  --results      print each transaction's outcome, fee and compute units (with --workers, in the order\n" ++
   "                 kept)\n" ++
-  "  --follow       after a block whose hash differs, continue from the block's own hash\n" ++
+  "  --follow       offline only: after a mismatch, continue from the block's own hash\n" ++
+  "  --require-match  offline only: stop with exit status 1 on a missing or different footer bank hash\n" ++
+  "                   or a failed signature check. Requires signature workers and excludes --follow\n" ++
   "  --timing       say where each block's time went\n" ++
   "  --interpret    run every program with the interpreter, none as machine code\n" ++
   "  --signatures N check every transaction's signatures, in N other processes, and every footer's\n" ++
@@ -893,7 +895,6 @@ structure Options where
   live : Bool
   lines : Bool
   timing : Bool
-  follow : Bool
   /-- the transaction traced, in the block of `traceSlot` (0: the first block), and its cap of units -/
   trace : Nat
   traceSlot : UInt64
@@ -1053,7 +1054,9 @@ def Stream.take (s : Stream) (till : UInt64) : IO (Array ByteArray) := do
 another matter); its signatures, and how many of them did not verify; the positions of the transactions
 that were charged (as a leader: that were chosen, of `stream.offered`); and as a leader, its block as made. -/
 structure Executed where
+  /-- When execution succeeds, this chain always holds the computed bank hash, even under --follow. -/
   chain : Chain
+  footerHash : ByteArray
   error : String
   signatures : UInt64
   bad : UInt64
@@ -1065,6 +1068,17 @@ structure Executed where
   a transaction that cannot be committed, one processed already, or the block past its cost limits, each a
   block Agave marks dead (`Options.cache`, not leading) -/
   invalid : String
+
+/-- The offline comparison is against the supplied block. It says nothing about finality. -/
+def Executed.mismatch (r : Executed) : String :=
+  if r.bad != 0 then "transaction signature checks failed"
+  else if r.footerHash.size != 32 then "no bank hash in the footer"
+  else if r.chain.bankHash != r.footerHash then "computed bank hash differs from the footer"
+  else ""
+
+/-- Only the caller chooses to continue diagnostics from the supplied hash. -/
+def Executed.continuation (r : Executed) (follow : Bool) : Chain :=
+  if follow && r.footerHash.size == 32 then { r.chain with bankHash := r.footerHash } else r.chain
 
 /-- Inflation as the features turned on after slot `since` leave it (`Features.inflation`). -/
 def inflationAfter (m : Snapshot.Manifest) (slots0 : Array UInt64) (since : UInt64) : ByteArray := Id.run do
@@ -1705,7 +1719,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
           while got.isNone do
             got ← x.hear.recv 1000
         drained := drained.push { x with queue := Array.emptyWithCapacity 4 }
-      return ⟨c, s!"transaction {t}: a worker did not hold an account it was to hold", 0, 0, Array.emptyWithCapacity 0, noStream, drained, ""⟩
+      return ⟨c, block.bankHash, s!"transaction {t}: a worker did not hold an account it was to hold", 0, 0, Array.emptyWithCapacity 0, noStream, drained, ""⟩
     -- (the machine as it is now: programs were registered while others were sent out)
     let receipt := if answered.size != 0 then Parallel.receiptOf answered { bank with machine := machine } else bank.process tx false
     if o.results then
@@ -1922,9 +1936,9 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
   -- them), and who made the previous block final (their roots advance)
   let certs := Alpenglow.parse block.certificates
   if certs.error != "" then
-    return ⟨c, certs.error, 0, 0, Array.emptyWithCapacity 0, noStream, pool, ""⟩
+    return ⟨c, block.bankHash, certs.error, 0, 0, Array.emptyWithCapacity 0, noStream, pool, ""⟩
   if certs.rewardSlot != 0 && certs.rewardSlot + 8 != slot then
-    return ⟨c, s!"its footer rewards slot {certs.rewardSlot}, which is not eight slots back", 0, 0, Array.emptyWithCapacity 0, noStream, pool, ""⟩
+    return ⟨c, block.bankHash, s!"its footer rewards slot {certs.rewardSlot}, which is not eight slots back", 0, 0, Array.emptyWithCapacity 0, noStream, pool, ""⟩
   -- (the vote accounts it credits, and for each the account and its state as the footer leaves it)
   let mut voteKeys : Array ByteArray := Array.emptyWithCapacity 1024
   let mut voteSlots : Array UInt64 := Array.replicate 4096 0
@@ -2067,7 +2081,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
   if o.timing then
     IO.println s!"timing: accounts read {usLoad / 1000} ms, transactions run {usRun / 1000} ms, changes kept {usKeep / 1000} ms, footer and closing {usFooter / 1000} ms, lattice hash {usHash / 1000} ms"
   let inner := Sha256.hash (c.bankHash ++ u64 signatures ++ block.blockhash)
-  let mut bankHash := Sha256.hash (inner ++ LtHash.bytes sum)
+  let bankHash := Sha256.hash (inner ++ LtHash.bytes sum)
   -- what the signature checkers found
   let waited ← Sys.nowUs
   let mut bad : UInt64 := 0
@@ -2083,15 +2097,13 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
       IO.println s!"footer: final slot {certs.finalSlot} ({certs.finalBits.size} bitmaps), reward slot {certs.rewardSlot} ({certs.rewardBits.size} bitmaps), leader reward {leaderReward} to {leaderCredited}, migration epoch {migrationEpoch}"
     IO.println s!"  bank hash  {Base58.encode bankHash}"
     IO.println s!"  the block's {Base58.encode block.bankHash}  {if bankHash == block.bankHash then "MATCH" else "(differs)"}{if hearChecker.size == 0 then "" else if bad == 0 then " · signatures valid" else s!" · {bad} SIGNATURES DO NOT VERIFY"}"
-  if o.follow && block.bankHash.size == 32 then
-    bankHash := block.bankHash
   -- the programs' machine code, kept within its budget (`Sbpf.Machine.trim`)
   machine := machine.trim codeBudget slot
   let next : Chain := ⟨slot, w.id, w.parent, block.parentId, bankHash, sum, block.blockhash, recent, supply, height, machine, manifest,
     leaderVotes, leaderCollectors, rankedOrder, rankedEpoch, owing, owingFrom, c.layers.push world.top, processed⟩
   if invalid != "" then
     IO.println s!"slot {slot}: not to be voted for: {invalid}"
-  return ⟨next, "", signatures, bad, kept, stream, pool, invalid⟩
+  return ⟨next, block.bankHash, "", signatures, bad, kept, stream, pool, invalid⟩
 
 /-- Position in `tree` of the chain of block `id` of `slot`, or `Sbpf.notFound`. -/
 def chainAt (tree : Array Chain) (slot : UInt64) (id : ByteArray) : Nat := Id.run do
@@ -2266,6 +2278,7 @@ def main : IO Unit := do
   -- for looking into a block that does not match: carry on from the block's own bank hash, so that what
   -- later blocks read of it (the slot hashes) is right and their transactions can still be compared
   let mut follow := false
+  let mut requireMatch := false
   -- say where each block's time went
   let mut timing := false
   let mut interpret := false
@@ -2287,6 +2300,9 @@ def main : IO Unit := do
       i := i + 1
     else if a == "--follow" then
       follow := true
+      i := i + 1
+    else if a == "--require-match" then
+      requireMatch := true
       i := i + 1
     else if a == "--timing" then
       timing := true
@@ -2347,6 +2363,10 @@ def main : IO Unit := do
       else
         fail s!"unknown option {a}\n{usage}"
       i := i + 2
+  if requireMatch && (live || follow || checkers == 0 || blocksDir == "") then
+    fail "--require-match needs offline --blocks and signature checks, without --live or --follow"
+  if live && follow then
+    fail "--follow is for offline replay only"
   if compact && stateDir != "" then
     compactLive stateDir
     if blocksDir == "" then
@@ -2563,7 +2583,7 @@ def main : IO Unit := do
   let mut invalid : UInt64 := 0
   let mut signers : Alpenglow.Signers := Alpenglow.signers 0 (Array.emptyWithCapacity 0)
   let mut certified : UInt64 := 0
-  let o : Options := ⟨live, lines, timing, follow, trace, traceSlot, cap, shadow != 0 || identityFile != "", false, stopFile, results⟩
+  let o : Options := ⟨live, lines, timing, trace, traceSlot, cap, shadow != 0 || identityFile != "", false, stopFile, results⟩
   -- ---- leading: the key, the schedule (who leads each slot), the epoch's nodes in turbine order and
   -- where they take shreds; the next block to make, on which chain, after which set of shreds, and when
   let leadSeed ← if identityFile != "" then Sys.readFile identityFile 64 else pure (Sha256.hash "a shadow leader".toUTF8)
@@ -2896,10 +2916,12 @@ def main : IO Unit := do
           signaturesChecked := signaturesChecked + r.signatures
         if r.error != "" then
           stopAt stopFile w.slot s!"slot {w.slot}: {r.error}"
+        if requireMatch && r.mismatch != "" then
+          fail s!"slot {w.slot}: {r.mismatch}"
         tell sock votes (executedEvent w (r.chain.bankHash == w.block.bankHash))
         if live && r.chain.bankHash != w.block.bankHash then
           stopAt stopFile w.slot s!"slot {w.slot}: its bank hash differs from the one its footer states, on slot {final.slot}. The state saved is that of slot {savedSlot}, and the blocks since are in {blocksDir}"
-        c := r.chain
+        c := r.continuation follow
       -- it is final: what it changed joins the final world, and of the chains executed ahead only those
       -- built on it stay
       let turned := c.manifest.epochStakes.size != final.manifest.epochStakes.size
