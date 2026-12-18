@@ -2,6 +2,14 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/revenue",
+      "destination": "https://amm.leanclient.app/revenue.html"
+    },
+    {
+      "source": "/api/revenue",
+      "destination": "https://amm.leanclient.app/api/revenue"
+    },
+    {
       "source": "/",
       "destination": "https://amm.leanclient.app/front.html"
     },
