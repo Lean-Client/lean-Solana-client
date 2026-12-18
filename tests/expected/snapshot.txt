@@ -21,6 +21,6 @@ one lamport more in one account: the accounts are not the ones the manifest desc
 one account given another owner: the accounts are not the ones the manifest describes
 a file's name altered: bad header at 87040
 the newest account file missing: the accounts are not the ones the manifest describes
-300 damaged manifests: 59 refused, 241 read, digest 8163432141824223669
+300 damaged manifests: 60 refused, 240 read, digest 9189180427337661184
 2000 records read at arbitrary offsets: 488 looked whole, none read past the end
 file names: true false false false false

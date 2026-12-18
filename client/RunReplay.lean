@@ -7,6 +7,8 @@ import Solana.Bank
 import Solana.Block
 import Solana.Accounts
 import Solana.Snapshot
+import Solana.SlotTiming
+import Solana.IntegerRewards
 import Solana.LtHash
 import Solana.LeaderSchedule
 import Solana.Alpenglow
@@ -208,6 +210,19 @@ def World.get (w : World) (key : ByteArray) : IO Sbpf.Account := do
   match w.recent key with
   | some a => return a
   | none => w.stored key
+
+def voteSchedule (world : World) (manifest : Snapshot.Manifest) (slot : UInt64) :
+    IO (Array (UInt64 × UInt64)) := do
+  -- Agave changes slot duration at epoch boundaries, including when
+  -- the feature was activated at genesis (activation slot zero).
+  let mut schedule : Array (UInt64 × UInt64) := Array.emptyWithCapacity 4
+  for gate in SlotTiming.gates do
+    let a ← world.get gate.1
+    if a.owner == Bank.featureProgram && a.lamports != 0 && a.data.size >= 9 && Wire.u8 a.data 0 == 1 then
+      let activation := Wire.u64 a.data 1
+      if activation <= slot then
+        schedule := schedule.push (SlotTiming.effective manifest.firstNormalSlot manifest.slotsPerEpoch activation, gate.2)
+  return schedule
 
 def heldSlots : Nat := 2097152
 
@@ -563,6 +578,11 @@ structure Staked where
   active : Bool
   validator : Nat
 
+def activeFromGenesis (world : World) (address : String) : IO Bool := do
+  let a ← world.get (Base58.decode address)
+  return a.owner == Bank.featureProgram && a.lamports != 0 && a.data.size >= 9 &&
+    Wire.u8 a.data 0 == 1 && Wire.u64 a.data 1 == 0
+
 /-- What the first block of `epoch` does before its transactions (`Solana.Epoch` has the arithmetic).
 `keys` are the addresses of all stake accounts that may be delegated, `supply` and `height` the lamports
 in existence and the number of blocks before this one, `blockhash` the parent block's. Returns the
@@ -716,7 +736,20 @@ def turn (world : World) (machine : Sbpf.Machine) (manifest : Snapshot.Manifest)
   record := Wire.putU64 (Wire.putU64 (Sbpf.zeros record 16) (Wire.u64 oldBudget.data 0)) (paid + incinerated + burned)
   writes := writes.push { oldRewards with data := record.push 1 }
   -- the new epoch's budget, from the supply as these rewards will leave it; the old one stays beside it
-  let budget := Epoch.budget manifest.inflation epoch manifest.slotsPerEpoch (supply + paid + stakeRewards)
+  let capital := supply + paid + stakeRewards
+  let mut budget : UInt64 := 0
+  if ← activeFromGenesis world "CJytyQPpbdLUwqyDHdDYxWK4p8opzVd1mXS1gP5NZgAX" then
+    let full ← activeFromGenesis world "DT4n6ABDqs6w4bnfwrXT9rsprcPf6cdDga1egctaPkLC"
+    let accelerated ← activeFromGenesis world "3jcLEDNBGKmoMcr92WadR7ZWKHqX52im2V7vRrrStz7v"
+    if !full || !accelerated || manifest.warmup then
+      fail "unsupported genesis inflation schedule"
+    let firstSlot := epoch * manifest.slotsPerEpoch
+    let timing ← voteSchedule world manifest firstSlot
+    match IntegerRewards.budget manifest.nsPerSlot timing firstSlot manifest.slotsPerEpoch capital with
+    | some reward => budget := reward
+    | none => fail "unsupported integer reward timing"
+  else
+    budget := Epoch.budget manifest.inflation epoch manifest.slotsPerEpoch capital
   let mut state := Wire.putU64 (Wire.putU64 (Wire.putU64 (ByteArray.emptyWithCapacity 49) budget) manifest.slotsPerEpoch) epoch
   state := if oldBudget.data.size >= 24 then state.push 1 ++ oldBudget.data.extract 0 24 else state.push 0
   writes := writes.push ⟨voteRewardAccount, Sbpf.systemProgram, machine.rentMinimum state.size, state, false⟩
@@ -816,6 +849,7 @@ structure Chain where
   /-- the validators of `rankedEpoch` in the order certificates name them -/
   ranked : Array Snapshot.Voter
   rankedEpoch : UInt64
+  schedule : Array (UInt64 × UInt64)
   /-- the stake rewards of the epoch that ended, while they are being paid (see `turn`) -/
   owing : ByteArray
   owingFrom : Array UInt64
@@ -1385,6 +1419,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
   let epoch := epochOf manifest slot
   -- the first block of an epoch settles the one that ended, and starts its own clock
   let turning := Wire.u64 oldClock.data 16 != epoch
+  let voteTimes ← if turning then voteSchedule world manifest slot else pure c.schedule
   let newClock := { oldClock with data := clockData slot (Wire.u64 oldClock.data (if turning then 32 else 8)) epoch (epoch + 1) (Wire.u64 oldClock.data 32) }
   height := height + 1
   -- The first block of an epoch turns on the features waiting, before anything else (`Features.activate`):
@@ -1942,8 +1977,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
         rankedOrder := Alpenglow.ranks stakes.voters
         rankedEpoch := stakes.epoch
       let ranked := rankedOrder
-      -- when the slot in question ended, counted back from when this block was produced (slots are 200 ms)
-      let nanos := block.producedAt - 200000000 * (slot - about)
+      let nanos := SlotTiming.timestamp manifest.nsPerSlot voteTimes about slot block.producedAt
       let inflation ← world.get voteRewardAccount
       let mut possible : UInt64 := 0
       let mut perEpoch : UInt64 := 0
@@ -2088,7 +2122,7 @@ def step (base : World) (c : Chain) (w : Waiting) (o : Options) (firstBlock : Bo
   -- the programs' machine code, kept within its budget (`Sbpf.Machine.trim`)
   machine := machine.trim codeBudget slot
   let next : Chain := ⟨slot, w.id, w.parent, block.parentId, bankHash, sum, block.blockhash, recent, supply, height, machine, manifest,
-    leaderVotes, leaderCollectors, rankedOrder, rankedEpoch, owing, owingFrom, c.layers.push world.top, processed⟩
+    leaderVotes, leaderCollectors, rankedOrder, rankedEpoch, voteTimes, owing, owingFrom, c.layers.push world.top, processed⟩
   if invalid != "" then
     IO.println s!"slot {slot}: not to be voted for: {invalid}"
   return ⟨next, "", signatures, bad, kept, stream, pool, invalid⟩
@@ -2506,8 +2540,9 @@ def main : IO Unit := do
   manifest := { manifest with inflation := inflationAfter manifest featureSlots manifest.slot }
   let machine := { Sbpf.Machine.create ⟨0, 0, 0, 0, 0⟩ 200000 with interpret := interpret, features := features }
   -- the last block known to be final, and the blocks executed since that are not yet known to be
+  let schedule ← voteSchedule world manifest slot
   let mut final : Chain := ⟨slot, ByteArray.empty, 0, ByteArray.empty, bankHash, sum, latest, recent, supply, height, machine, manifest,
-    LeaderSchedule.table manifest 1, LeaderSchedule.table manifest 2, Array.emptyWithCapacity 0, 0, owing, owingFrom, Array.emptyWithCapacity 0,
+    LeaderSchedule.table manifest 1, LeaderSchedule.table manifest 2, Array.emptyWithCapacity 0, 0, schedule, owing, owingFrom, Array.emptyWithCapacity 0,
     Array.emptyWithCapacity 151⟩
   let mut tree : Array Chain := Array.emptyWithCapacity 16
   IO.println s!"state        slot {slot}, bank hash {Base58.encode bankHash}"

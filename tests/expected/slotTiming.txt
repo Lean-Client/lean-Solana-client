@@ -1,0 +1,5 @@
+slot 12 as of 13: 1797380936
+31 and 32: 500000000
+mixed reductions: 7300
+warmup: 32 96 224 432224
+clamp: 0, no change: 500
