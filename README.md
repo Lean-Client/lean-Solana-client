@@ -502,6 +502,8 @@ slot 474768099: 109 blocks executed, every bank hash matching · 125 ms a block 
 
 The first block of epoch 1099 matched the first time it ran; so did each of the 522 blocks that paid the rewards. Reading the stake accounts takes about 20 seconds, once a day.
 
+The [epoch 1114 replay record](docs/replay/480816000/) includes the starting bank hashes, both ranked signer tables and an offline verifier. It also explains which records are missing for an independent finality check.
+
 ### Certificates
 
 Under Alpenglow a block is final when validators holding four fifths of the stake have voted for it, or three fifths have and three fifths have voted that its slot is final. They sign with BLS keys, whose signatures add: a certificate is one signature (96 bytes) and a bitmap of who signed, and checking it is two pairings whoever signed. Until this was written the executor took a leader's word that such a certificate existed. Now it checks ([`lib/Crypto/Bls12381.lean`](lib/Crypto/Bls12381.lean), [`tests/bls.lean`](tests/bls.lean)):
