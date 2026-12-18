@@ -62,9 +62,10 @@ def genuine (p me : ByteArray) (nowMs : UInt64) : Bool :=
   p.size >= 144 && p.extract 100 132 == me && (if t > nowMs then t - nowMs else nowMs - t) <= 600000
     && Ed25519.verify (p.extract 68 100) (p.extract 4 68) (p.extract 0 4 ++ p.extract 68 p.size)
 
-/-- A pong is to be believed: its sender signed the hash it holds. -/
+/-- Check the repair discriminator separately. The signature covers only the hash, and a
+gossip pong has the same signed fields under a different discriminator. -/
 def pongGenuine (p : ByteArray) : Bool :=
-  p.size == 132 && Ed25519.verify (p.extract 4 36) (p.extract 68 132) (p.extract 36 68)
+  p.size == 132 && Wire.u32 p 0 == 7 && Ed25519.verify (p.extract 4 36) (p.extract 68 132) (p.extract 36 68)
 
 /-- A ping that a request of kind `asked` calls for (kind 0 for shreds, 1 for ancestors' hashes, 2 for a
 block's parts by id): this node, a token, and the token signed. -/

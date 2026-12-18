@@ -1,0 +1,4 @@
+repair pings: true
+signed reply: true
+distinct kinds: true
+wrong sizes, tags and damaged fields refused: true
