@@ -415,3 +415,28 @@ def main : IO Unit := do
   -- garbage is not a program
   let junk := Sbpf.load (Sbpf.zeros ByteArray.empty 100)
   IO.println s!"junk: '{junk.error}'"
+
+  -- Pay the first log exactly, then fail the next
+  -- one inside the syscall. A paid entry must survive a later failure.
+  for id in #[Sbpf.sysLog, Sbpf.sysLog64, Sbpf.sysLogPubkey, Sbpf.sysLogUnits, Sbpf.sysLogData] do
+    let p := withCalls (Hex.decode ("b702000000000000" ++ -- r2 = 0 (empty text / empty field array)
+      "850000000000000085000000000000009500000000000000")) #[1, 2] #[id, id]
+    let short := Sbpf.process ((Sbpf.Machine.create clock 101).add programId p) #[] programId #[] ByteArray.empty
+    let exact := Sbpf.process ((Sbpf.Machine.create clock 102).add programId p) #[] programId #[] ByteArray.empty
+    let second := Sbpf.process ((Sbpf.Machine.create clock 202).add programId p) #[] programId #[] ByteArray.empty
+    let both := Sbpf.process ((Sbpf.Machine.create clock 204).add programId p) #[] programId #[] ByteArray.empty
+    IO.println s!"log budgets: {short.status == Sbpf.meterExceeded && short.units == 101 && short.logs.size == 0}, {exact.logs.size}, {second.status == Sbpf.meterExceeded && second.units == 202 && second.logs.size == 1 && (id != Sbpf.sysLogUnits || second.logs[0]! == "consumption: 100 units remaining")}, {both.logs.size}"
+    if id == Sbpf.sysLogUnits then
+      for line in exact.logs do
+        IO.println line
+  -- One 3-byte field at [r1+16] with a descriptor stored in the input.
+  -- With no accounts, that descriptor is the first 16 bytes of instruction data.
+  let event := withCalls (Hex.decode ("bf21000000000000" ++ -- r1 = r2
+    "b70200000100000085000000000000009500000000000000")) #[2] #[Sbpf.sysLogData]
+  let payload := le64 (Sbpf.inputStart + 32) ++ le64 3 ++ "abc".toUTF8
+  for n in #[(205 : UInt64), 206, 207] do
+    let result := Sbpf.process ((Sbpf.Machine.create clock n).add programId event) #[] programId #[] payload
+    IO.println s!"data budget {n}: {result.units}, {result.logs.size}, {result.status == Sbpf.meterExceeded}"
+  let huge := withCalls (Hex.decode "b7020000ffffffff85000000000000009500000000000000") #[1] #[Sbpf.sysLog]
+  let exhausted := Sbpf.process ((Sbpf.Machine.create clock 200).add programId huge) #[] programId #[] ByteArray.empty
+  IO.println s!"oversized log: {exhausted.status == Sbpf.meterExceeded && exhausted.units == 200 && exhausted.logs.size == 0}"

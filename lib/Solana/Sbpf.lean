@@ -603,21 +603,27 @@ partial def runProgram (m : Machine) (st0 : State) (loaded : Program) (programId
           let a4 := regs[4]'(by decide)
           let a5 := regs[5]'(by decide)
           let mut result : UInt64 := 0
+          -- Debit the log before reading memory or making a line visible.
+          -- The requested byte count can be any u64, so compare against
+          -- the remaining budget before adding it to the meter.
+          if id == sysLog || id == sysLog64 || id == sysLogPubkey || id == sysLogUnits || id == sysLogData then
+            let cost := if id == sysLog && a2 > 100 then a2 else 100
+            if cost > budget - units then
+              units := budget
+              status := meterExceeded
+              break
+            units := units + cost
           if id == sysLog then
-            units := units + (if a2 > 100 then a2 else 100)
             match readBytes p mem input a1 a2 with
             | none => status := accessViolation
             | some text => logs := logs.push (printable text)
           else if id == sysLog64 then
-            units := units + 100
             logs := logs.push s!"{hex64 a1}, {hex64 a2}, {hex64 a3}, {hex64 a4}, {hex64 a5}"
           else if id == sysLogPubkey then
-            units := units + 100
             match readBytes p mem input a1 32 with
             | none => status := accessViolation
             | some key => logs := logs.push (Base58.encode key)
           else if id == sysLogUnits then
-            units := units + 100
             logs := logs.push s!"consumption: {budget - units} units remaining"
           else if id == sysMemcpy || id == sysMemmove then
             units := units + memCost a3
@@ -1058,16 +1064,37 @@ partial def runProgram (m : Machine) (st0 : State) (loaded : Program) (programId
               else
                 status := accessViolation
           else if id == sysLogData then
-            -- binary data for whoever reads the logs (Anchor's events): a1 points at (address, length) pairs
-            units := units + 100 + 100 * a2
-            match readSlices p mem input a1 a2 with
-            | none => status := accessViolation
-            | some fields =>
-              let mut line := "data:"
-              for field in fields do
-                units := units + field.size.toUInt64
-                line := line ++ " " ++ Base64.encode field
-              logs := logs.push line
+            -- The base charge is already paid. Check the descriptor array
+            -- first, then charge for all descriptors and payload bytes
+            -- before reading or encoding a field. Keep readSlices' 64-item cap.
+            if a2 > 64 then
+              status := accessViolation
+            else if a2 == 0 then
+              logs := logs.push "data:"
+            else
+              match readBytes p mem input a1 (16 * a2) with
+              | none => status := accessViolation
+              | some descriptors =>
+                if 100 * a2 > budget - units then
+                  units := budget
+                  status := meterExceeded
+                  break
+                units := units + 100 * a2
+                for i in [0:a2.toNat] do
+                  let len := Wire.u64 descriptors (16 * i + 8)
+                  if len > budget - units then
+                    units := budget
+                    status := meterExceeded
+                    break
+                  units := units + len
+                if status == finished then
+                  match readSlices p mem input a1 a2 with
+                  | none => status := accessViolation
+                  | some fields =>
+                    let mut line := "data:"
+                    for field in fields do
+                      line := line ++ " " ++ Base64.encode field
+                    logs := logs.push line
           else if id == sysRemaining then
             units := units + 100
             result := budget - units
