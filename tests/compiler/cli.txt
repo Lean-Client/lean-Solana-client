@@ -64,3 +64,7 @@ umask-077          @umask=077 -I rt -o @OUT -m @MAP @D/hello.lean
 module-is-directory  -I rt -o @OUT @D/dirmod/E.lean
 # a program at the edge of what compiles: 1,000 variables in scope (the limit is 1,024)
 lets1000           -I rt -o @OUT @D/lets1000.lean
+# Only sound inferences can satisfy the strict build flags.
+pattern-strict     -I rt -o @OUT --whole --proven "" @D/prover/large_pattern.lean
+index-strict       -I rt -o @OUT --whole --kernel "" @D/prover/index_factors.lean
+index-scaled       -I rt -o @OUT --kernel scaled @D/prover/index_factors.lean

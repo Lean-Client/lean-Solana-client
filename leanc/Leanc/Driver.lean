@@ -73,7 +73,7 @@ def usage : ByteArray :=
   "  -m FILE   write the address of every function to FILE (for reading a profile)\n".toUTF8 ++
   "  --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire\n".toUTF8 ++
   "  --unproven PREFIX  list the checks in the functions so named that are not (\"\" for all)\n".toUTF8 ++
-  "  --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel\n".toUTF8 ++
+  "  --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)\n".toUTF8 ++
   "  --whole            prove across functions too: what callers pass and what is returned (slower)\n".toUTF8 ++
   "  --keep-checks      emit the proven checks all the same: one that fires is a wrong proof\n".toUTF8
 
@@ -120,11 +120,12 @@ partial def loadFile (p0 : Prog) (ld0 : Array Name) (dirs : Array ByteArray) (pa
   return (p, ld)
 end
 
-/-- `leanc: X proven never to fail: D of T (by Lean's kernel: K)`. -/
+/-- Count source bounds separately from checks discharged by leanc. -/
 def statLine (b : ByteArray) (what : ByteArray) (pr : ProveOut) (k : Nat) : ByteArray :=
   let b := Bytes.dec (b ++ "leanc: ".toUTF8 ++ what ++ " proven never to fail: ".toUTF8) pr.done[k]!
   let b := Bytes.dec (b ++ " of ".toUTF8) pr.total[k]!
-  Bytes.dec (b ++ " (by Lean's kernel: ".toUTF8) pr.byKernel[k]! ++ ")\n".toUTF8
+  let b := Bytes.dec (b ++ " (source bounds: ".toUTF8) pr.bySource[k]!
+  Bytes.dec (b ++ ", inferred: ".toUTF8) (pr.done[k]! - pr.bySource[k]!) ++ ")\n".toUTF8
 
 /-- The whole compiler: the exit status. -/
 def run (args : Array ByteArray) : IO UInt32 := do

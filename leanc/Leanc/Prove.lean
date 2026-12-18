@@ -890,10 +890,18 @@ partial def Pv.callees (pv0 : Pv) (p : Prog) (f : Nat) (e : Nat) : Pv := Id.run 
 partial def Prove.belowIndex (p : Prog) (k0 : ByteArray) (e : Nat) : ByteArray :=
   let x := p.expr e
   if x.kind != EK.op || (p.ty (p.tyStrip x.ty)).kind != TK.nat || (x.op != Op.add && x.op != Op.mul) then k0
-  else Prove.belowIndex p (Prove.belowIndex p (k0.set! e 1) (x.argAt 0)) (x.argAt 1)
+  else
+    -- Each summand is bounded by the sum. A factor is bounded by the product
+    -- only when the other factor is positive. Only use literal evidence here.
+    let a := p.expr (x.argAt 0)
+    let b := p.expr (x.argAt 1)
+    let k := k0.set! e 2
+    let k := if x.op == Op.add || (b.kind == EK.int && b.num != 0) then
+      Prove.belowIndex p k (x.argAt 0) else k
+    if x.op == Op.add || (a.kind == EK.int && a.num != 0) then
+      Prove.belowIndex p k (x.argAt 1) else k
 
-/-- Inside an index Lean's kernel proved below an array's size, every sum and product on the way down
-is at most the index. -/
+/-- Derive Nat bounds from an index with a source proof. -/
 partial def Prove.kernelSums (p : Prog) (k0 : ByteArray) (e : Nat) : ByteArray := Id.run do
   if e == 0 then
     return k0
@@ -954,20 +962,16 @@ def Prove.tallyOne (po0 : ProveOut) (p : Prog) (o : Options) (e k : Nat) (name f
   let mut po := { po0 with total := Array.empty }
   po := { po with total := Prove.bump tt k }
   let safe := po.safe[e]!
-  if k == 3 && safe == 1 then   -- Lean refuses a match that misses a case, and its kernel checks the match it builds
-    let kb := po.kernel
-    po := { po with kernel := ByteArray.empty }
-    po := { po with kernel := kb.set! e 1 }
   let kern := po.kernel[e]! != 0
-  if kern then
-    let b := po.byKernel
-    po := { po with byKernel := Array.empty }
-    po := { po with byKernel := Prove.bump b k }
+  if po.kernel[e]! == 1 then
+    let b := po.bySource
+    po := { po with bySource := Array.empty }
+    po := { po with bySource := Prove.bump b k }
   let pos := Bytes.dec (file.push 58) (p.expr e).line
   let tail := Prove.kindName k ++ " (in ".toUTF8 ++ name ++ ")\n".toUTF8
   if k <= 1 && !kern && Prove.anyPrefix name o.kernel && (k == 0 || safe != 1) then   -- a bound Lean's kernel should have checked, or a sum leanc could not show
     po := { po with missed := po.missed + 1 }
-    LeancHost.err (pos ++ ": not proven by Lean's kernel: ".toUTF8 ++ tail)
+    LeancHost.err (pos ++ ": unmet --kernel requirement: ".toUTF8 ++ tail)
   if safe == 1 || kern then
     let d := po.done
     po := { po with done := Array.empty }

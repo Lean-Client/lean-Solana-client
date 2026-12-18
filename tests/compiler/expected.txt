@@ -8,7 +8,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == unknown-option  exit 2
@@ -21,7 +21,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == single-dash  exit 2
@@ -34,7 +34,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == no-input  exit 2
@@ -47,7 +47,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == o-without-value  exit 2
@@ -60,7 +60,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == I-without-value  exit 2
@@ -73,7 +73,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == m-without-value  exit 2
@@ -86,7 +86,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == proven-without-value  exit 2
@@ -99,7 +99,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == kernel-without-value  exit 2
@@ -112,7 +112,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == unproven-without-value  exit 2
@@ -125,7 +125,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == seventeen-proven  exit 2
@@ -138,7 +138,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == seventeen-kernel  exit 2
@@ -151,7 +151,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == help  exit 2
@@ -164,7 +164,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == v-joined  exit 2
@@ -177,18 +177,18 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == I-joined  exit 0  output 755
 == I-order  exit 0  output 755
 == options-after-input  exit 0  output 755
 | leanc: @OUT: N functions, N constants, N bytes
-| leanc: array accesses proven never to fail: N of N (by Lean's kernel: N)
-| leanc: Nat operations proven never to fail: N of N (by Lean's kernel: N)
-| leanc: Option.get! proven never to fail: N of N (by Lean's kernel: N)
-| leanc: matches proven never to fail: N of N (by Lean's kernel: N)
-| leanc: panic! proven never to fail: N of N (by Lean's kernel: N)
+| leanc: array accesses proven never to fail: N of N (source bounds: N, inferred: N)
+| leanc: Nat operations proven never to fail: N of N (source bounds: N, inferred: N)
+| leanc: Option.get! proven never to fail: N of N (source bounds: N, inferred: N)
+| leanc: matches proven never to fail: N of N (source bounds: N, inferred: N)
+| leanc: panic! proven never to fail: N of N (source bounds: N, inferred: N)
 == last-input-wins  exit 0  output 755
 == last-o-wins  exit 0  output 755
 == sixteen-proven  exit 1
@@ -201,22 +201,22 @@
 | tests/compiler/checks.lean:7: not proven: Nat within 64 bits (in Chk.sum)
 | leanc: error: N checks that had to be proven are not
 == kernel-prefix-fails  exit 1
-| tests/compiler/checks.lean:9: not proven by Lean's kernel: index within bounds (in Chk.get)
+| tests/compiler/checks.lean:9: unmet --kernel requirement: index within bounds (in Chk.get)
 | leanc: error: N checks that had to be proven are not
 == proven-and-kernel  exit 1
-| tests/compiler/checks.lean:7: not proven by Lean's kernel: Nat within 64 bits (in Chk.sum)
+| tests/compiler/checks.lean:7: unmet --kernel requirement: Nat within 64 bits (in Chk.sum)
 | tests/compiler/checks.lean:7: not proven: Nat within 64 bits (in Chk.sum)
-| tests/compiler/checks.lean:7: not proven by Lean's kernel: index within bounds (in Chk.sum)
-| tests/compiler/checks.lean:9: not proven by Lean's kernel: index within bounds (in Chk.get)
+| tests/compiler/checks.lean:7: unmet --kernel requirement: index within bounds (in Chk.sum)
+| tests/compiler/checks.lean:9: unmet --kernel requirement: index within bounds (in Chk.get)
 | tests/compiler/checks.lean:9: not proven: index within bounds (in Chk.get)
 | leanc: error: N checks that had to be proven are not
 == verbose-map  exit 0  output 755  map 644
 | leanc: @OUT: N functions, N constants, N bytes
-| leanc: array accesses proven never to fail: N of N (by Lean's kernel: N)
-| leanc: Nat operations proven never to fail: N of N (by Lean's kernel: N)
-| leanc: Option.get! proven never to fail: N of N (by Lean's kernel: N)
-| leanc: matches proven never to fail: N of N (by Lean's kernel: N)
-| leanc: panic! proven never to fail: N of N (by Lean's kernel: N)
+| leanc: array accesses proven never to fail: N of N (source bounds: N, inferred: N)
+| leanc: Nat operations proven never to fail: N of N (source bounds: N, inferred: N)
+| leanc: Option.get! proven never to fail: N of N (source bounds: N, inferred: N)
+| leanc: matches proven never to fail: N of N (source bounds: N, inferred: N)
+| leanc: panic! proven never to fail: N of N (source bounds: N, inferred: N)
 == default-include  exit 1
 | tests/compiler/fakert/Rt.lean:4:0: error: duplicate definition 'Rt.nothing'
 == absolute-input  exit 0  output 755
@@ -249,7 +249,7 @@
 |   -m FILE   write the address of every function to FILE (for reading a profile)
 |   --proven PREFIX    fail unless every runtime check in the functions so named is proven never to fire
 |   --unproven PREFIX  list the checks in the functions so named that are not ("" for all)
-|   --kernel PREFIX    fail unless every bounds check in the functions so named carries a proof (a[i], a[i]'h) for Lean's kernel
+|   --kernel PREFIX    require source bounds and proven Nat operations (check proofs separately with Lean)
 |   --whole            prove across functions too: what callers pass and what is returned (slower)
 |   --keep-checks      emit the proven checks all the same: one that fires is a wrong proof
 == thirty-no-input  exit 1
@@ -263,6 +263,13 @@
 == umask-077  exit 0  output 700  map 600
 == module-is-directory  exit 0  output 755
 == lets1000  exit 0  output 755
+== pattern-strict  exit 1
+| tests/compiler/prover/large_pattern.lean:4: not proven: Nat within 64 bits (in grow)
+| leanc: error: N checks that had to be proven are not
+== index-strict  exit 1
+| tests/compiler/prover/index_factors.lean:6: unmet --kernel requirement: Nat within 64 bits (in lookup)
+| leanc: error: N checks that had to be proven are not
+== index-scaled  exit 0  output 755
 == neg/ImportBack  exit 1
 | tests/compiler/neg/ImportBack.lean:3:0: error: duplicate definition 'fromBack'
 == neg/OrderBad  exit 1
@@ -594,6 +601,62 @@
 == prover/block_return_dead.whole.keep  exit 0  output 755
 -- run  exit 101
 | leanc panic: index out of bounds (line 7)
+== prover/index_factors  exit 0  output 755
+-- run  exit 101
+> 3
+> 3
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 6)
+== prover/index_factors.whole  exit 0  output 755
+-- run  exit 101
+> 3
+> 3
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 6)
+== prover/index_factors.keep  exit 0  output 755
+-- run  exit 101
+> 3
+> 3
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 6)
+== prover/index_factors.whole.keep  exit 0  output 755
+-- run  exit 101
+> 3
+> 3
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 6)
+== prover/index_zero  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 3)
+== prover/index_zero.whole  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 3)
+== prover/index_zero.keep  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 3)
+== prover/index_zero.whole.keep  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 3)
+== prover/large_pattern  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 4)
+== prover/large_pattern.whole  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 4)
+== prover/large_pattern.keep  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 4)
+== prover/large_pattern.whole.keep  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 4)
+== prover/pattern_boundary  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 4)
+== prover/pattern_boundary.whole  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 4)
+== prover/pattern_boundary.keep  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 4)
+== prover/pattern_boundary.whole.keep  exit 0  output 755
+-- run  exit 101
+| leanc panic: Nat overflow (leanc represents Nat as an unsigned 64-bit word) (line 4)
 == prover/product_bound  exit 0  output 755
 -- run  exit 101
 | leanc panic: index out of bounds (line 8)

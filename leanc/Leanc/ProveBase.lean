@@ -802,7 +802,9 @@ partial def Pv.bind (pv0 : Pv) (p : Prog) (pat : Nat) (v : Array UInt64) : Pv :=
   let mut pv := pv0
   if x.kind == PK.var then
     pv := pv.curSet x.var v
-  else if x.kind == PK.int then
+  -- Keep patterns in the same range as literal forms in Pv.leaf. Lin treats the
+  -- high bit as a sign, so a large Nat pattern could contradict nonnegativity.
+  else if x.kind == PK.int && x.num < Lin.big then
     pv := (pv.factLe v (Lin.const x.num) 0).factLe (Lin.const x.num) v 0
   else if x.kind == PK.ctor then
     for k in [0:x.sub.size] do

@@ -165,7 +165,7 @@ structure Prog where
   globals : Array Global
   exprs : Array Expr
   pats : Array Pat
-  kernel : ByteArray         -- per expression: the source proves this access
+  kernel : ByteArray         -- per expression: 1 source bound, 2 in range by construction
   strs : Array ByteArray     -- string literals, in order of first occurrence (ids from 0)
   work : Array Nat           -- functions in queue order = code order
   gwork : Array Nat          -- constants, in the order their initialisers were completed
@@ -200,11 +200,11 @@ structure LiveOut where
 
 structure ProveOut where
   safe : ByteArray           -- per expression: 0 not examined, 1 proven, 2 not proven
-  kernel : ByteArray         -- Prog.kernel plus what the prover adds
+  kernel : ByteArray         -- Prog.kernel plus derived index arithmetic (2)
   reached : ByteArray        -- per function
   total : Array Nat          -- the five kinds of check
   done : Array Nat
-  byKernel : Array Nat
+  bySource : Array Nat
   missed : Nat
   deriving Inhabited
 
