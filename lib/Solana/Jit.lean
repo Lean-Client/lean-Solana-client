@@ -178,12 +178,14 @@ def rm (b : ByteArray) (w op reg base disp : UInt64) : ByteArray :=
   let b := if low == 4 then b.push 0x24 else b
   if mode == 0x40 then b.push disp.toUInt8 else if mode == 0x80 then Fast.push32 b disp else b
 
-/-- `op reg, [base + index * 2^scale + disp]`, the displacement always four bytes. -/
+/-- `op reg, [base + index * 2^scale + disp]`. -/
 def rx (b : ByteArray) (w op reg base index scale disp : UInt64) : ByteArray :=
   let b := opcode (lead b w reg index base) op
-  let b := b.push (((reg &&& 7) <<< 3) ||| 0x84).toUInt8
-  let b := b.push ((scale <<< 6) ||| ((index &&& 7) <<< 3) ||| (base &&& 7)).toUInt8
-  Fast.push32 b disp
+  let low := base &&& 7
+  let mode : UInt64 := if disp == 0 && low != 5 then 0 else if disp + 128 < 256 then 0x40 else 0x80
+  let b := b.push (mode ||| ((reg &&& 7) <<< 3) ||| 4).toUInt8
+  let b := b.push ((scale <<< 6) ||| ((index &&& 7) <<< 3) ||| low).toUInt8
+  if mode == 0x40 then b.push disp.toUInt8 else if mode == 0x80 then Fast.push32 b disp else b
 
 /-- Add (0), or (1), and (4), subtract (5), exclusive or (6), compare (7) a constant to a register. -/
 def ri (b : ByteArray) (w ext reg imm : UInt64) : ByteArray :=
@@ -225,8 +227,9 @@ def jumpTo (b : ByteArray) (target : Nat) : ByteArray :=
   let b := jump b
   aim b (b.size - 4) target
 
-/-- A word of `cpu`, as a displacement from rbp. -/
-@[inline] def slot (i : Nat) : UInt64 := (8 * i).toUInt64
+/-- A word of `cpu`, as a displacement from rbp (`rbp = cpu + 208`, so `r10`, control words, `cLow`, `cBase`,
+and all four widths of `cRead` fit in 1-byte `disp8`). -/
+@[inline] def slot (i : Nat) : UInt64 := (8 * i).toUInt64 - 208
 
 -- ------------------------------------------------------------ what can be translated
 
@@ -337,9 +340,9 @@ def runLength (code syscalls calls : Array UInt64) (starts : ByteArray) (count p
 -- ------------------------------------------------------------ pieces of code
 
 /-- Leaves in rax the machine address of the bytes at sBPF address `base + off` (`base` a register,
-10 included), having checked that `2^width` of them can be read (or written). The two jumps taken when they
-cannot are at `faultA` and `faultB` bytes before the end of what is emitted. -/
-def address (b : ByteArray) (base off width : UInt64) (write : Bool) : ByteArray :=
+10 included), having checked that `2^width` of them can be read (or written). Returns `(b, siteA, siteB)`
+where `siteA` is the jump site for region > 4 and `siteB` is the jump site for out-of-stretch. -/
+def address (b : ByteArray) (base off width : UInt64) (write : Bool) : ByteArray × Nat × Nat :=
   let b := if base == 10 then rm b 1 0x8B rax rbp (slot 10) else b
   let from_ := if base == 10 then rax else hostOf base
   let b := if off == 0 then (if base == 10 then b else rr b 1 0x89 from_ rax) else rm b 1 0x8D rax from_ off
@@ -347,14 +350,37 @@ def address (b : ByteArray) (base off width : UInt64) (write : Bool) : ByteArray
   let b := (rr b 1 0xC1 5 rdx).push 32                          -- shr rdx, 32: the region
   let b := (rr b 1 0x83 7 rdx).push 4                           -- cmp rdx, 4
   let b := jumpIf b 7
+  let siteA := b.size - 4
   let b := rr b 0 0x89 rax rax                                  -- mov eax, eax: the offset in the region
   let b := rx b 1 0x2B rax rbp rdx 3 (slot cLow)                -- sub rax, [low]
   let b := rx b 1 0x3B rax rbp rdx 3 (slot (if write then cWrite else cRead) + 40 * width)
   let b := jumpIf b 3
-  rx b 1 0x03 rax rbp rdx 3 (slot cBase)                        -- add rax, [base]
+  let siteB := b.size - 4
+  let b := rx b 1 0x03 rax rbp rdx 3 (slot cBase)               -- add rax, [base]
+  (b, siteA, siteB)
 
-def faultA : Nat := 36
-def faultB : Nat := 12
+/-- Leaves in rax the machine address `host(base + minOff) + span` (`base` a register, 10 included),
+having checked that all `span` bytes `[base + minOff, base + minOff + span)` can be read (or written)
+in one region (`1 <= span <= 4096`). Returns `(b, siteRegion, siteLow, siteSpan)`. -/
+def addressWindow (b : ByteArray) (base minOff span : UInt64) (write : Bool) : ByteArray × Nat × Nat × Nat :=
+  let b := if base == 10 then rm b 1 0x8B rax rbp (slot 10) else b
+  let from_ := if base == 10 then rax else hostOf base
+  let b := if minOff == 0 then (if base == 10 then b else rr b 1 0x89 from_ rax) else rm b 1 0x8D rax from_ minOff
+  let b := rr b 1 0x89 rax rdx                                  -- mov rdx, rax
+  let b := (rr b 1 0xC1 5 rdx).push 32                          -- shr rdx, 32: the region
+  let b := (rr b 1 0x83 7 rdx).push 4                           -- cmp rdx, 4
+  let b := jumpIf b 7
+  let siteRegion := b.size - 4
+  let b := rr b 0 0x89 rax rax                                  -- mov eax, eax: 32-bit offset in region
+  let b := rx b 1 0x2B rax rbp rdx 3 (slot cLow)                -- sub rax, [low]
+  let b := jumpIf b 2                                           -- jb: off < cLow
+  let siteLow := b.size - 4
+  let b := ri b 1 0 rax span                                    -- add rax, span
+  let b := rx b 1 0x3B rax rbp rdx 3 (slot (if write then cWrite else cRead))
+  let b := jumpIf b 7                                           -- ja: rel + span > len
+  let siteSpan := b.size - 4
+  let b := rx b 1 0x03 rax rbp rdx 3 (slot cBase)               -- add rax, [base]
+  (b, siteRegion, siteLow, siteSpan)
 
 /-- Notes a way out: the jump whose last four bytes are at `site` leaves for the interpreter at
 instruction `pc`, with `uncounted` instructions of the block counted and not run. -/
@@ -394,6 +420,9 @@ def pushFrame (b : ByteArray) (next : UInt64) (own : Bool) : ByteArray := Id.run
 /-- Where the code that looks through the spare stretches is, for each width and for reading or writing
 (written with the way in, `entry`). -/
 def sparesAt (log : UInt64) (write : Bool) : Nat := (2048 + 192 * (2 * log + (if write then 1 else 0))).toNat
+
+/-- Where the code that looks through the spare stretches for a whole byte span (`rdx` bytes) sits. -/
+def sparesRangeAt (write : Bool) : Nat := if write then 3840 else 3584
 
 /-- A call, emitted at the end of `b` (to be written `at_` bytes into the stretch), to `target` there. -/
 def callAbs (b : ByteArray) (at_ target : Nat) : ByteArray :=
@@ -463,7 +492,8 @@ def entry (count : Nat) (roRegion : UInt64) : ByteArray × Nat × Nat := Id.run 
   b := (b.push 0x53).push 0x55
   for r in [12:16] do
     b := (b.push 0x41).push (0x50 + r - 8).toUInt8
-  b := rr b 1 0x89 rdi rbp
+  b := rm b 1 0x8D rbp rdi 208                                  -- lea rbp, [rdi + 208]
+  b := ri b 1 5 4 40                                            -- sub rsp, 40 (scratch slots + 16-byte align)
   for r in [0:5] do
     b := rm b 1 0x8B rax rbp (slot (cOffset + r))
     b := rr b 1 0x01 (if r.toUInt64 == roRegion then rdx else rsi) rax
@@ -498,6 +528,7 @@ def entry (count : Nat) (roRegion : UInt64) : ByteArray × Nat × Nat := Id.run 
   for g in [0:10] do
     b := rm b 1 0x89 (hostOf g.toUInt64) rbp (slot g)
   b := rm b 1 0x89 r15 rbp (slot cUnits)
+  b := ri b 1 0 4 40                                            -- add rsp, 40
   for r in [0:4] do
     b := (b.push 0x41).push (0x5F - r).toUInt8
   b := ((b.push 0x5D).push 0x5B).push 0xC3
@@ -615,7 +646,7 @@ def memCall (b0 : ByteArray) (id : UInt64) : ByteArray × Array Nat := Id.run do
     b := aim b done b.size
     b := rm b 0 0x89 rax rbx 0
     b := rr b 1 0x89 rbx rdi
-    b := Fast.push32 (rr b 1 0x81 0 rdi) 4
+    b := ri b 1 0 rdi 4
     b := stackWritten b rdi
   else
     -- where the bytes go (r1), and for a copy where they come from (r2)
@@ -696,7 +727,204 @@ def withSpares (head : ByteArray) : ByteArray := Id.run do
       b := rr b 1 0x89 rdx rax
       b := loadConstant b rdx 4
       b := (b.push 0xF8).push 0xC3                                -- clc; ret
+  for hw : wk in [0:2] do
+    let write := wk == 1
+    b := Fast.pushZeros b (sparesRangeAt write - b.size)
+    b := (b.push 0x51).push 0x57                                  -- push rcx; push rdi
+    b := rm b 1 0x03 rax rbp (slot (cLow + 4))
+    let mut hits : Array Nat := Array.emptyWithCapacity 3
+    for j in [0:3] do
+      b := rr b 1 0x89 rax rcx
+      b := rm b 1 0x2B rcx rbp (slot (winAt j))
+      b := rm b 1 0x8B rdi rbp (slot (winAt j + (if write then 7 else 3)))
+      b := rr b 1 0x39 rdi rcx
+      b := jumpIf b 3
+      let miss := b.size - 4
+      b := rr b 1 0x29 rcx rdi
+      b := rr b 1 0x39 rdx rdi
+      b := jumpIf b 3
+      hits := hits.push (b.size - 4)
+      b := aim b miss b.size
+    b := (((b.push 0x5F).push 0x59).push 0xF9).push 0xC3          -- pop rdi; pop rcx; stc; ret
+    for hj : j in [0:hits.size] do
+      b := aim b hits[j] b.size
+      b := rm b 1 0x03 rcx rbp (slot (winAt j + 1))
+      b := rr b 1 0x89 rcx rax
+      b := loadConstant b rdx 4
+      b := (((b.push 0x5F).push 0x59).push 0xF8).push 0xC3        -- pop rdi; pop rcx; clc; ret
   return b
+
+/-- Decodes a memory instruction: returns `(memKind, size, base, d, off)`.
+`memKind = 0` means not a memory instruction; `1` = load, `2` = store imm, `3` = store reg. -/
+@[inline] def decodeMem (word : UInt64) (v2 : Bool) : UInt64 × UInt64 × UInt64 × UInt64 × UInt64 :=
+  let opc := word &&& 0xFF
+  let cls := opc &&& 7
+  let op := opc &&& 0xF0
+  let d := (word >>> 8) &&& 15
+  let s := (word >>> 12) &&& 15
+  let named := word &&& 8 != 0
+  let v2mem := v2 && (cls == 4 || cls == 7) && (op == 0x20 || op == 0x30 || op == 0x80 || op == 0x90)
+  let memKind : UInt64 := if v2mem then (if cls == 4 then 1 else if named then 3 else 2)
+    else if !v2 && (cls == 1 || cls == 2 || cls == 3) then cls else 0
+  if memKind == 0 then (0, 0, 0, 0, 0)
+  else
+    let width := word &&& 0x18
+    let size : UInt64 := if v2mem then (if op == 0x20 then 1 else if op == 0x30 then 2 else if op == 0x80 then 4 else 8)
+      else if width == 0x00 then 4 else if width == 0x08 then 2 else if width == 0x10 then 1 else 8
+    let base := if memKind == 1 then s else d
+    let off := Sbpf.sext16 (word >>> 16)
+    (memKind, size, base, d, off)
+
+/-- Whether instruction `word` writes to sBPF register `reg` (for straight-line instructions, `classOf = 0`). -/
+@[inline] def writesReg (word reg : UInt64) (v2 : Bool) : Bool :=
+  let opc := word &&& 0xFF
+  let cls := opc &&& 7
+  let op := opc &&& 0xF0
+  let d := (word >>> 8) &&& 15
+  if v2 && (cls == 4 || cls == 7) && (op == 0x20 || op == 0x30 || op == 0x80 || op == 0x90) then
+    cls == 4 && d == reg
+  else if v2 && (opc == 0xf7 || cls == 6) then
+    d == reg
+  else if cls == 7 || cls == 4 then
+    d == reg
+  else if !v2 && cls == 1 then
+    d == reg
+  else if opc == 0x18 then
+    d == reg
+  else
+    false
+
+/-- Looks ahead in the current straight-line basic block from `pc0` for accesses off the same unmodified
+base register `base` whose offsets span at most 4096 bytes. Offsets are biased by `+ 32768` so all signed
+16-bit offsets lie in `[0, 65535]`. Returns `(minU, span, anyWrite, uses)`. -/
+def scanWindow (code syscalls calls : Array UInt64) (starts : ByteArray) (count pc0 limit : Nat)
+    (ver base uOff0 size0 : UInt64) (write0 killed0 : Bool) : UInt64 × UInt64 × Bool × UInt64 := Id.run do
+  let v2 := ver == 2
+  let mut minU := uOff0
+  let mut maxEnd := uOff0 + size0
+  let mut anyWrite := write0
+  let mut uses : UInt64 := 1
+  if killed0 || limit <= 1 then
+    return (minU, maxEnd - minU, anyWrite, uses)
+  let mut q := pc0 + 1
+  let mut steps := 1
+  while steps < limit do
+    if hs : q < starts.size then
+      if starts[q]'hs != 0 then
+        break
+    if hq : q < count ∧ q < code.size ∧ q < syscalls.size ∧ q < calls.size then
+      let word := code[q]'hq.2.1
+      let k := classOf word q count (syscalls[q]'hq.2.2.1) (calls[q]'hq.2.2.2) ver
+      if k >= 1 then
+        break
+      let opc := word &&& 0xFF
+      if opc == 0x85 then
+        break
+      let (mk, sz, bs, d2, off2) := decodeMem word v2
+      if mk != 0 && bs == base then
+        let u2 := off2 + 32768
+        let e2 := u2 + sz
+        let nMin := if u2 < minU then u2 else minU
+        let nMax := if e2 > maxEnd then e2 else maxEnd
+        if nMax - nMin <= 4096 then
+          minU := nMin
+          maxEnd := nMax
+          if mk != 1 then
+            anyWrite := true
+          uses := uses + 1
+        if mk == 1 && d2 == base then
+          break
+      else if writesReg word base v2 then
+        break
+      q := q + (if opc == 0x18 then 2 else 1)
+      steps := steps + 1
+    else
+      break
+  return (minU, maxEnd - minU, anyWrite, uses)
+
+def v2Bias : UInt64 := 0x100000
+
+/-- Looks ahead in the current straight-line basic block of an sBPF v2 program from `pc0` to compute the
+bounding stack interval `[minEff, maxEff)` (biased by `v2Bias`) of all `r10` accesses, tracking `add r10, imm`
+deltas along the way. -/
+def scanV2Stack (code syscalls calls : Array UInt64) (starts : ByteArray) (count pc0 limit : Nat)
+    (off0 size0 : UInt64) : UInt64 × UInt64 := Id.run do
+  let mut delta := v2Bias
+  let mut minEff := v2Bias + off0
+  let mut maxEff := minEff + size0
+  if limit <= 1 then
+    return (minEff, maxEff)
+  let mut q := pc0 + 1
+  let mut steps := 1
+  while steps < limit do
+    if hs : q < starts.size then
+      if starts[q]'hs != 0 then
+        break
+    if hq : q < count ∧ q < code.size ∧ q < syscalls.size ∧ q < calls.size then
+      let word := code[q]'hq.2.1
+      let k := classOf word q count (syscalls[q]'hq.2.2.1) (calls[q]'hq.2.2.2) 2
+      if k >= 1 then
+        break
+      let opc := word &&& 0xFF
+      if opc == 0x85 then
+        break
+      let d2 := (word >>> 8) &&& 15
+      if opc == 0x07 && d2 == 10 then
+        let imm2 := Sbpf.sext32 (word >>> 32)
+        if imm2 + 262144 <= 524288 then
+          let nd := delta + imm2
+          if nd >= 0x80000 && nd <= 0x180000 then
+            delta := nd
+          else
+            break
+        else
+          break
+      else
+        let (mk, sz, bs, _, off2) := decodeMem word true
+        if mk != 0 && bs == 10 then
+          let eLo := delta + off2
+          let eHi := eLo + sz
+          let nLo := if eLo < minEff then eLo else minEff
+          let nHi := if eHi > maxEff then eHi else maxEff
+          if nHi - nLo <= Sbpf.stackBytes.toUInt64 then
+            minEff := nLo
+            maxEff := nHi
+          else
+            break
+      q := q + 1
+      steps := steps + 1
+    else
+      break
+  return (minEff, maxEff)
+
+/-- If `rax` holds an unspilled RCE window with remaining uses (other than `skipSlot`), saves it to `[rsp + 8 * raxSlot]`;
+if it has no remaining uses, frees the slot so no dangling unspilled slot ever exists. -/
+@[inline] def spillRax (b : ByteArray) (slotBase slotSpilled slotRem : Vector UInt64 4) (raxSlot skipSlot : Nat) :
+    ByteArray × (Vector UInt64 4) × (Vector UInt64 4) × Nat :=
+  if hr : raxSlot < 4 then
+    if raxSlot == skipSlot then
+      (b, slotBase, slotSpilled, 4)
+    else if slotBase[raxSlot]'hr != 16 && slotSpilled[raxSlot]'hr == 0 then
+      if slotRem[raxSlot]'hr != 0 then
+        (rm b 1 0x89 rax 4 (8 * raxSlot).toUInt64, slotBase, slotSpilled.set raxSlot 1 hr, 4)
+      else
+        (b, slotBase.set raxSlot 16 hr, slotSpilled, 4)
+    else
+      (b, slotBase, slotSpilled, 4)
+  else
+    (b, slotBase, slotSpilled, 4)
+
+/-- Invalidates any RCE window whose base register is `reg`. -/
+@[inline] def killRce (slotBase : Vector UInt64 4) (raxSlot : Nat) (reg : UInt64) : (Vector UInt64 4) × Nat := Id.run do
+  let mut sb := slotBase
+  let mut rs := raxSlot
+  for hi : i in [0:4] do
+    have : i < 4 := hi.upper
+    if sb[i] == reg then
+      sb := sb.set i 16
+      if rs == i then
+        rs := 4
+  return (sb, rs)
 
 /-- The machine code for the run that begins at instruction `pc0` of a program of `count` instructions,
 to be written `at_` bytes into its stretch, and its code that rarely runs, to be written at `coldAt`; the
@@ -716,6 +944,22 @@ def trace (code syscalls calls : Array UInt64) (starts : ByteArray) (count pc0 :
   -- input accesses outside the stretch in use, to try the spares: (site, where to come back, width,
   -- writing, instruction, uncounted)
   let mut retries : Array UInt64 := Array.emptyWithCapacity 64
+  -- windowed input accesses outside the stretch in use: (siteLow, siteSpan, back, span, write, pc, uncounted)
+  let mut winRetries : Array UInt64 := Array.emptyWithCapacity 64
+  -- 4-slot intra-block RCE window cache (hostBaseEnd = host(base + minOff) + span in rax and/or [rsp + 8*i])
+  let mut slotBase : Vector UInt64 4 := Vector.replicate 4 16
+  let mut slotMinU : Vector UInt64 4 := Vector.replicate 4 0
+  let mut slotSpan : Vector UInt64 4 := Vector.replicate 4 0
+  let mut slotWrite : Vector UInt64 4 := Vector.replicate 4 0
+  let mut slotSpilled : Vector UInt64 4 := Vector.replicate 4 0
+  let mut slotRem : Vector UInt64 4 := Vector.replicate 4 0
+  let mut raxSlot : Nat := 4
+  let mut nextEvict : Nat := 0
+  -- sBPF v2 intra-block dynamic r10 stack window (backed by r14 = cpu[10] - stackStart + cBase[2])
+  let mut v2StackActive : Bool := false
+  let mut v2MinEff : UInt64 := 0
+  let mut v2MaxEff : UInt64 := 0
+  let mut v2BiasDelta : UInt64 := v2Bias
   let mut uncounted : UInt64 := 0   -- instructions of the current block counted and not yet translated
   let mut open_ := false
   let mut pc := pc0
@@ -754,51 +998,171 @@ def trace (code syscalls calls : Array UInt64) (starts : ByteArray) (count pc0 :
       let imm32 := word >>> 32
       let imm := Sbpf.sext32 imm32
       -- (a memory access: 1 load, 2 store a constant, 3 store a register; v2 has its own encodings)
-      let v2mem := v2 && (cls == 4 || cls == 7) && (op == 0x20 || op == 0x30 || op == 0x80 || op == 0x90)
-      let memKind : UInt64 := if v2mem then (if cls == 4 then 1 else if named then 3 else 2)
-        else if !v2 && (cls == 1 || cls == 2 || cls == 3) then cls else 0
+      let (memKind, size, base, _, _) := decodeMem word v2
       if memKind != 0 then
-        let width := word &&& 0x18
-        let size : UInt64 := if v2mem then (if op == 0x20 then 1 else if op == 0x30 then 2 else if op == 0x80 then 4 else 8)
-          else if width == 0x00 then 4 else if width == 0x08 then 2 else if width == 0x10 then 1 else 8
         let log : UInt64 := if size == 1 then 0 else if size == 2 then 1 else if size == 4 then 2 else 3
-        let base := if memKind == 1 then s else d
-        -- inside the current frame: no check needed (in v2 the program moves r10 itself: always checked)
+        let isWrite := memKind != 1
         let framed := !v2 && base == 10 && off + 4096 <= 4096 - size
-        let at_ := if framed then r14 else rax
-        let disp := if framed then off else 0
+        let mut at_reg := if framed then r14 else rax
+        let mut disp := if framed then off else 0
         if !framed then
-          b := address b base off log (memKind != 1)
-          faults := fault faults (b.size - faultA) pc uncounted
-          retries := (((((retries.push (b.size - faultB).toUInt64).push b.size.toUInt64).push log).push
-            (if memKind != 1 then 1 else 0)).push pc.toUInt64).push uncounted
-          if memKind != 1 then
-            -- a store into the stack (region 2, in rdx) outside the frame: the highest address is noted
-            b := ri b 0 7 rdx 2
-            b := jumpIf b 5
-            let other := b.size - 4
-            b := rm b 1 0x3B rax rbp (slot cStackTop)
-            b := jumpIf b 6
-            let lower := b.size - 4
-            b := rm b 1 0x89 rax rbp (slot cStackTop)
-            b := aim (aim b other b.size) lower b.size
+          if v2 && base == 10 then
+            -- sBPF v2 dynamic r10 fast-path: validate the block's r10 span once, then emit 1-insn [r14 + off]
+            let effLo := v2BiasDelta + off
+            let effHi := effLo + size
+            let v2Hit := v2StackActive && effLo >= v2MinEff && effHi <= v2MaxEff
+            if !v2Hit then
+              let (b1, sb1, sp1, rs1) := spillRax b slotBase slotSpilled slotRem raxSlot 4
+              b := b1
+              slotBase := sb1
+              slotSpilled := sp1
+              raxSlot := rs1
+              let limit := min (traceMost - n) 64
+              let (minEff, maxEff) := scanV2Stack code syscalls calls starts count pc limit off size
+              let span := maxEff - minEff
+              let loConst := Sbpf.stackStart + v2Bias - minEff
+              let maxU := Sbpf.stackBytes.toUInt64 - span
+              b := rm b 1 0x8B rax rbp (slot 10)
+              b := loadConstant b rdx loConst
+              b := rr b 1 0x29 rdx rax
+              b := ri b 1 7 rax maxU
+              b := jumpIf b 7
+              faults := fault faults (b.size - 4) pc uncounted
+              v2StackActive := true
+              v2MinEff := minEff
+              v2MaxEff := maxEff
+              v2BiasDelta := v2Bias
+            at_reg := r14
+            disp := off
+          else
+            -- Check 4-slot intra-block RCE window cache
+            let uOff := off + 32768
+            let uEnd := uOff + size
+            let mut hitSlot : Nat := 4
+            for hi : i in [0:4] do
+              have : i < 4 := hi.upper
+              if hitSlot == 4 && slotBase[i] == base && (raxSlot == i || slotSpilled[i] == 1) then
+                let mU := slotMinU[i]
+                let sp := slotSpan[i]
+                if uOff >= mU && uEnd <= mU + sp && (!isWrite || slotWrite[i] == 1) then
+                  hitSlot := i
+            if hh : hitSlot < 4 then
+              let rem := slotRem[hitSlot]'hh
+              if rem != 0 then
+                slotRem := slotRem.set hitSlot (rem - 1) hh
+              if raxSlot != hitSlot then
+                let (b1, sb1, sp1, rs1) := spillRax b slotBase slotSpilled slotRem raxSlot hitSlot
+                b := b1
+                slotBase := sb1
+                slotSpilled := sp1
+                raxSlot := rs1
+                b := rm b 1 0x8B rax 4 (8 * hitSlot).toUInt64
+                raxSlot := hitSlot
+              at_reg := rax
+              disp := (uOff - slotMinU[hitSlot]'hh) - slotSpan[hitSlot]'hh
+            else
+              -- Cache miss: look ahead for multi-access window on unmodified `base`
+              let limit := min (traceMost - n) 48
+              let (minU, span, anyWrite, uses) :=
+                scanWindow code syscalls calls starts count pc limit ver base uOff size isWrite (memKind == 1 && d == base)
+              if uses >= 2 then
+                let mut slotIdx : Nat := nextEvict
+                let mut foundSlot := false
+                for hi : i in [0:4] do
+                  have : i < 4 := hi.upper
+                  if slotBase[i] == base then
+                    slotIdx := i
+                    foundSlot := true
+                if !foundSlot then
+                  for hi : i in [0:4] do
+                    have : i < 4 := hi.upper
+                    if !foundSlot && slotBase[i] == 16 then
+                      slotIdx := i
+                      foundSlot := true
+                if !foundSlot then
+                  nextEvict := if nextEvict < 3 then nextEvict + 1 else 0
+                let (b1, sb1, sp1, rs1) := spillRax b slotBase slotSpilled slotRem raxSlot slotIdx
+                b := b1
+                slotBase := sb1
+                slotSpilled := sp1
+                raxSlot := rs1
+                let minOff := minU - 32768
+                let (b2, siteReg, siteLow, siteSpan) := addressWindow b base minOff span anyWrite
+                b := b2
+                faults := fault faults siteReg pc uncounted
+                winRetries := ((((((winRetries.push siteLow.toUInt64).push siteSpan.toUInt64).push b.size.toUInt64).push
+                  span).push (if anyWrite then 1 else 0)).push pc.toUInt64).push uncounted
+                if anyWrite && !v2 then
+                  b := ri b 0 7 rdx 2
+                  b := jumpIf b 5
+                  let other := b.size - 4
+                  b := rm b 1 0x8D rdx rax (0 - 1)
+                  b := rm b 1 0x3B rdx rbp (slot cStackTop)
+                  b := jumpIf b 6
+                  let lower := b.size - 4
+                  b := rm b 1 0x89 rdx rbp (slot cStackTop)
+                  b := aim (aim b other b.size) lower b.size
+                if hsIdx : slotIdx < 4 then
+                  slotBase := slotBase.set slotIdx base hsIdx
+                  slotMinU := slotMinU.set slotIdx minU hsIdx
+                  slotSpan := slotSpan.set slotIdx span hsIdx
+                  slotWrite := slotWrite.set slotIdx (if anyWrite then 1 else 0) hsIdx
+                  slotSpilled := slotSpilled.set slotIdx 0 hsIdx
+                  slotRem := slotRem.set slotIdx (uses - 1) hsIdx
+                  raxSlot := slotIdx
+                at_reg := rax
+                disp := (uOff - minU) - span
+              else
+                let (b1, sb1, sp1, rs1) := spillRax b slotBase slotSpilled slotRem raxSlot 4
+                b := b1
+                slotBase := sb1
+                slotSpilled := sp1
+                raxSlot := rs1
+                let (b2, siteA, siteB) := address b base off log isWrite
+                b := b2
+                faults := fault faults siteA pc uncounted
+                retries := (((((retries.push siteB.toUInt64).push b.size.toUInt64).push log).push
+                  (if isWrite then 1 else 0)).push pc.toUInt64).push uncounted
+                if isWrite && !v2 then
+                  -- a store into the stack (region 2, in rdx) outside the frame: the highest address is noted
+                  b := ri b 0 7 rdx 2
+                  b := jumpIf b 5
+                  let other := b.size - 4
+                  b := rm b 1 0x3B rax rbp (slot cStackTop)
+                  b := jumpIf b 6
+                  let lower := b.size - 4
+                  b := rm b 1 0x89 rax rbp (slot cStackTop)
+                  b := aim (aim b other b.size) lower b.size
+                at_reg := rax
+                disp := 0
         if memKind == 1 then
           let dh := hostOf d
-          b := if size == 8 then rm b 1 0x8B dh at_ disp else if size == 4 then rm b 0 0x8B dh at_ disp
-            else if size == 2 then rm b 0 0x1B7 dh at_ disp else rm b 0 0x1B6 dh at_ disp
+          b := if size == 8 then rm b 1 0x8B dh at_reg disp else if size == 4 then rm b 0 0x8B dh at_reg disp
+            else if size == 2 then rm b 0 0x1B7 dh at_reg disp else rm b 0 0x1B6 dh at_reg disp
+          let (sb2, rs2) := killRce slotBase raxSlot d
+          slotBase := sb2
+          raxSlot := rs2
         else if memKind == 3 then
           let sh := hostOf s
-          b := if size == 8 then rm b 1 0x89 sh at_ disp else if size == 4 then rm b 0 0x89 sh at_ disp
-            else if size == 2 then rm b 2 0x89 sh at_ disp else rm b 3 0x88 sh at_ disp
+          b := if size == 8 then rm b 1 0x89 sh at_reg disp else if size == 4 then rm b 0 0x89 sh at_reg disp
+            else if size == 2 then rm b 2 0x89 sh at_reg disp else rm b 3 0x88 sh at_reg disp
         else
-          b := if size == 8 then Fast.push32 (rm b 1 0xC7 0 at_ disp) imm
-            else if size == 4 then Fast.push32 (rm b 0 0xC7 0 at_ disp) imm
-            else if size == 2 then Fast.push16 (rm b 2 0xC7 0 at_ disp) imm
-            else (rm b 3 0xC6 0 at_ disp).push imm.toUInt8
+          b := if size == 8 then Fast.push32 (rm b 1 0xC7 0 at_reg disp) imm
+            else if size == 4 then Fast.push32 (rm b 0 0xC7 0 at_reg disp) imm
+            else if size == 2 then Fast.push16 (rm b 2 0xC7 0 at_reg disp) imm
+            else (rm b 3 0xC6 0 at_reg disp).push imm.toUInt8
       else if v2 && opc == 0xf7 then
         -- v2: the upper half of a register from the constant
+        let (b1, sb1, sp1, rs1) := spillRax b slotBase slotSpilled slotRem raxSlot 4
+        b := b1
+        slotBase := sb1
+        slotSpilled := sp1
+        raxSlot := rs1
         b := loadConstant b rax (imm32 <<< 32)
         b := rr b 1 0x09 rax (hostOf d)                           -- or r, rax
+        let (sb2, rs2) := killRce slotBase raxSlot d
+        slotBase := sb2
+        raxSlot := rs2
       else if v2 && cls == 6 then
         -- v2: products, the high half of the 128-bit product, unsigned quotients and remainders
         let kind := opc &&& 0xe0
@@ -807,57 +1171,84 @@ def trace (code syscalls calls : Array UInt64) (starts : ByteArray) (count pc0 :
         let sh := hostOf s
         if kind == 0x80 then
           b := if named then rr b w 0x1AF dh sh else Fast.push32 (rr b w 0x69 dh dh) imm
-        else if kind == 0x20 || kind == 0xa0 then
-          b := rr b 1 0x89 dh rax                                 -- mov rax, r
-          if named then
-            b := rr b 1 0xF7 (if kind == 0x20 then 4 else 5) sh   -- mul / imul: rdx the high half
-          else
-            b := loadConstant b rdx (if kind == 0x20 then imm32 else imm)
-            b := rr b 1 0xF7 (if kind == 0x20 then 4 else 5) rdx
-          b := rr b 1 0x89 rdx dh
         else
-          -- quotients and remainders: unsigned (the constant zero-extended) or signed (the most negative
-          -- number divided by −1 does not fit: the interpreter's)
-          let signed := kind == 0xc0 || kind == 0xe0
-          if named then
-            b := rr b w 0x85 sh sh
-            b := jumpIf b 4
-            faults := fault faults (b.size - 4) pc uncounted
-          else
-            b := loadConstant b rdx (if signed then imm else imm32)
-            b := rm b 1 0x89 rdx rbp (slot cTemp)
-          if signed && (named || (if w == 1 then imm else imm32) == (if w == 1 then 0xFFFFFFFFFFFFFFFF else 0xFFFFFFFF)) then
-            let mut skip := 0
+          let (b1, sb1, sp1, rs1) := spillRax b slotBase slotSpilled slotRem raxSlot 4
+          b := b1
+          slotBase := sb1
+          slotSpilled := sp1
+          raxSlot := rs1
+          if kind == 0x20 || kind == 0xa0 then
+            b := rr b 1 0x89 dh rax                                 -- mov rax, r
             if named then
-              b := ri b w 7 sh (if w == 1 then 0xFFFFFFFFFFFFFFFF else 0xFFFFFFFF)
-              b := jumpIf b 5
-              skip := b.size - 4
-            if w == 1 then
-              b := loadConstant b rax 0x8000000000000000
-              b := rr b 1 0x39 rax dh
+              b := rr b 1 0xF7 (if kind == 0x20 then 4 else 5) sh   -- mul / imul: rdx the high half
             else
-              b := ri b 0 7 dh 0x80000000
-            b := jumpIf b 4
-            faults := fault faults (b.size - 4) pc uncounted
-            if named then
-              b := aim b skip b.size
-          b := rr b w 0x89 dh rax
-          if signed then
-            b := if w == 1 then (b.push 0x48).push 0x99 else b.push 0x99   -- cqo / cdq
+              b := loadConstant b rdx (if kind == 0x20 then imm32 else imm)
+              b := rr b 1 0xF7 (if kind == 0x20 then 4 else 5) rdx
+            b := rr b 1 0x89 rdx dh
           else
-            b := rr b 0 0x31 rdx rdx
-          b := if named then rr b w 0xF7 (if signed then 7 else 6) sh else rm b w 0xF7 (if signed then 7 else 6) rbp (slot cTemp)
-          b := rr b w 0x89 (if kind == 0x40 || kind == 0xc0 then rax else rdx) dh
+            -- quotients and remainders: unsigned (the constant zero-extended) or signed (the most negative
+            -- number divided by −1 does not fit: the interpreter's)
+            let signed := kind == 0xc0 || kind == 0xe0
+            if named then
+              b := rr b w 0x85 sh sh
+              b := jumpIf b 4
+              faults := fault faults (b.size - 4) pc uncounted
+            else
+              b := loadConstant b rdx (if signed then imm else imm32)
+              b := rm b 1 0x89 rdx rbp (slot cTemp)
+            if signed && (named || (if w == 1 then imm else imm32) == (if w == 1 then 0xFFFFFFFFFFFFFFFF else 0xFFFFFFFF)) then
+              let mut skip := 0
+              if named then
+                b := ri b w 7 sh (if w == 1 then 0xFFFFFFFFFFFFFFFF else 0xFFFFFFFF)
+                b := jumpIf b 5
+                skip := b.size - 4
+              if w == 1 then
+                b := loadConstant b rax 0x8000000000000000
+                b := rr b 1 0x39 rax dh
+              else
+                b := ri b 0 7 dh 0x80000000
+              b := jumpIf b 4
+              faults := fault faults (b.size - 4) pc uncounted
+              if named then
+                b := aim b skip b.size
+            b := rr b w 0x89 dh rax
+            if signed then
+              b := if w == 1 then (b.push 0x48).push 0x99 else b.push 0x99   -- cqo / cdq
+            else
+              b := rr b 0 0x31 rdx rdx
+            b := if named then rr b w 0xF7 (if signed then 7 else 6) sh else rm b w 0xF7 (if signed then 7 else 6) rbp (slot cTemp)
+            b := rr b w 0x89 (if kind == 0x40 || kind == 0xc0 then rax else rdx) dh
+        let (sb2, rs2) := killRce slotBase raxSlot d
+        slotBase := sb2
+        raxSlot := rs2
       else if cls == 7 || cls == 4 then
         let w : UInt64 := if cls == 7 then 1 else 0
         let dh := hostOf d
+        let clobbersRax := (named && s == 10) || (!(v2 && d == 10) && ((v2 && op == 0x10 && !named) || op == 0x30 || op == 0x90))
+        if clobbersRax then
+          let (b1, sb1, sp1, rs1) := spillRax b slotBase slotSpilled slotRem raxSlot 4
+          b := b1
+          slotBase := sb1
+          slotSpilled := sp1
+          raxSlot := rs1
         -- the second operand, if it is a register: r10 is fetched into rax
         if named && s == 10 then
           b := rm b 1 0x8B rax rbp (slot 10)
         let sh := if s == 10 then rax else hostOf s
         if v2 && d == 10 then
           -- v2: a function moves its stack pointer (`classOf` lets through only `add r10, imm`)
-          b := Fast.push32 (rm b 1 0x81 0 rbp (slot 10)) imm
+          b := if imm + 128 < 256 then (rm b 1 0x83 0 rbp (slot 10)).push imm.toUInt8
+               else Fast.push32 (rm b 1 0x81 0 rbp (slot 10)) imm
+          b := ri b 1 0 r14 imm
+          if v2StackActive then
+            if imm + 262144 <= 524288 then
+              let nd := v2BiasDelta + imm
+              if nd >= 0x80000 && nd <= 0x180000 then
+                v2BiasDelta := nd
+              else
+                v2StackActive := false
+            else
+              v2StackActive := false
         else if v2 && op == 0x10 && !named then
           -- v2: subtracting from a constant is constant minus register
           b := loadConstant b rax (if w == 1 then imm else imm32)
@@ -911,12 +1302,21 @@ def trace (code syscalls calls : Array UInt64) (starts : ByteArray) (count pc0 :
             b := if named then ((lead b 0 0 0 dh).push 0x0F).push (0xC8 ||| (dh &&& 7)).toUInt8 else rr b 0 0x89 dh dh
           else if named then
             b := ((lead b 1 0 0 dh).push 0x0F).push (0xC8 ||| (dh &&& 7)).toUInt8
+        let (sb2, rs2) := killRce slotBase raxSlot d
+        slotBase := sb2
+        raxSlot := rs2
       else if cls == 5 then
         if opc == 0x05 then
+          slotBase := Vector.replicate 4 16
+          raxSlot := 4
+          v2StackActive := false
           let target := jumpTarget word pc
           b := jump b
           exits := (exits.push (b.size - 4).toUInt64).push target
         else if opc == 0x95 then
+          slotBase := Vector.replicate 4 16
+          raxSlot := 4
+          v2StackActive := false
           -- return to the caller inside the program (the end of the program is the interpreter's)
           b := rm b 1 0x8B rax rbp (slot cCalls)
           b := rr b 1 0x85 rax rax
@@ -932,14 +1332,25 @@ def trace (code syscalls calls : Array UInt64) (starts : ByteArray) (count pc0 :
           b := rm b 1 0x89 rax rbp (slot 10)
           if !v2 then
             b := Fast.push32 (rr b 1 0x81 5 r14) Sbpf.frameBytes.toUInt64
+          else
+            b := rr b 1 0x89 rax r14
+            b := loadConstant b rax Sbpf.stackStart
+            b := rr b 1 0x29 rax r14
+            b := rm b 1 0x03 r14 rbp (slot (cBase + 2))
           b := rx b 1 0x8B rax rbp rdx 0 (slot cFrames + 40)
           b := jumpAbs b at_ dispatch
         else if opc == 0x85 && (syscalls[pc]'hp.2.2.1) >= 4 && (syscalls[pc]'hp.2.2.1) <= 7 then
+          slotBase := Vector.replicate 4 16
+          raxSlot := 4
+          v2StackActive := false
           let (b1, outs) := memCall b (syscalls[pc]'hp.2.2.1)
           b := b1
           for site in outs do
             faults := fault faults site pc uncounted
         else if opc == 0x85 || opc == 0x8d then
+          slotBase := Vector.replicate 4 16
+          raxSlot := 4
+          v2StackActive := false
           if opc == 0x8d then
             -- through a register: the instruction it points at, which must exist
             b := rr b 1 0x89 (hostOf (if v3 then d else if v2 then s else imm32 &&& 15)) rax
@@ -963,9 +1374,14 @@ def trace (code syscalls calls : Array UInt64) (starts : ByteArray) (count pc0 :
             b := jump b
             exits := (exits.push (b.size - 4).toUInt64).push target
         else
-          -- a conditional jump
+          -- a conditional jump (fallthrough stays dominated: validated RCE / v2 stack windows remain live)
           let dh := hostOf d
           if named && s == 10 then
+            let (b1, sb1, sp1, rs1) := spillRax b slotBase slotSpilled slotRem raxSlot 4
+            b := b1
+            slotBase := sb1
+            slotSpilled := sp1
+            raxSlot := rs1
             b := rm b 1 0x8B rax rbp (slot 10)
           let sh := if s == 10 then rax else hostOf s
           if op == 0x40 then
@@ -983,6 +1399,9 @@ def trace (code syscalls calls : Array UInt64) (starts : ByteArray) (count pc0 :
       else
         -- a 64-bit constant, in two slots (`classOf` saw that the second is there)
         b := loadConstant b (hostOf d) (imm32 ||| ((following >>> 32) <<< 32))
+        let (sb2, rs2) := killRce slotBase raxSlot d
+        slotBase := sb2
+        raxSlot := rs2
       uncounted := uncounted - 1
       n := n + 1
       if k == 1 then
@@ -1057,6 +1476,32 @@ def trace (code syscalls calls : Array UInt64) (starts : ByteArray) (count pc0 :
     cold := callAbs cold coldAt (sparesAt log write)
     cold := jumpIf cold 2
     let missed := cold.size - 4
+    cold := jumpAbs cold coldAt (at_.toUInt64 + back.toUInt64).toNat
+    cold := aim (aim cold other cold.size) missed cold.size
+    cold := ri cold 1 5 r15 unrun
+    cold := Fast.push32 (rm cold 1 0xC7 0 rbp (slot cPc)) at_pc
+    cold := jumpAbs cold coldAt leave
+  -- A windowed input access outside the stretch in use tries the spares for its whole span, or leaves.
+  for hi : i in [0:winRetries.size / 7] do
+    have : i < winRetries.size / 7 := hi.upper
+    let siteLow := (winRetries[7 * i]'(by omega)).toNat
+    let siteSpan := (winRetries[7 * i + 1]'(by omega)).toNat
+    let back := (winRetries[7 * i + 2]'(by omega)).toNat
+    let span := winRetries[7 * i + 3]'(by omega)
+    let write := winRetries[7 * i + 4]'(by omega) == 1
+    let at_pc := winRetries[7 * i + 5]'(by omega)
+    let unrun := winRetries[7 * i + 6]'(by omega)
+    b := aimAbs b at_ siteSpan (coldAt.toUInt64 + cold.size.toUInt64).toNat
+    cold := ri cold 1 5 rax span
+    b := aimAbs b at_ siteLow (coldAt.toUInt64 + cold.size.toUInt64).toNat
+    cold := ri cold 0 7 rdx 4
+    cold := jumpIf cold 5
+    let other := cold.size - 4
+    cold := loadConstant cold rdx span
+    cold := callAbs cold coldAt (sparesRangeAt write)
+    cold := jumpIf cold 2
+    let missed := cold.size - 4
+    cold := ri cold 1 0 rax span
     cold := jumpAbs cold coldAt (at_.toUInt64 + back.toUInt64).toNat
     cold := aim (aim cold other cold.size) missed cold.size
     cold := ri cold 1 5 r15 unrun
