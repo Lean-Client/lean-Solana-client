@@ -1,0 +1,14 @@
+slot 12: 1797380936902617963 ns, last timestamp 1797380936 at slot 11
+across epoch 1: 300000000
+several epochs: 2200000000
+longer and future gates ignored: 700000000
+active 0, last old slot 31
+active 31, last old slot 31
+active 32, last old slot 95
+active 95, last old slot 95
+active 96, last old slot 223
+active 223, last old slot 223
+active 224, last old slot 351
+active 351, last old slot 351
+active 352, last old slot 479
+empty and clamped ranges: 5 0 0

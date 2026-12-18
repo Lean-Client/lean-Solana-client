@@ -133,6 +133,8 @@ structure Manifest where
   signatureCount : UInt64
   tickHeight : UInt64
   ticksPerSlot : UInt64
+  /-- Genesis duration in nanoseconds, before slot-time feature activations. -/
+  nsPerSlot : UInt64
   /-- 0 when hashing is off (test clusters) -/
   hashesPerTick : UInt64
   lamportsPerSignature : UInt64
@@ -164,7 +166,7 @@ structure Manifest where
   deriving Inhabited
 
 def Manifest.failed (why : String) : Manifest :=
-  ⟨why, 0, 0, ByteArray.empty, ByteArray.empty, ByteArray.empty, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, ByteArray.empty,
+  ⟨why, 0, 0, ByteArray.empty, ByteArray.empty, ByteArray.empty, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, 0, 0, ByteArray.empty,
     0, ByteArray.empty, 0, 0, 0, Array.emptyWithCapacity 0, ByteArray.empty, ByteArray.empty, ByteArray.empty, ByteArray.empty⟩
 
 /-- Reads a map of vote accounts (address, stake, account). Returns the offset after it, and the voters
@@ -239,7 +241,11 @@ def parse (b : ByteArray) : Manifest := Id.run do
   if o + 330 > b.size then
     return Manifest.failed "manifest too short"
   let ticksPerSlot := Wire.u64 b o
-  -- (nanoseconds per slot, genesis time, slots per year)
+  -- Genesis nanoseconds per slot is a u128. Never silently truncate a duration.
+  if Wire.u64 b (o + 16) != 0 then
+    return Manifest.failed "manifest: slot duration exceeds 64 bits"
+  let nsPerSlot := Wire.u64 b (o + 8)
+  -- (genesis time, slots per year)
   let accountsDataLen := Wire.u64 b (o + 40)
   let slot := Wire.u64 b (o + 48)
   let epoch := Wire.u64 b (o + 56)
@@ -342,7 +348,7 @@ def parse (b : ByteArray) : Manifest := Id.run do
   -- newer manifests leave the epoch field unused: it follows from the slot
   let counted := if slotsPerEpoch != 0 && slot >= firstNormalSlot then firstNormalEpoch + (slot - firstNormalSlot) / slotsPerEpoch else epoch
   return ⟨"", slot, parentSlot, hash, parentHash, blockhash, blockHeight, (if epoch == 0 then counted else epoch), capitalization, accountsDataLen, transactionCount,
-    signatureCount, tickHeight, ticksPerSlot, hashesPerTick, lamportsPerSignature, slotsPerEpoch, leaderScheduleOffset, warmup,
+    signatureCount, tickHeight, ticksPerSlot, nsPerSlot, hashesPerTick, lamportsPerSignature, slotsPerEpoch, leaderScheduleOffset, warmup,
     firstNormalEpoch, firstNormalSlot, leader, blockhashes, queue, lastHashIndex, voteCount, delegations, epochStakes, ltHash, blockId, inflation, stakeKeys⟩
 
 end Snapshot

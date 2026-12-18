@@ -12,7 +12,8 @@ the chain the same way: it reads which features the accounts say are on, turns o
 Agave does, and asks the set whenever a rule depends on one.
 
 `ids` lists every feature Agave 4.4.1 knows that mainnet had not turned on by 2026-11-30 (checked against
-the chain): the other 255 it knows were on, and this client simply has their rules. Only features Agave
+the chain), plus the four slot-time gates. Replay also needs the activation slots of these gates
+on networks where the timing history differs from mainnet. Only features Agave
 knows are ever turned on, so the list is part of what makes a bank hash. A set of features is a word:
 bit `i` stands for the `i`-th of `ids`.
 -/
@@ -54,7 +55,11 @@ def ids : Array String := #[
   "FEEXbxUuKobtrt1qNK5pjtzbPQhsppBTrNNG74xu4mai",   -- 31 a fee payer that cannot pay makes a transaction a no-op
   "ddibiks7RHZR69QXYMCmk4EZNt6WckspTqEEWv6cS38",    -- 32 inflation falls twice as fast
   "RMsTKfD6hZnBhhNvgGBeKNrqCNkeoP3DYYxNtcuWtRg",    -- 33 stake that is neither active nor activating earns no reward
-  "EhisBfVtGvEA8bVCVN5VMaYEaX6iTfoUrmcDi8LY7Kxy"]   -- 34 an upgrade sizes the program's data to its code
+  "EhisBfVtGvEA8bVCVN5VMaYEaX6iTfoUrmcDi8LY7Kxy",   -- 34 an upgrade sizes the program's data to its code
+  "iBRL5RuWhw4yqaAZu96RUULHckHTZAoe2b77qaV38JZ",   -- 35 350 ms slots
+  "iBRLL3k18HST852F1Mf3Lv83waTNQmmqvKDxvYGwQFL",   -- 36 300 ms
+  "iBRLMc81UjRa8fn8A6eE8bJTnRbgQoPTynM51akENCV",   -- 37 250 ms
+  "iBRLjhJnkmDZgNoZRDMW11d8ZV7HvsL3vAyRjZB5npW"]   -- 38 200 ms
 
 def fullInflation : Nat := 0
 def blake3 : Nat := 1
@@ -73,6 +78,10 @@ def rent6960 : Nat := 29
 def doubleDisinflation : Nat := 32
 def inertStakes : Nat := 33
 def programDataLength : Nat := 34
+def slot350 : Nat := 35
+def slot300 : Nat := 36
+def slot250 : Nat := 37
+def slot200 : Nat := 38
 
 /-- In `Machine.withheld`: the vote program's custom commission collector (SIMD-0232), on mainnet, off. Then a
 new identity also collects the block revenue, and the collector cannot be set. -/
@@ -98,13 +107,18 @@ def keys : Array ByteArray := Id.run do
     out := out.push (Base58.decode id)
   return out
 
+/-- Unlike the feature bitset, a timing history must distinguish genesis from no activation. -/
+def activatedAt (a : Sbpf.Account) (slot : UInt64) : Option UInt64 :=
+  if a.owner == program && a.lamports != 0 && a.data.size >= 9 && Wire.u8 a.data 0 == 1 && Wire.u64 a.data 1 <= slot then
+    some (Wire.u64 a.data 1)
+  else none
+
 /-- When each feature was turned on, as its account (one for each of `keys`, as it was at `slot`) says:
 the slot, or 0 if it is off or waiting. -/
 def slots (accounts : Array Sbpf.Account) (slot : UInt64) : Array UInt64 := Id.run do
   let mut out : Array UInt64 := Array.emptyWithCapacity accounts.size
   for a in accounts do
-    let on := a.owner == program && a.lamports != 0 && a.data.size >= 9 && Wire.u8 a.data 0 == 1
-    out := out.push (if on && Wire.u64 a.data 1 <= slot then Wire.u64 a.data 1 else 0)
+    out := out.push (match activatedAt a slot with | some s => s | none => 0)
   return out
 
 /-- The set of the features on, from `slots`. -/
