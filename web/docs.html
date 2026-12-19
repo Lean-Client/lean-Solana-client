@@ -254,17 +254,25 @@ lake build AmmProofs.Deployed</code></pre>
       <h2 id="sale-terms">Before you contribute</h2>
       <ol>
         <li><strong>Match the addresses.</strong> <a href="/presales/check">Check the sale</a> against the creator’s published address. Verify the creator wallet, the token you receive and the currency you pay. Compare full mint addresses with the issuers’ published addresses. Different tokens can share a name or symbol.</li>
-        <li><strong>Check the dates.</strong> Contributions can open as soon as the creator deposits the supply. Check the opening time, scheduled close and finalization deadline before you contribute.</li>
+        <li><strong>Check the dates.</strong> Contributions can open as soon as the creator announces the sale. Check the opening time, scheduled close and finalization deadline before you contribute.</li>
         <li><strong>Review the split.</strong> Check the tokens for contributors, liquidity, the team and any named protocol. Look up who can withdraw liquidity or receive sale proceeds.</li>
         <li><strong>Inspect both tokens.</strong> A mint authority can issue more tokens. A permanent delegate on the sale token can move or burn tokens in wallets and vaults. Freezes and transfer hooks can block claims or trading.</li>
       </ol>
       <p>For a second check, open <strong>Verification</strong> on the sale and select <strong>Copy prompt</strong>. Paste it into an agent connected to <a href="/agents">Lean MCP</a>. <a href="#agent-review">See what it verifies</a>.</p>
       <p>Enter your contribution in the listed currency. The usual minimum is 0.01 SOL, 1 USDC or one base unit of another raise token. A smaller percentage allowance at opening lowers the minimum to that allowance. If your remaining room is below the minimum, enter the exact remainder. Keep SOL for network fees and account rent. You cannot withdraw during the sale.</p>
+      <h2 id="pump-fun">Launch on Pump.fun</h2>
+      <p>In <a href="/presales/new">Create a Fair Launch</a>, choose <strong>Launch on Pump.fun</strong> for a new token and a SOL raise. The announcement fixes the future mint address. You cannot cancel. The sale can open instantly or within 30 days and runs for 24 hours to 30 days.</p>
+      <p>Set a minimum of at least 0.01 SOL. The live curve inventory and fees limit the maximum. Choose a fixed or percentage wallet limit, or disable it. Pro rata sales accept deposits until close. First-come sales stop at the maximum. Both wait for the scheduled close.</p>
+      <p>Once the minimum is met and the sale closes, anyone can finalize and pay account creation costs. Lean takes 5% of accepted SOL, rounded down. The program creates the mint and uses the balance for one bonding curve purchase, including Pump.fun protocol, same-slot and creator fees. The launcher can earn creator fees. There is no separate LP or team allocation.</p>
+      <p>Use your receipt to claim your proportional share of tokens and excess SOL. The average purchase price can differ from the trading price. Pump.fun upgrades or fee changes can block settlement. Claim a full refund at close if the minimum was missed, or 48 hours after close if nobody finalized.</p>
+      <p>With <a href="/agents">Lean MCP</a>, preview with <code>prepare_pump_announcement</code>. Provide only public addresses for your wallet and a new sale account you generate locally. After reviewing the terms, repeat with <code>review_sha256</code>. Check and simulate the transaction before signing locally with both accounts. See the <a href="https://github.com/Lean-Client/lean-launch/blob/6336c53035839d27d588bab7361b10e0d1a5a0bf/PUMP.md">Pump.fun settlement and proof guide</a>.</p>
       <h2 id="raise-token">Choose the raise token</h2>
       <p>In <a href="/presales/new">Create a Fair Launch</a>, open <strong>Sale terms</strong>. Under <strong>Contribution currency</strong>, select SOL, USDC or <strong>Other token</strong>. For another token, paste its mainnet mint or choose a preset. Check the address, token program and decimals before entering both caps. The raise mint must differ from the token you sell. Choose SOL for a native SOL raise.</p>
-      <p>The raise token is also the pool’s quote token. A USDT raise pairs your token with USDT. Contributors pay in USDT, the launch fee comes out of accepted USDT and refunds return USDT. The site shows a USD estimate when a recent price is available. That estimate has no effect on the caps, settlement or refunds.</p>
+      <p>For a pool launch, the raise token is also the pool’s quote token. A USDT raise pairs your token with USDT. Contributors pay in USDT, the launch fee comes out of accepted USDT and refunds return USDT. The site shows a USD estimate when a recent price is available. That estimate has no effect on the caps, settlement or refunds.</p>
       <p>Lean’s current Fair Launch adapters support these combinations.</p>
       <dl>
+        <dt><a href="#pump-fun">Pump.fun</a></dt>
+        <dd>SOL only. The mint and contributor vault are created at settlement.</dd>
         <dt>Lean AMM v2</dt>
         <dd>Accepts classic SPL and Token-2022 raise tokens. Supported mint extensions are a metadata pointer, token metadata, <a href="#raise-extensions">transfer fees and transfer hooks</a>. Choose a fixed or percentage wallet limit, or turn it off.</dd>
         <dt>Raydium CPMM and Meteora DAMM v2</dt>
@@ -286,7 +294,7 @@ lake build AmmProofs.Deployed</code></pre>
         <dt>Pro rata</dt>
         <dd>The sale stays open until the scheduled close. Each receipt gets a proportional share of the sale tokens and any excess contributions after finalization.</dd>
         <dt>First come, first served</dt>
-        <dd>Most programs take only the amount that fits. For a <a href="#raise-extensions">raise token with fees or hooks</a>, a deposit that would credit more than the remaining room fails. Refresh the sale and enter a smaller amount. At the hard cap, deposits stop and the sale shows <strong>Filled</strong>. The announced end time stays the same. From that time, anyone can submit Finalize to open the pool.</dd>
+        <dd>Most programs take only the amount that fits. For a <a href="#raise-extensions">raise token with fees or hooks</a>, a deposit that would credit more than the remaining room fails. Refresh the sale and enter a smaller amount. At the hard cap, deposits stop and the sale shows <strong>Filled</strong>. The announced end time stays the same. From that time, anyone can submit Finalize.</dd>
         <dt>Older first-come sales</dt>
         <dd>The original programs allow anyone to finalize early when the sale fills. Check the terms on the sale page. A new program cannot change a previously announced sale.</dd>
         <dt>Percentage per wallet</dt>
@@ -295,7 +303,7 @@ lake build AmmProofs.Deployed</code></pre>
         <dd>A fixed 0.5 SOL limit allows 0.3 SOL followed by 0.2 SOL from the same wallet. Creators can also disable the limit. Both types of limit count contributions before refunds. One person can use several wallets.</dd>
       </dl>
       <h2 id="token-split">Divide tokens between contributors and liquidity</h2>
-      <p>In <a href="/presales/new">Create a Fair Launch</a>, open the liquidity step and find <strong>Token split</strong>. Auto sizes the pool allocation to target the sale price. Select <strong>Custom</strong> to enter the percentage for contributors, from 0.01% to 99.99%. The pool gets the remainder. This works on all four venues.</p>
+      <p>In <a href="/presales/new">Create a Fair Launch</a>, open the liquidity step and find <strong>Token split</strong>. Auto sizes the pool allocation to target the sale price. Select <strong>Custom</strong> to enter the percentage for contributors, from 0.01% to 99.99%. The pool gets the remainder. This works on all four pool venues.</p>
       <p>The split applies after any team and protocol allocations, using the tokens that reach the sale vault. With one million tokens and a 70% contributor share, 700,000 go to contributors and 300,000 seed liquidity. If you first reserve 10% for your team, the same setting gives contributors 630,000 and the pool 270,000.</p>
       <p>Check the sale and opening pool prices at both caps. At 100 SOL accepted with no protocol allocation or tax, the first example divides 100 SOL by 700,000 tokens for the sale price and pairs 95 SOL with 300,000 tokens in the pool. A constant-product pool without virtual reserves would open around 0.000317 SOL per token, above the sale price of 0.000143 SOL. Allocating more tokens to liquidity can put the opening price below the sale price. A small contribution can round down to zero tokens.</p>
       <p>The allocation table records the exact amounts when you announce. <a href="https://github.com/Lean-Client/lean-launch/blob/95a6d795e6d1369ea5c0fa2baab80bdbe427bbf4/SPLIT.md">Check the four frozen releases, rounding rules and proof scope</a>.</p>
@@ -308,7 +316,7 @@ lake build AmmProofs.Deployed</code></pre>
       <p>Return to <a href="/presales">Fair Launch</a> with the wallet you used to contribute. Open the sale and check its status before signing.</p>
       <ul>
         <li><strong>Filled.</strong> Deposits have stopped. Wait until the announced end time for finalization to open.</li>
-        <li><strong>Ready to launch.</strong> The sale has closed and reached its minimum. Anyone can submit Finalize to open the pool. Tokens become claimable once that transaction succeeds.</li>
+        <li><strong>Ready to launch.</strong> The sale has closed and reached its minimum. Anyone can submit Finalize to open the pool or settle the Pump.fun purchase. Tokens become claimable once that transaction succeeds.</li>
         <li><strong>Launched.</strong> Claim your tokens and any excess in the original contribution currency. Each receipt pays its recorded contributor.</li>
         <li><strong>Refunding.</strong> Request the amount credited to your receipt if the sale missed its minimum at closing or nobody finalized it within 48 hours of the scheduled close. The raise token’s transfer fee can reduce what reaches your wallet.</li>
       </ul>
@@ -318,7 +326,7 @@ lake build AmmProofs.Deployed</code></pre>
       <p>In <a href="/presales/new">Create a Fair Launch</a>, choose a token to sell, divide the supply and <a href="#raise-token">choose the raise currency</a>. Choose when contributions open and how long they run.</p>
       <ul>
         <li><strong>Instant</strong> opens contributions when the announcement lands on Solana. Choose a window from 24 hours to 30 days. Time spent signing does not shorten it. There is no opportunity to cancel before opening.</li>
-        <li><strong>Scheduled</strong> lets you set a future start within 30 days. Allow at least two minutes to sign. Set the close between 24 hours and 30 days after the start. You can cancel before opening.</li>
+        <li><strong>Scheduled</strong> lets you set a future start within 30 days. Allow at least two minutes to sign. Set the close between 24 hours and 30 days after the start. Pool launches allow cancellation before opening. <a href="#pump-fun">Pump.fun sales</a> cannot be cancelled.</li>
       </ul>
       <p>For example, an instant 24-hour sale announced at 15:20 UTC on Monday closes at 15:20 UTC on Tuesday. If a first-come sale fills early, deposits stop at the hard cap and settlement still waits for the close. Existing sales keep their original terms.</p>
       <p>In <a href="/agents">Lean Core MCP</a>, give <code>plan_presale</code> or <code>build_announce</code> <code>opens_immediately: true</code> and <code>duration_days: 1</code> for that window. To schedule instead, omit <code>opens_immediately</code> and set <code>opens_at</code> to an ISO timestamp or Unix seconds. Use <code>check_presale</code> after confirmation to read the actual opening and closing times.</p>
@@ -713,7 +721,7 @@ Do not request a signature or prepare a transaction.</code></pre>
       <h2 id="launch-mcp">Inspect a Fair Launch</h2>
       <pre data-kind="Fair Launch"><code>https://launch.leanclient.app/mcp</code></pre>
       <p>Ask for <code>list_presales</code> on mainnet, then give <code>review_fair_launch</code> the sale address. For full settlement and position details, call <code>check_presale</code>. Check the creator, mint, closing time, wallet limit and finalization deadline. Use <code>my_presales</code> with a public wallet address to find receipts, or <code>proof_status</code> to see what the program proofs cover. See <a href="/agents/presales">Fair Launch prompts and tools</a>.</p>
-      <p>For a new launch, start with <code>launch_about</code> on Lean MCP or <code>about</code> on the Fair Launch endpoint above. Check <code>default_venue</code> and <code>lean_amm.pool_terms</code>. Mainnet defaults to <code>lean_amm_v2</code>. The <code>lean_amm</code> alias selects v2 for new mainnet launches.</p>
+      <p>For <a href="#pump-fun">Pump.fun</a>, use <code>prepare_pump_announcement</code>. For a new pool launch, start with <code>launch_about</code> on Lean MCP or <code>about</code> on the Fair Launch endpoint above. Check <code>default_venue</code> and <code>lean_amm.pool_terms</code>. Mainnet defaults to <code>lean_amm_v2</code>. The <code>lean_amm</code> alias selects v2 for new mainnet launches.</p>
       <h2 id="raise-mcp">Plan a Fair Launch with a chosen raise token</h2>
       <p>Ask <code>plan_presale</code> for a preview. Choose one set of caps and use decimal strings in whole-token units. For SOL, pass <code>min_sol</code> and <code>max_sol</code>. For USDC, pass <code>min_usdc</code> and <code>max_usdc</code>. For <a href="#raise-token">another supported mint</a>, pass <code>quote_mint</code>, <code>min_quote</code> and <code>max_quote</code>.</p>
       <pre data-kind="Prompt"><code>Use Lean MCP to preview a three-day USDT raise on Solana mainnet.

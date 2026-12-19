@@ -9,7 +9,7 @@ const endpoints = Object.freeze({
 const groups = {
   proofs: "check_eligibility list_bounties list_practice get_bounty get_statement prepare_submission get_submission reveal_submission",
   amm: "about list_pools get_pool quote_swap build_swap list_v2_pools get_v2_pool quote_v2_swap build_v2_swap preview_v2_launch get_token get_wallet_portfolio list_new_pairs quote_route build_route preview_v2_pool get_v2_position quote_v2_liquidity build_v2_liquidity",
-  launch: "about list_presales review_fair_launch check_presale check_programs proof_status replay_proofs my_presales build_buy build_claim build_refund build_finalize build_lock_lp build_claim_fees plan_presale build_create_token build_announce"
+  launch: "about list_presales review_fair_launch check_presale check_programs proof_status replay_proofs my_presales build_buy build_claim build_refund build_finalize build_lock_lp build_claim_fees plan_presale build_create_token build_announce prepare_pump_announcement"
 };
 const routes = new Map();
 for (const [host,names] of Object.entries(groups)) {
@@ -143,7 +143,7 @@ async function local(name,a) {
     submit_proof:submission(),
     invariants:{page:invariantSite,tool:"list_invariants",instructions:"Review a proposed rule and its assumptions. A proposal earns credit. Users can separately approve a voluntary payment to the author or fund a proof bounty. Neither happens through this tool."},
     proofs:"Start with list_programs, get_program_proofs and get_amm_proofs. With permission, register_program lists a mainnet executable for free. For bounties use list_bounties and check_eligibility before committing.",
-    fair_launch:"Use review_fair_launch before contributing. Check program cross-checks, authorities and terms. Rebuild and replay locally from the returned pinned release.",
+    fair_launch:"Use review_fair_launch before contributing. Check program cross-checks, authorities and terms. Rebuild and replay locally from the returned pinned release. For Pump.fun, preview with prepare_pump_announcement and provide public addresses only. Both signatures stay local.",
     markets:"Call amm_about for pool programs and launch_about for Fair Launches. Private keys stay in your wallet. Review and simulate all unsigned instructions before signing.",
     validator:"get_validator_status reads the public node. plan_validator_setup returns steps for a separate non-voting machine."};
   if (name==="plan_validator_setup") return {
@@ -303,6 +303,34 @@ function assessment(result,now) {
         select(c,"scope receipt release_sha256 archive_sha256 statement assumptions limits"))
     }))};
 }
+// The launcher generates both signing keys locally. Limit the forwarded
+// fields to public inputs. The specialist verifies the curve and terms.
+function pumpArguments(a) {
+  fieldsOnly(a,{wallet:1,launch:1,name:1,symbol:1,uri:1,min_sol:1,max_sol:1,
+    wallet_cap_sol:1,wallet_cap_bps:1,stop_at_max:1,opens_immediately:1,opens_at:1,duration_days:1,review_sha256:1});
+  const scalar=x=>typeof x==="string"||typeof x==="number";
+  if(!fixedBase58(a.wallet,32)||!fixedBase58(a.launch,32)||a.wallet===a.launch||
+     !scalar(a.min_sol)||!scalar(a.max_sol)||typeof a.name!=="string"||typeof a.symbol!=="string"||
+     typeof a.uri!=="string"||a.uri.length>179||a.name.length>32||a.symbol.length>10||
+     entry(a,"wallet_cap_sol")&&typeof a.wallet_cap_sol!=="string"||
+     entry(a,"wallet_cap_bps")&&integer(a.wallet_cap_bps)===null||
+     entry(a,"stop_at_max")&&typeof a.stop_at_max!=="boolean"||
+     entry(a,"opens_immediately")&&typeof a.opens_immediately!=="boolean"||
+     entry(a,"opens_at")&&!scalar(a.opens_at)||
+     entry(a,"duration_days")&&typeof a.duration_days!=="number"||
+     entry(a,"review_sha256")&&!hash(a.review_sha256))reject();
+  let uri;
+  try{uri=new URL(a.uri);}catch{reject();}
+  if(!["https:","ipfs:"].includes(uri.protocol)||!uri.hostname||uri.username||uri.password)reject();
+}
+// Directory hashes omit loader padding and trailing zero bytes. These are
+// independent pins for the launch and the external Pump.fun executable.
+const pumpPrograms={
+  launch:{address:"5VPphVmfguUSQP5qL3CWnxRZWmZZXxGw8ThZWgComMjX",slot:483342068,
+    code_sha256:"2a8753f815d2109fb7fd798729402a07ca2f09f0bccb4cfcc6307f5e35092072"},
+  settlement:{address:"6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",slot:477469970,
+    code_sha256:"386832bbab2077afbf30cdb842322e06566a95c92f3ea32a947c08630f0b1787"}
+};
 // Enrich the specialist's point-in-time review through the independent
 // finalized assessment API. Only fixed roles and addresses can trigger reads.
 async function crossCheckSale(result,args){
@@ -315,14 +343,25 @@ async function crossCheckSale(result,args){
      sale.read_only!==true||!["review","unknown","stop"].includes(sale.status)||
      !Array.isArray(sale.findings)||!fresh(Math.floor(Date.parse(sale.snapshot?.observed_at)/1000),nowSeconds(),100)||
      sale.snapshot?.commitment!=="finalized"||!integer(sale.snapshot.slot))return unavailable();
-  const targets=sale.directory_targets;
   const roles={launch:sale.release?.program,settlement:sale.release?.settlement_dependency?.program,
     protocol:sale.protocol?.program,transfer_hook:sale.token?.controls?.transferHook};
-  if(!Array.isArray(targets)||!roles.launch||targets.length!==Object.values(roles).filter(Boolean).length||
+  const pump=sale.venue==="pump_fun"||sale.venue_id===6||roles.launch===pumpPrograms.launch.address||
+    roles.settlement===pumpPrograms.settlement.address;
+  if(!Array.isArray(sale.directory_targets))return unavailable();
+  const targets=[...sale.directory_targets];
+  if(pump){
+    if(sale.venue!=="pump_fun"||sale.venue_id!==6||roles.launch!==pumpPrograms.launch.address||
+       roles.settlement!==pumpPrograms.settlement.address||roles.protocol||
+       targets.find(t=>t?.role==="launch")?.code_sha256!==pumpPrograms.launch.code_sha256)return unavailable();
+    // The specialist reads Pump settings in its sale snapshot. Independently
+    // request the executable check here using only the pinned address.
+    targets.push({role:"settlement",address:roles.settlement,code_sha256:pumpPrograms.settlement.code_sha256});
+  }
+  if(!roles.launch||targets.length!==Object.values(roles).filter(Boolean).length||
      new Set(targets.map(t=>t?.role)).size!==targets.length||
      targets.some(t=>!obj(t)||!entry(roles,t.role)||roles[t.role]!==t.address||!fixedBase58(t.address,32)||
        (t.role!=="transfer_hook"&&!hash(t.code_sha256))||
-       (t.role==="settlement"&&t.address!==evidence.program)))return unavailable();
+       (t.role==="settlement"&&t.address!==(pump?pumpPrograms.settlement.address:evidence.program))))return unavailable();
   const reports=await Promise.all(targets.map(({address,role,code_sha256})=>
     evaluateProgram({address,require_frozen:role!=="settlement",...(role!=="transfer_hook" && {code_sha256})})));
   const now=nowSeconds();
@@ -331,7 +370,8 @@ async function crossCheckSale(result,args){
     const check=assessment(x,now), role=targets[i].role;
     if(check.status==="met" && (!integer(check.finalized?.slot) ||
        Math.abs(check.finalized.slot-sale.snapshot.slot)>450 ||
-       (role==="settlement" && check.finalized.frozen!==sale.release.settlement_dependency.frozen))){
+       (pump && pumpPrograms[role] && check.finalized.deploy_slot!==pumpPrograms[role].slot)||
+       (role==="settlement" && check.finalized.frozen!==(pump?false:sale.release.settlement_dependency.frozen)))){
       check.status="unknown";
       check.reason="Inconsistent authority or observation slot.";
     }
@@ -343,7 +383,9 @@ async function crossCheckSale(result,args){
     }
     return {role,...check};
   });
-  sale.directory_scope="Separate finalized program checks. Launch and handover require frozen code and a matching code hash. AMM v2 is checked for code identity, and a transfer hook for immutability. These checks do not run Lean.";
+  sale.directory_scope=pump ?
+    "Separate finalized checks compare both deployment slots and code hashes. The launch must be frozen. Pump.fun is upgradeable. This does not establish historical execution or run Lean." :
+    "Separate finalized program checks. Launch and handover require frozen code and a matching code hash. AMM v2 is checked for code identity, and a transfer hook for immutability. These checks do not run Lean.";
   return reply(sale);
 }
 async function screenPrograms({programs}) {
@@ -588,6 +630,7 @@ module.exports=async function handler(req,res){
     if(typeof name!=="string" || !obj(args))return error(200,-32602,"Invalid tool call");
     if(routes.has(name)){
       const t=routes.get(name);
+      if(name==="prepare_pump_announcement")pumpArguments(args);
       const result=await upstream(t.host,"tools/call",{name:t.name,arguments:args});
       if(!Array.isArray(result.content))throw Error("Invalid tool response");
       if(name==="review_fair_launch")return answer(await crossCheckSale(result,args));

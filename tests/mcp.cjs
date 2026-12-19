@@ -671,3 +671,72 @@ test("Fair Launch reviews bind the sale and cross-check each program without rep
   assert.equal((await check()).replay,null);
   assert.equal(n,6);
 });
+
+test("Pump announcement forwards only public inputs to the launch service",async t=>{
+  const original=global.fetch,requests=[];
+  t.after(()=>{global.fetch=original});
+  const name="prepare_pump_announcement";
+  const draft={wallet:second,launch:watch.pool,name:"Pump Test",symbol:"TST",uri:"ipfs://test",
+    min_sol:"1",max_sol:5,wallet_cap_bps:200,opens_immediately:true,duration_days:1};
+  global.fetch=async(url,init)=>{
+    const msg=JSON.parse(init.body);
+    const isLaunch=url.includes("launch.leanclient.app");
+    if(msg.method==="tools/list")return Response.json({jsonrpc:"2.0",id:1,result:{
+      tools:isLaunch?[{name,inputSchema:{type:"object"}}]:[]}});
+    assert(isLaunch);
+    assert.equal(msg.params.name,name);
+    assert.equal(init.credentials,"omit");
+    assert.equal(init.redirect,"error");
+    requests.push(msg.params.arguments);
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:"preview"}]}});
+  };
+  assert((await ask("tools/list")).out.result.tools.some(x=>x.name===name));
+  assert.equal((await call(name,draft)).out.result.content[0].text,"preview");
+  const reviewed={...draft,review_sha256:statement};
+  await call(name,reviewed);
+  for(const patch of [{rpc:"invalid"},{secret:"invalid"},{wallet:draft.launch},{launch:"invalid"},
+      {min_sol:{value:1}},{review_sha256:"bad"},{uri:"file:///example"},{wallet_cap_bps:-1}])
+    assert.equal((await call(name,{...draft,...patch})).out.error.code,-32602);
+  assert.deepEqual(requests,[draft,reviewed]);
+});
+
+test("Pump reviews independently pin launch and curve deployments without inventing a pending mint",async t=>{
+  const state=installMonitorFixtures(t),previous=global.fetch;
+  const launch="5VPphVmfguUSQP5qL3CWnxRZWmZZXxGw8ThZWgComMjX";
+  const pump="6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
+  const launchHash="2a8753f815d2109fb7fd798729402a07ca2f09f0bccb4cfcc6307f5e35092072";
+  const pumpHash="386832bbab2077afbf30cdb842322e06566a95c92f3ea32a947c08630f0b1787";
+  const report={cluster:chain,presale:watch.pool,read_only:true,status:"unknown",venue:"pump_fun",venue_id:6,
+    findings:[{id:"pending_mint",severity:"unknown"}],token:{mint_pending:true,controls:null},
+    snapshot:{observed_at:new Date().toISOString(),commitment:"finalized",slot:483350000},
+    release:{program:launch,settlement_dependency:{program:pump,verified:null}},
+    directory_targets:[{role:"launch",address:launch,code_sha256:launchHash}],replay:{family:"pump",source_proofs:"not_run"}};
+  global.fetch=async(url,init)=>{
+    if(!url.includes("launch.leanclient.app"))return previous(url,init);
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify(report)}]}});
+  };
+  let slot=477469970;
+  state.modifyProgram=r=>{
+    r.finalized.code_sha256=r.address===launch?launchHash:pumpHash;
+    r.finalized.deploy_slot=r.address===launch?483342068:slot;
+    r.finalized.slot=report.snapshot.slot;
+  };
+  const check=()=>post("review_fair_launch",{presale:watch.pool});
+  const x=await check();
+  assert.equal(x.status,"unknown");
+  assert.equal(x.replay.family,"pump");
+  assert.equal(x.token.controls,null);
+  assert.deepEqual(x.directory_checks.map(r=>r.status),["met","met"]);
+  assert.deepEqual(state.calls.map(r=>r.body),[
+    {address:launch,code_sha256:launchHash,require_frozen:true},
+    {address:pump,code_sha256:pumpHash,require_frozen:false}]);
+  slot++;
+  assert.equal((await check()).directory_checks[1].status,"unknown");
+  const calls=state.calls.length;
+  report.release.settlement_dependency.program=pin.program;
+  assert.equal((await check()).replay,null);
+  report.release.settlement_dependency.program=pump;
+  report.directory_targets[0].code_sha256=statement;
+  assert.equal((await check()).replay,null);
+  assert.equal(state.calls.length,calls);
+});
