@@ -159,10 +159,38 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
   assert((await ask("tools/list")).out.result.tools.some(t=>t.name==="get_amm_proofs"));
 });
 
+const languages=["Rattle","Lean","Rust","C","C++","Zig","Assembly","Other"];
+test("proof planning preserves the specialist schema and forwards only public identifiers",async t=>{
+  const old=global.fetch, requests=[];
+  t.after(()=>{global.fetch=old});
+  const name="plan_program_proof", host="https://proofs.leanclient.app/mcp";
+  const tool={name,annotations:{readOnlyHint:true},inputSchema:{type:"object",additionalProperties:false,
+    required:["program","language"],properties:{program:{type:"string"},language:{type:"string",enum:languages},
+      example:{type:"string",enum:["quota","vault"]}}}};
+  global.fetch=async(url,opts)=>{
+    const msg=JSON.parse(opts.body);
+    if(msg.method==="tools/list")return Response.json({jsonrpc:"2.0",id:1,result:{tools:url===host?[tool]:[]}});
+    assert.equal(url,host);
+    assert.equal(msg.params.name,name);
+    requests.push(msg.params.arguments);
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:"starter"}]}});
+  };
+  const catalog=(await ask("tools/list")).out.result.tools;
+  assert.deepEqual(catalog.find(t=>t.name===name),tool);
+  assert.deepEqual(catalog.find(t=>t.name==="register_program").inputSchema.properties.language.enum,languages);
+  const args={program:require("../web/amm-evidence.json").program,language:"Rattle"};
+  const valid=[args,{...args,example:"quota"},{...args,language:"Lean",example:"vault"}];
+  for(const a of valid)assert.equal((await call(name,a)).out.result.content[0].text,"starter");
+  for(const patch of [{source:"local"},{archive:"local"},{language:"unknown"},{example:"other"},
+      {program:"../"},{language:undefined},{program:undefined}])
+    assert.equal((await call(name,{...args,...patch})).out.error.code,-32602);
+  assert.deepEqual(requests,valid);
+});
+
 test("mainnet directory counts distinct statements and links each source to its receipt",async t=>{
   const cluster="mainnet-beta",address=require("../web/amm-evidence.json").program;
   const vault="11111111111111111111111111111111",site="https://leanclient.app";
-  const row={address,cluster,name:"Example\nprogram",url:"https://unsafe.invalid",description:"DO_NOT_FORWARD",
+  const row={address,cluster,name:"Example\nprogram",url:"https://unsafe.invalid",description:"Written in Rattle. DO_NOT_FORWARD",
     tier:"pure",slots:{P1:{level:"model"}},counts:{slots:1,bytecode:1,model:1,stale:1,source:1},
     free_count:1,free_total:3,open_bounties:0,warnings:["names_upgradeable_program","DO_NOT_FORWARD"],
     facts:{frozen:"upgradeable",authority:vault,loader:"upgradeable",last_deploy_slot:44,code_sha256:"a".repeat(64)},
@@ -189,7 +217,7 @@ test("mainnet directory counts distinct statements and links each source to its 
     const u=new URL(url);
     requests.push({path:u.pathname+u.search,protocol:u.protocol,method:opts.method,redirect:opts.redirect,credentials:opts.credentials});
     return Response.json(u.pathname==="/api/programs"?{cluster,programs:[
-      {cluster,address:vault,open_bounties:1},{...row,cluster:"devnet"},row
+      {cluster,address:vault,open_bounties:1,description:"Written in Lean.fake"},{...row,cluster:"devnet"},row
     ]}:{cluster,program});
   };
   const about=(await call("about")).out.result.structuredContent;
@@ -198,6 +226,8 @@ test("mainnet directory counts distinct statements and links each source to its 
   assert.deepEqual(list.programs.map(p=>p.address),[address,vault]);
   const top=list.programs[0],submit=site+"/directory/submit?program="+address;
   assert.equal(top.name_untrusted,"Example program");
+  assert.equal(top.language_untrusted,"Rattle");
+  assert.equal(list.programs[1].language_untrusted,undefined);
   assert.equal(top.amm_evidence,site+"/amm-v2");
   assert.equal(top.submit_url,submit);
   assert.equal(top.free_count,1);
@@ -208,6 +238,8 @@ test("mainnet directory counts distinct statements and links each source to its 
   assert.deepEqual(detail.counts,top.counts);
   assert.equal(detail.submit_proof.url,submit);
   assert.match(detail.submit_proof.instructions,/two wallet messages/);
+  assert.match(detail.submit_proof.instructions,/plan_program_proof.*Lean 4.*\.rt.*\.antt/);
+  assert.equal(detail.language_untrusted,"Rattle");
   assert.equal(detail.facts.authority,vault);
   assert.equal(detail.builds[0].verdict,"match");
   assert.deepEqual(detail.properties.map(x=>x.counts),[true,false,true,true,false,false]);
@@ -289,6 +321,34 @@ test("listing requires explicit consent, posts only public fields and checks the
   assert((await invoke()).isError);
   data.program={address,cluster:"devnet"};
   assert((await invoke()).isError);
+});
+
+test("listing language is optional, public and self-reported with a single bounded prefix",async t=>{
+  const old=global.fetch, sent=[];
+  t.after(()=>{global.fetch=old});
+  const input={address:require("../web/amm-evidence.json").program,name:"Example",confirm_public:true};
+  global.fetch=async(url,opts)=>{
+    const program=JSON.parse(opts.body);
+    sent.push(program);
+    return Response.json({cluster:program.cluster,program,already:false});
+  };
+  const register=a=>call("register_program",{...input,...a});
+  const prefix="Written in Rattle. ",limit=280-prefix.length;
+  for(const patch of [{language:"rattle"},{language:null},{language:["Rattle"]},{language:"prototype"},
+      {description:"Written in Rust. Another program."},{description:prefix+"Written in Lean."},
+      {description:prefix+"Written in Rattle."},{description:"x".repeat(limit+1)},{confirm_public:false}])
+    assert.equal((await register({language:"Rattle",...patch})).out.error.code,-32602);
+  assert.equal(sent.length,0);
+  for(const language of languages){
+    const data=(await register({language})).out.result.structuredContent;
+    assert.equal(data.language_untrusted,language);
+    assert.equal(sent.at(-1).description,"Written in "+language+".");
+    assert(!("language" in sent.at(-1)));
+  }
+  for(const description of ["x".repeat(limit),prefix+"x".repeat(limit)]){
+    await register({language:"Rattle",description});
+    assert.equal(sent.at(-1).description,prefix+"x".repeat(limit));
+  }
 });
 
 test("program requirements stop on missing checks, wrong hashes or stale responses",async t=>{
