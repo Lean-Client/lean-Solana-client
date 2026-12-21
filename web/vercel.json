@@ -50,6 +50,10 @@
       "destination": "https://amm.leanclient.app/api/jupiter"
     },
     {
+      "source": "/api/titan",
+      "destination": "https://amm.leanclient.app/api/titan"
+    },
+    {
       "source": "/stake",
       "destination": "https://amm.leanclient.app/front.html"
     },

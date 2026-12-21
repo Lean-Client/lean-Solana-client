@@ -220,7 +220,7 @@
       <aside class="d-note">A dash means data is unavailable. The symbol <b>≥</b> marks a lower bound when only part of the trading volume is known.</aside>
       <h2 id="router">Compare routes</h2>
       <p>To add Lean liquidity to your own router, see <a href="#amm-routing">AMM v2 routing</a>.</p>
-      <p>Enter the amount you want to spend on <a href="/">Swap</a>. The router compares available outputs from direct swaps, two-pool routes, <a href="/docs/amm#lsol">lSOL staking or redemption</a> and supported Jupiter quotes. The selected route can differ from the pool you charted.</p>
+      <p>Enter the amount you want to spend on <a href="/">Swap</a>. The router compares available outputs from direct swaps, two-pool routes, <a href="/docs/amm#lsol">lSOL staking or redemption</a> and supported quotes from Jupiter and, when enabled, Titan Exchange. The highest expected output wins before network fees. In a tie, the higher minimum wins, then Lean. A link pinned to a particular Lean v2 pool keeps the swap on that pool.</p>
       <p>A larger order can move the price. Your <a href="/docs/amm#fees">slippage setting</a> limits how much less you’ll accept if the quote changes. Check the route, fees, price impact and minimum received against the wallet transaction before signing.</p>
     </article>
 

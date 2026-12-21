@@ -36,3 +36,9 @@ test("only named public Directory resources share its index",()=>{
   assert.equal(byPath.get("/api/proof-activity"),proof+"/api/proof-activity");
   assert.equal(byPath.get("/presales.json"),"https://launch.leanclient.app/presales.json");
 });
+
+test("each external swap quote uses its own AMM handler",()=>{
+  for (const path of ["/api/jupiter","/api/titan"]) {
+    assert.equal(byPath.get(path),amm+path);
+  }
+});

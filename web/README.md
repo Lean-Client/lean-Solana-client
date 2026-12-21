@@ -1,6 +1,6 @@
 # Lean Client website
 
-The homepage and /pairs serve the AMM frontend from [lean-amm/web](https://github.com/Lean-Client/lean-amm/tree/main/web). Its shared assets use /s/ and its RPC, market history and Jupiter routes use explicit rewrites in vercel.json. Each endpoint applies the same validation as the AMM site. Wallets remain in the browser.
+The homepage and /pairs serve the AMM frontend from [lean-amm/web](https://github.com/Lean-Client/lean-amm/tree/main/web). Its shared assets use /s/ and its RPC, market history, Jupiter and optional Titan Exchange routes use explicit rewrites in vercel.json. Each endpoint applies the same validation as the AMM site. Wallets remain in the browser.
 
 The project guide lives at /docs. Visit /node for the original project overview and live dashboard, /programs for program data, /verify for build verification, and /stake for staking.
 
