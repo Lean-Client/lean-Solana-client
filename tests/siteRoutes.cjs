@@ -18,6 +18,7 @@ test("presale and proof deep links use the new site entries",()=>{
   for (const asset of ["app.js","theme.js","ui.css","config.js","logo.svg","sky.svg","layers.svg","rocket.svg"])
     assert.equal(byPath.get("/proof-assets/"+asset),proof+"/"+asset);
   assert.equal(byPath.get("/agents"),amm+"/client-agents.html");
+  assert.equal(byPath.get("/farms"),amm+"/farms.html");
   assert.equal(byPath.get("/docs/amm"),amm+"/client-docs.html");
   for(const section of ["proofs","presales"])
     assert.equal(byPath.get("/agents/"+section),proof+"/client-agents-"+section+".html");

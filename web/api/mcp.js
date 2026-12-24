@@ -8,7 +8,7 @@ const endpoints = Object.freeze({
 });
 const groups = {
   proofs: "plan_program_proof check_eligibility list_bounties list_practice get_bounty get_statement prepare_submission get_submission reveal_submission",
-  amm: "about list_pools get_pool quote_swap build_swap list_v2_pools get_v2_pool quote_v2_swap build_v2_swap preview_v2_launch get_token get_wallet_portfolio list_new_pairs quote_route build_route preview_v2_pool get_v2_position quote_v2_liquidity build_v2_liquidity",
+  amm: "about list_pools get_pool quote_swap build_swap list_v2_pools get_v2_pool quote_v2_swap build_v2_swap preview_v2_launch get_token get_wallet_portfolio list_new_pairs quote_route build_route preview_v2_pool get_v2_position quote_v2_liquidity build_v2_liquidity inspect_farm prepare_farm_deposit prepare_farm_withdrawal",
   launch: "about list_presales review_fair_launch check_presale check_programs proof_status replay_proofs my_presales build_buy build_claim build_refund build_finalize build_lock_lp build_claim_fees plan_presale build_create_token build_announce prepare_pump_announcement"
 };
 const routes = new Map();
@@ -131,6 +131,7 @@ async function local(name,a) {
   const spec=tools.find(t=>t.name===name);
   if(!spec || !obj(a) || Object.keys(a).some(k=>!entry(spec.inputSchema.properties,k)) ||
      spec.inputSchema.required.some(k=>!entry(a,k))) reject();
+  if (farms.tools.some(t=>t.name===name))return farms.call(name,a);
   if (monitor.tools.some(t=>t.name===name))return monitor.call(name,a);
   if (remote.tools.some(t=>t.name===name)){
     remote.check(name,a);
@@ -139,6 +140,7 @@ async function local(name,a) {
     return result;
   }
   if (name==="about") return {name:"Lean MCP", url:site+"/mcp",guide:site+"/agents",specialists:endpoints,
+    farms:farms.about,
     monitoring:{plan:"plan_monitor",start:"create_monitor",alerts:"read_alerts",status:"get_monitor",pause:"set_monitor_state",remove:"delete_monitor",sample:"check_monitor",prepare:"prepare_guarded_swap",guide:site+"/agents#monitor",programs:"screen_programs",pools:"monitor_markets",wallet:"get_wallet_portfolio",
       rule:"Start a hosted watch with explicit consent. Keep its handle private and poll read_alerts. Review scope and freshness. Ask the user before preparing unsigned instructions. Only the wallet can sign."},
     evaluation:{tool:"evaluate_program",guide:site+"/docs#check-requirements",rule:"Check exact claims and authority. Stop on unmet or unknown. A match alone never authorizes a transaction."},
@@ -195,12 +197,17 @@ async function local(name,a) {
       if(u.username || u.password || u.port || u.href.length>200) reject();
       listing.url=u.href;
     }
-    const data=await fmt(directoryApi,listing);
-    if(!mainnet(data?.program) || data.program.address!==a.address || data.cluster!==listing.cluster ||
-       typeof data.already!=="boolean") throw Error("Directory mismatch");
+    const data=await publishProgram(listing);
     return {...brief(data.program),listed:true,created:!data.already,submit_proof:submission(a.address)};
   }
   return directory(a.address);
+}
+
+async function publishProgram(listing) {
+  const data=await fmt(directoryApi,listing);
+  if(!mainnet(data?.program) || data.program.address!==listing.address || data.cluster!==listing.cluster ||
+     typeof data.already!=="boolean") throw Error("Directory mismatch");
+  return data;
 }
 
 // Only documented fields from the mainnet index cross this boundary. The
@@ -610,7 +617,10 @@ const monitor=require("../monitor.cjs")({
 const remote=require("../monitorRemote.cjs")({
   schema,fieldsOnly,reject,validate:monitor.validate,plan:monitor.tools[0]
 });
-tools.push(...monitor.tools,...remote.tools);
+const farms=require("../farms.cjs")({
+  schema,addr,site,fixedBase58,u64,fieldsOnly,reject,publishProgram,readPrograms:()=>fmt(directoryApi)
+});
+tools.push(...monitor.tools,...remote.tools,...farms.tools);
 
 module.exports=async function handler(req,res){
   res.setHeader("Cache-Control","no-store");
@@ -648,6 +658,7 @@ module.exports=async function handler(req,res){
     if(typeof name!=="string" || !obj(args))return error(200,-32602,"Invalid tool call");
     if(routes.has(name)){
       const t=routes.get(name);
+      if(farms.remotes.has(name))farms.checkArgs(name,args);
       if(name==="plan_program_proof"){
         fieldsOnly(args,{program:1,language:1,example:1});
         if(!fixedBase58(args.program,32) || !programLanguages.includes(args.language) ||

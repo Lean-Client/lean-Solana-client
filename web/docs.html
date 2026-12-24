@@ -89,6 +89,7 @@
           <a href="#markets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M5 14l5-5 4 3 6-7M15 5h5v5"/></svg>Pairs and swaps</a>
           <a href="#amm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg>Lean AMM</a>
           <a href="#launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10l5-1 4-5 6-1-1 6-5 4-1 5-3-3-1-2-2-1zM7 16l-4 4m1-5-1 1m5 4-1 1"/></svg>Fair Launch</a>
+          <a href="#farms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9C12 6 17 4 21 4c0 5-3 9-9 9M12 17C6 17 3 13 3 8c6 0 9 3 9 8M5 21h14"/></svg>Lean Farms</a>
         </div>
         <div>
           <strong>Integrations</strong>
@@ -345,6 +346,32 @@ lake build AmmProofs.Deployed</code></pre>
       <h3>Raydium and Meteora</h3>
       <p>For Raydium, check <code>lpDone</code> after finalization. Locking or sending the liquidity position requires the separate LockLp action. For Meteora DAMM v2, Finalize delivers the position NFT. For <a href="https://github.com/Lean-Client/lean-launch/blob/751e9230c81adf9f8b72f05765c2d04fd34be96e/DLMM.md">Meteora DLMM</a>, the launch authority holds a position across 19 bins and the designated recipient can collect fees. An unlocked position also permits withdrawal.</p>
       <p>For a single-sided pool with a changing price from the first trade, use the <a href="/#launch">AMM v2 launchpad</a>. For Fair Launch, review the <a href="https://github.com/Lean-Client/lean-launch#what-to-check">allocation and liquidity rules</a>, <a href="#launch-proofs">proof coverage</a> and <a href="https://github.com/Lean-Client/lean-launch#replay-v5">v5 build checks</a>.</p>
+    </article>
+
+    <article id="farms" aria-labelledby="farms-h" tabindex="-1">
+      <h1 id="farms-h">Lean Farms</h1>
+      <p class="d-lead">Use <a href="/farms">Lean Farms</a> to find a mainnet program, examine its deposit and withdrawal rules or list your own farm. <a href="#agents">Connect Lean MCP</a> to do the same from an agent.</p>
+      <h2 id="farm-mcp">Review a farm</h2>
+      <pre data-kind="Example prompt"><code>Call list_farms and show the full program addresses.
+Use inspect_farm on the exact address I select.
+Explain what I deposit, how rewards accrue and how I can get out.
+Check upgrade authority, program dependencies and the scope of each proof.
+Show missing evidence and stop before preparing any instructions.</code></pre>
+      <p>Names come from public listings. Two versions may have the same name. Check the entire program address with the project. A superseded address is a separate deployment. Review any existing position on its original program.</p>
+      <p>Pass the address as <code>program</code> and optionally your public <code>wallet</code> to <code>inspect_farm</code>. For a review-only program, open its Directory page and use <code>get_program_proofs</code> and <a href="#check-requirements"><code>evaluate_program</code></a>. A frozen program can call other programs that can change. A receipt for a model covers the stated math. Its attached executable hash alone cannot show that every code path follows the model.</p>
+      <h2 id="farm-actions">Prepare a deposit or withdrawal</h2>
+      <p>An adapter describes the accounts and instructions for a particular deployment. Check which actions are available, what fees or rent you pay, the lock period and whether withdrawal also claims rewards. If the checks fail or details are missing, stop.</p>
+      <p>On a supported SOL farm, ask for <code>prepare_farm_deposit</code> with the exact <code>program</code>, public <code>wallet</code> and <code>amount_lamports</code> as an integer string. For example, <code>"1000000000"</code> means 1 SOL. Use <code>prepare_farm_withdrawal</code> with the same program and wallet to review an exit. Check the full amount and destination before proceeding.</p>
+      <aside class="d-note"><strong>Wallet review</strong>Preparation gives you unsigned instructions. Simulate the exact transaction, check changes to your balances and farm position, then decide whether to sign in your wallet. Never give an agent your recovery phrase or signing key.</aside>
+      <h2 id="list-farm">List your program</h2>
+      <ol>
+        <li>Open <a href="/farms">Lean Farms</a> and choose <strong>List a farm</strong>. Use the mainnet executable address. Enter a name of 2–40 printable ASCII characters and a description of 15–180 characters. Explain the deposit asset, reward source and withdrawal conditions. Leave out links and promotional claims.</li>
+        <li>Read the public details and confirm publication. For an agent, use <code>register_farm</code> with <code>program</code>, <code>name</code>, <code>description</code> and <code>confirm_public</code> set to <code>true</code> only after permission. Anyone can list a program. This creates a permanent Directory entry with the prefix <code>Lean Farm v1.</code> and charges no SOL.</li>
+        <li>Check the full program address in <code>list_farms</code>. A new listing starts in review-only mode. An existing Directory listing keeps its original text. If the program already has an entry outside Farms, include the link in your review request.</li>
+      </ol>
+      <h2 id="farm-adapter">Add support for custom instructions</h2>
+      <p><a href="https://github.com/Lean-Client/lean-amm/issues/new?template=farm-adapter.md">Request a farm adapter</a> with the program ID, deployment slot, source revision, build steps and executable hash. Include the deposit and exit instructions, account order, address derivation, token controls, fees, reward calculation and lock conditions. Share public proof links and test cases for each path, including failure cases.</p>
+      <p>Reviewers use this information to build and test the adapter against that deployment. Public listing text cannot install code or choose transaction accounts. A new deployment needs a separate review.</p>
     </article>
 
     <article id="amm-routing" aria-labelledby="amm-routing-h" tabindex="-1">
@@ -699,7 +726,7 @@ lean-verify check &lt;PROGRAM ADDRESS&gt;</code></pre>
 
     <article id="agents" aria-labelledby="agents-h" tabindex="-1">
       <h1 id="agents-h">Lean MCP</h1>
-      <p class="d-lead">Use one connection for proofs, markets, Fair Launch and validator tools. Choose Streamable HTTP in your MCP client or copy the command from the <a href="/agents">Agents page</a>.</p>
+      <p class="d-lead">Use one connection for proofs, markets, <a href="#farm-mcp">farms</a>, Fair Launch and validator tools. Choose Streamable HTTP in your MCP client or copy the command from the <a href="/agents">Agents page</a>.</p>
       <pre data-kind="Lean MCP"><code>https://leanclient.app/mcp</code></pre>
       <p>Start with <code>about</code>. Ask for <code>list_programs</code> and <code>get_program_proofs</code> to explore the directory. For AMM v2, <code>get_amm_proofs</code> gives the pinned build hash, proof claims, limitations and replay commands.</p>
       <p>Use <code>get_validator_status</code> to compare local replay and mainnet votes. Ask for <code>plan_validator_setup</code> to build a non-voting node on a separate Linux machine. Review the <a href="#validator">validator guide</a> before starting it.</p>

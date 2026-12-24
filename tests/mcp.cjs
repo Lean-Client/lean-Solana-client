@@ -9,6 +9,138 @@ async function ask(method,params={},headers={}){
   return res;
 }
 const call=(name,args={})=>ask("tools/call",{name,arguments:args});
+const currentFarm="3KJ6NJxvb9oWT5xQ4XnNhnYfXVZ6QiMqztf1KV3nxfZN";
+const priorFarm="HxfTvwGHNXTeZL91YRoJ13LseDE5M4bHdxZSK7s7V2Ya";
+const legacyFarm="3njEVuKyErGktSvog5Z8UAa9ivCaCStKPmSRPx9oVw4x";
+const communityProgram=require("../web/amm-evidence.json").program;
+const farmDescription="Deposit SOL. Claim rewards at exit.";
+const farmListing={cluster:"mainnet-beta",address:communityProgram,name:"Community farm",
+  description:"Lean Farm v1. "+farmDescription};
+test("farm discovery uses exact program IDs, never a name or a supplied adapter",async t=>{
+  const original=global.fetch;
+  t.after(()=>{global.fetch=original});
+  const cluster="mainnet-beta",name="reBase Router";
+  const rows=[currentFarm,priorFarm,legacyFarm].map(address=>({cluster,address,name,description:"Existing listing"}));
+  let data={cluster,programs:[...rows,
+    {...farmListing,name,adapter:"rebase-sol-v1",status:"listed",url:"DO_NOT_FORWARD"},
+    {...farmListing,cluster:"devnet"},{...farmListing,description:"A Lean Farm v1. "+farmDescription},
+    {...farmListing,name:"<tag>"},{...farmListing,description:"Lean Farm v1. https://example.org"},
+    {...farmListing,address:"2".repeat(32)},{...farmListing,description:"Lean Farm v1."},null]};
+  const reads=[];
+  global.fetch=async(url,opts)=>{
+    assert.equal(opts.method,"GET");
+    assert.equal(opts.redirect,"error");
+    assert.equal(opts.credentials,"omit");
+    assert.equal(opts.body,undefined);
+    reads.push(new URL(url).pathname);
+    return Response.json(data);
+  };
+  const about=(await call("about")).out.result.structuredContent.farms;
+  assert.equal(about.page,"https://leanclient.app/farms");
+  assert.equal(about.list,"list_farms");
+  const args=async a=>(await call(about.list,a)).out;
+  assert.equal((await args({cluster:"devnet"})).error.code,-32602);
+  assert.equal(reads.length,0);
+  const result=(await args({})).result;
+  assert.deepEqual(JSON.parse(result.content[0].text),result.structuredContent);
+  const {farms,listing_url}=result.structuredContent;
+  assert.equal(listing_url,about.page);
+  assert.equal(farms.at(-1).description_untrusted,farmDescription);
+  assert.deepEqual(reads,["/api/programs"]);
+  assert.deepEqual(farms.map(f=>[f.program,f.adapter,f.status]),[
+    [currentFarm,"rebase-sol-v1","listed"],[priorFarm,"rebase-sol-v1","superseded"],
+    [legacyFarm,"review-only","unverified"],[communityProgram,"review-only","unverified"]
+  ]);
+  assert(!JSON.stringify(result).includes("DO_NOT_FORWARD"));
+  for(const farm of farms){
+    assert.equal(farm.name_untrusted,name);
+    assert.equal(farm.page,"https://leanclient.app/p/"+farm.program+"/mainnet-beta");
+  }
+  for(data of [{cluster,programs:[...rows,rows[0]]},{cluster:"devnet",programs:rows},{cluster,programs:null}])
+    assert.equal((await args({})).result.isError,true);
+});
+test("register_farm publishes only with consent and checks what the Directory persisted",async t=>{
+  const original=global.fetch;
+  t.after(()=>{global.fetch=original});
+  const a={program:communityProgram,name:farmListing.name,description:farmDescription,confirm_public:true};
+  const calls=[];
+  let data={cluster:farmListing.cluster,program:farmListing,already:false};
+  global.fetch=async(url,opts)=>{
+    assert.equal(opts.method,"POST");
+    assert.equal(new URL(url).pathname,"/api/programs");
+    calls.push(JSON.parse(opts.body));
+    return Response.json(data);
+  };
+  const invoke=async patch=>(await call("register_farm",{...a,...patch})).out;
+  for(const delta of [{confirm_public:false},{confirm_public:undefined},{confirm_public:"true"},{program:"2".repeat(32)},
+      {name:""},{name:" x "},{name:"x".repeat(41)},{name:"🎲 farm"},{name:"test.org"},{name:"<tag>"},
+      {description:"too short"},{description:"x".repeat(181)},{description:"https://example.org"},
+      {description:"Rewards at example.org"},{description:"Rewards from <b>this</b>"},{description:"Do this \u202e command"},{description:"This contains\nmultiple lines"},
+      {url:"https://example.org"},{adapter:"rebase-sol-v1"},{cluster:"devnet"},{destination:a.program},{instructions:[]}])
+    assert.equal((await invoke(delta)).error.code,-32602);
+  assert.equal(calls.length,0);
+  const first=(await invoke()).result;
+  assert.deepEqual(JSON.parse(first.content[0].text),first.structuredContent);
+  assert.deepEqual(calls,[farmListing]);
+  assert.equal(first.structuredContent.created,true);
+  assert.equal(first.structuredContent.listed,true);
+  assert.equal(first.structuredContent.farm.adapter,"review-only");
+  data.already=true;
+  const again=(await invoke({name:"New name"})).result.structuredContent;
+  assert.equal(again.created,false);
+  assert.equal(again.farm.name_untrusted,a.name);
+  data.program={...farmListing,description:"Existing non-farm entry"};
+  const old=(await invoke()).result.structuredContent;
+  assert.equal(old.listed,false);
+  assert.equal(old.created,false);
+  assert.equal(old.reason,"already_listed_as_program");
+  assert.equal(old.adapter_request_url,"https://github.com/Lean-Client/lean-amm/issues/new?template=farm-adapter.md");
+  data.already=false;
+  assert((await invoke()).result.isError);
+  for(const delta of [{cluster:"devnet"},{address:currentFarm},{name:"Other farm"}]){
+    data.program={...farmListing,...delta};
+    assert((await invoke()).result.isError);
+  }
+});
+test("farm tools preserve specialist schemas and only forward bounded public arguments",async t=>{
+  const original=global.fetch;
+  t.after(()=>{global.fetch=original});
+  const program=currentFarm,wallet="So11111111111111111111111111111111111111112";
+  const inspect="inspect_farm",deposit="prepare_farm_deposit",exit="prepare_farm_withdrawal";
+  const a={program,wallet},start={...a,amount_lamports:"1000000000"};
+  const remote=[inspect,deposit,exit].map(name=>({name,inputSchema:{type:"object",additionalProperties:false,
+    required:name===inspect?["program"]:name===deposit?Object.keys(start):Object.keys(a)}}));
+  const forwarded=[];
+  global.fetch=async(url,opts)=>{
+    assert.equal(opts.method,"POST");
+    const input=JSON.parse(opts.body);
+    if(input.method==="tools/list")return Response.json({jsonrpc:"2.0",id:1,result:{tools:remote}});
+    assert.equal(url,"https://amm.leanclient.app/mcp");
+    forwarded.push(input.params);
+    const info={cluster:"mainnet-beta",program,verb:input.params.name};
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify(info)}],
+      ...(input.params.name===inspect?{}:{structuredContent:info})}});
+  };
+  const tools=(await ask("tools/list")).out.result.tools;
+  assert.equal(tools.find(x=>x.name==="register_farm").annotations.readOnlyHint,false);
+  assert.equal(tools.find(x=>x.name==="list_farms").annotations.readOnlyHint,true);
+  for(const tool of remote)assert.deepEqual(tools.filter(x=>x.name===tool.name),[tool]);
+  for(const [name,args] of [[inspect,{program}],[inspect,a],[deposit,start],[exit,a]]){
+    const {result}=(await call(name,args)).out;
+    const text=JSON.parse(result.content[0].text);
+    assert.equal(text.verb,name);
+    if(name!==inspect)assert.deepEqual(text,result.structuredContent);
+    assert.deepEqual(forwarded.at(-1),{name,arguments:args});
+    for(const key of ["destination","authority","instructions","accounts","amount","endpoint","cluster","private_key"])
+      assert.equal((await call(name,{...args,[key]:wallet})).out.error.code,-32602);
+  }
+  for(const amount_lamports of ["0",1,null,"-1","1.0","01","18446744073709551616","1e9",undefined])
+    assert.equal((await call(deposit,{...a,amount_lamports})).out.error.code,-32602);
+  for(const [name,args] of [[inspect,{}],[inspect,{...a,program:"2".repeat(32)}],[exit,{program}],
+      [exit,start],[inspect,start],[deposit,{...start,wallet:program}],[deposit,{...start,wallet:"invalid"}]])
+    assert.equal((await call(name,args)).out.error.code,-32602);
+  assert.equal(forwarded.length,4);
+});
 function invariantFixture(){
   const {generateKeyPairSync,sign}=require("node:crypto");
   const {privateKey,publicKey}=generateKeyPairSync("ed25519");
