@@ -2,6 +2,10 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/pipeline",
+      "destination": "https://amm.leanclient.app/pipeline.html"
+    },
+    {
       "source": "/farms",
       "destination": "https://amm.leanclient.app/farms.html"
     },
