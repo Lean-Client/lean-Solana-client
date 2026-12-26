@@ -226,6 +226,14 @@
       "destination": "https://vault-api-production-0901df16.up.railway.app/api/programs/:address"
     },
     {
+      "source": "/api/rounds",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/rounds"
+    },
+    {
+      "source": "/api/rounds/:id",
+      "destination": "https://vault-api-production-0901df16.up.railway.app/api/rounds/:id"
+    },
+    {
       "source": "/api/programs/:address/mints",
       "destination": "https://vault-api-production-0901df16.up.railway.app/api/programs/:address/mints"
     },

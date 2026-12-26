@@ -133,6 +133,7 @@ async function local(name,a) {
      spec.inputSchema.required.some(k=>!entry(a,k))) reject();
   if (farms.tools.some(t=>t.name===name))return farms.call(name,a);
   if (monitor.tools.some(t=>t.name===name))return monitor.call(name,a);
+  if (rounds.tools.some(t=>t.name===name))return rounds.call(name,a);
   if (remote.tools.some(t=>t.name===name)){
     remote.check(name,a);
     const result=await fmt("https://lean-core-monitor-production.up.railway.app/v1",{name,arguments:a});
@@ -141,6 +142,7 @@ async function local(name,a) {
   }
   if (name==="about") return {name:"Lean MCP", url:site+"/mcp",guide:site+"/agents",specialists:endpoints,
     farms:farms.about,
+    bounty_rounds:rounds.about,
     monitoring:{plan:"plan_monitor",start:"create_monitor",alerts:"read_alerts",status:"get_monitor",pause:"set_monitor_state",remove:"delete_monitor",sample:"check_monitor",prepare:"prepare_guarded_swap",guide:site+"/agents#monitor",programs:"screen_programs",pools:"monitor_markets",wallet:"get_wallet_portfolio",
       rule:"Start a hosted watch with explicit consent. Keep its handle private and poll read_alerts. Review scope and freshness. Ask the user before preparing unsigned instructions. Only the wallet can sign."},
     evaluation:{tool:"evaluate_program",guide:site+"/docs#check-requirements",rule:"Check exact claims and authority. Stop on unmet or unknown. A match alone never authorizes a transaction."},
@@ -620,7 +622,8 @@ const remote=require("../monitorRemote.cjs")({
 const farms=require("../farms.cjs")({
   schema,addr,site,fixedBase58,u64,fieldsOnly,reject,publishProgram,readPrograms:()=>fmt(directoryApi)
 });
-tools.push(...monitor.tools,...remote.tools,...farms.tools);
+const rounds=require("../rounds.cjs")({schema,addr,site,vaultApi,reject});
+tools.push(...monitor.tools,...remote.tools,...farms.tools,...rounds.tools);
 
 module.exports=async function handler(req,res){
   res.setHeader("Cache-Control","no-store");
