@@ -7,7 +7,7 @@ const endpoints = Object.freeze({
   proofs:"https://proofs.leanclient.app/mcp"
 });
 const groups = {
-  proofs: "plan_program_proof check_eligibility list_bounties list_practice get_bounty get_statement prepare_submission get_submission reveal_submission",
+  proofs: "plan_program_proof check_eligibility list_bounties list_practice get_bounty get_statement prepare_submission get_submission reveal_submission prepare_bounty_post",
   amm: "about list_pools get_pool quote_swap build_swap list_v2_pools get_v2_pool quote_v2_swap build_v2_swap preview_v2_launch get_token get_wallet_portfolio list_new_pairs quote_route build_route preview_v2_pool get_v2_position quote_v2_liquidity build_v2_liquidity inspect_farm prepare_farm_deposit prepare_farm_withdrawal",
   launch: "about list_presales review_fair_launch check_presale check_programs proof_status replay_proofs my_presales build_buy build_claim build_refund build_finalize build_lock_lp build_claim_fees plan_presale build_create_token build_announce prepare_pump_announcement"
 };
@@ -146,7 +146,7 @@ async function local(name,a) {
     evaluation:{tool:"evaluate_program",guide:site+"/docs#check-requirements",rule:"Check exact claims and authority. Stop on unmet or unknown. A match alone never authorizes a transaction."},
     submit_proof:submission(),
     invariants:{page:invariantSite,tool:"list_invariants",instructions:"Review a proposed rule and its assumptions. A proposal earns credit. Users can separately approve a voluntary payment to the author or fund a proof bounty. Neither happens through this tool."},
-    proofs:"Start with list_programs, get_program_proofs and get_amm_proofs. With permission, register_program lists a mainnet executable for free. Use plan_program_proof for a Lean 4 starter for the program’s language. For bounties use list_bounties and check_eligibility before committing.",
+    proofs:"Start with list_programs, get_program_proofs and get_amm_proofs. With permission, register_program lists a mainnet executable for free. Use plan_program_proof for a Lean 4 starter for the program’s language. For bounties use list_bounties and check_eligibility before committing. To fund one, prepare_bounty_post returns upload steps, then an unsigned transaction for the sponsor wallet.",
     fair_launch:"Use review_fair_launch before contributing. Check program cross-checks, authorities and terms. Rebuild and replay locally from the returned pinned release. For Pump.fun, preview with prepare_pump_announcement and provide public addresses only. Both signatures stay local.",
     markets:"Call amm_about for pool programs and launch_about for Fair Launches. Private keys stay in your wallet. Review and simulate all unsigned instructions before signing.",
     validator:"get_validator_status reads the public node. plan_validator_setup returns steps for a separate non-voting machine."};
