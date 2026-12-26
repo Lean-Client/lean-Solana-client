@@ -27,9 +27,9 @@ test("presale and proof deep links use the new site entries",()=>{
 test("only named public Directory resources share its index",()=>{
   const base=new URL(byPath.get("/api/config")).origin;
   const mapped=rewrites.filter(r=>r.destination.startsWith(base+"/"));
-  assert.equal(mapped.length,14);
+  assert.equal(mapped.length,16);
   for(const {source,destination} of mapped) {
-    assert.match(source,/^\/api\/(?:config|programs|bounties|statements|proofs|verdicts|invariants)(?:\/:[a-z]+(?:\/(?:mints|package|archive))?)?$/);
+    assert.match(source,/^\/api\/(?:config|programs|bounties|statements|proofs|verdicts|invariants|rounds)(?:\/:[a-z]+(?:\/(?:mints|package|archive))?)?$/);
     assert.equal(destination,base+source);
   }
   assert.equal(byPath.get("/mcp"),"/api/mcp");

@@ -932,3 +932,69 @@ test("Pump reviews independently pin launch and curve deployments without invent
   assert.equal((await check()).replay,null);
   assert.equal(state.calls.length,calls);
 });
+
+test("bug bounty rounds: listed, consent-gated registration that signs nothing, and reads that mark registrant text",async t=>{
+  const old=global.fetch; t.after(()=>{global.fetch=old});
+  const api="https://vault-api-production-0901df16.up.railway.app/api/rounds";
+  const program="5wKJyhyfQg7gWXkk6s8pMCCLBAFwzXJgsDNozaDDsGcp",wallet="A3Mu2nQdjJXhJkuUDBbF2BdvgDs5KodNE9XsetXNMrCK";
+  const round={id:"percolator-r18",name:"Percolator round 18",rules_url:"https://github.com/aeyakovenko/percolator-cli",cluster:"mainnet-beta",
+    programs:[{name:"Core",address:program,certified_sha256:"02ac408ab31285572d2da7a64c628ac7b5432a99470f1c15376c1e3853fc26bf"}],
+    prizes:[{label:"Maker",address:"G8oHVXDFBgr4KzJo8xUsCZ8yCK7HKkpGnjPz2Epr4VMD",kind:"percolator_portfolio"}],start:"2026-12-27T00:00:00Z"};
+  const check={slot:486000000,ok:true,reasons:[],totals:[{unit:"USDC",decimals:6,amount:"1"}],
+    programs:[{name:"Core",address:program,frozen:true,authority:null,sha256:"02ac",sha256Live:"02ac",match:true,size:1}],prizes:[{label:"Maker <b>",address:wallet,kind:"percolator_portfolio",amount:"1",decimals:6,unit:"USDC",mint:null,problem:null}]};
+  const sent=[]; let answer;
+  global.fetch=async(url,opts)=>{sent.push({url,opts});return typeof answer==="function"?answer(url,opts):Response.json(answer);};
+  const tools=(await ask("tools/list")).out.result.tools,names=tools.map(x=>x.name);
+  for(const n of ["register_bounty_round","get_bounty_round","list_bounty_rounds"])assert(names.includes(n),n);
+  const reg=tools.find(x=>x.name==="register_bounty_round");
+  assert.equal(reg.annotations.readOnlyHint,false);
+  assert.match(reg.description,/consent/);
+  assert.match(reg.description,/never signs or sends/);
+  assert.doesNotMatch(tools.filter(x=>/round/.test(x.name)).map(x=>x.description).join(" "),/\b(audited|safe|risk[- ]free|guaranteed|trustless)\b/i);
+  sent.length=0;
+  const input={round,registrant:wallet,confirm_public:true};
+  for(const delta of [{confirm_public:false},{confirm_public:undefined},{round:null},{round:[round]},{round:{...round,pad:"x".repeat(13000)}},
+      {signature:"not base58!"},{certified:"x".repeat(4001)},{percolator_config:"file"},{rpc:"another node"}])
+    assert.equal((await call("register_bounty_round",{...input,...delta})).out.error.code,-32602);
+  assert.equal(sent.length,0);
+  answer={ok:true,listed:false,id:round.id,round_sha256:"ab".repeat(32),registrant:wallet,check,sign:{message:"Lean Client: list this bug bounty round\nid: percolator-r18",encoding:"utf8"}};
+  const dry=(await call("register_bounty_round",input)).out.result.structuredContent;
+  assert.equal(dry.listed,false);
+  assert.match(dry.sign.message,/^Lean Client: list this bug bounty round/);
+  assert.match(dry.next,/signMessage/);
+  assert.equal(dry.check.prizes[0].label_untrusted,"Maker <b>");
+  assert.equal(sent[0].url,api);
+  assert.equal(sent[0].opts.method,"POST");
+  assert.equal(sent[0].opts.redirect,"error");
+  assert.equal(sent[0].opts.credentials,"omit");
+  assert.deepEqual(JSON.parse(sent[0].opts.body),{round,registrant:wallet});
+  const signature="5".repeat(88);
+  answer={ok:true,listed:true,already:false,id:round.id,round_sha256:"ab".repeat(32),registrant:wallet,signature,listed_by:"registrant",team:null,team_note:"not shown",featured:false,link:null,
+    statement:"Lean Client checked these facts at slot 486000000. Nothing more is claimed.",check,round};
+  const done=(await call("register_bounty_round",{...input,signature})).out.result.structuredContent;
+  assert(done.listed && done.created && done.page==="https://leanclient.app/proofs/percolator-r18" && done.round_untrusted.id===round.id && done.team_untrusted===null);
+  assert.deepEqual(JSON.parse(sent[1].opts.body),{round,registrant:wallet,signature});
+  answer={ok:false,listed:false,id:round.id,reasons:["program Core: upgradeable, its upgrade authority is X"]};
+  const refused=(await call("register_bounty_round",input)).out.result.structuredContent;
+  assert(!refused.listed && /upgradeable/.test(refused.reasons[0]));
+  answer=()=>Response.json({error:"too many attempts from here: wait a few minutes"},{status:429});
+  const busy=(await call("register_bounty_round",input)).out.result.structuredContent;
+  assert(!busy.listed && busy.retry && /too many/.test(busy.reasons[0]));
+  const conf={round:{id:"percolator-r18",name:"r18",rules_url:"https://x.org",start:"2026-12-27T00:00:00Z"},registrant:wallet,confirm_public:true,percolator_config:{cluster:"mainnet",core:program},certified:"02ac  percolator.so"};
+  answer={ok:false,listed:false,reasons:["x"]};
+  await call("register_bounty_round",conf);
+  assert.deepEqual(JSON.parse(sent.at(-1).opts.body),{round:conf.round,registrant:wallet,percolator_config:conf.percolator_config,certified:conf.certified});
+  answer=(url)=>url===api?Response.json({rounds:[{id:"percolator-r17",name:"Percolator round 17: take it",team:"Toly (Anatoly Yakovenko)",listed_by:"lean-client",registrant:null,featured:true,ok:true,checked_slot:1,totals:[]}]})
+    :url===api+"/percolator-r17"?Response.json({ok:true,listed:true,id:"percolator-r17",listed_by:"lean-client",team:"Toly (Anatoly Yakovenko)",featured:true,check,round,
+      live:{slot:2,read_at:3,totals:[],prizes:check.prizes},statement:"Lean Client checked these facts at slot 486000000."})
+    :Response.json({error:"no such round",listed:false},{status:404});
+  const list=(await call("list_bounty_rounds")).out.result.structuredContent;
+  assert.equal(list.rounds[0].name_untrusted,"Percolator round 17: take it");
+  assert.equal(list.rounds[0].page,"https://leanclient.app/proofs/percolator-r17");
+  const one=(await call("get_bounty_round",{id:"percolator-r17"})).out.result.structuredContent;
+  assert(one.listed && one.live.slot===2 && one.check.slot===486000000 && one.round_untrusted);
+  assert.deepEqual((await call("get_bounty_round",{id:"no-such-round"})).out.result.structuredContent,{listed:false,id:"no-such-round",register:"register_bounty_round"});
+  assert.equal((await call("get_bounty_round",{id:"../x"})).out.error.code,-32602);
+  const about=(await call("about")).out.result.structuredContent;
+  assert.equal(about.bounty_rounds.register,"register_bounty_round");
+});
