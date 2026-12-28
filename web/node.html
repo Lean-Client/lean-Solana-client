@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Validator node · Lean Client</title>
-<meta name="description" content="Monitor the public Lean Client validator on Solana mainnet. Check block execution, voting status, verified signatures and gossip peers.">
-<meta property="og:title" content="Validator node · Lean Client">
-<meta property="og:description" content="Follow block execution, validator votes and network activity on the public Lean Client node.">
+<title>Run Lean Validator · Lean Client</title>
+<meta name="description" content="Build leansol on Linux, verify a saved Solana block offline, join devnet gossip and contribute to Lean Validator on GitHub.">
+<meta property="og:title" content="Run Lean Validator · Lean Client">
+<meta property="og:description" content="Build leansol on Linux, verify a saved Solana block offline, join devnet gossip and contribute to Lean Validator on GitHub.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://leanclient.app/node">
 <meta property="og:site_name" content="Lean Client">
@@ -15,8 +15,8 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Lean Client: Solana software that comes with proofs">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Validator node · Lean Client">
-<meta name="twitter:description" content="Follow block execution, validator votes and network activity on the public Lean Client node.">
+<meta name="twitter:title" content="Run Lean Validator · Lean Client">
+<meta name="twitter:description" content="Build leansol on Linux, verify a saved Solana block offline, join devnet gossip and contribute to Lean Validator on GitHub.">
 <meta name="twitter:image" content="https://leanclient.app/og.png">
 <meta name="theme-color" content="#0002fd">
 <link rel="canonical" href="https://leanclient.app/node">
@@ -33,17 +33,12 @@
   } catch (e) {}
 </script>
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/dashboard.css">
+<link rel="stylesheet" href="/validator-guide.css">
 <link rel="stylesheet" href="/s/navigation.css">
 <script defer src="/s/theme.js"></script>
 </head>
 <body data-page="node">
 <a class="skip" href="#top">Skip to the content</a>
-
-<!-- the LC, traced from the logo: 28 runs of white on the logo's own grid -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="lc" viewBox="0 0 643 602"><path fill="currentColor" shape-rendering="crispEdges" d="M172 0h109v34h-109zM108 34h173v33h-173zM74 67h172v33h-172zM37 100h176v30h-176zM37 130h135v36h-135zM342 130h232v36h-232zM0 166h140v31h-140zM315 166h293v31h-293zM0 197h140v34h-140zM281 197h362v34h-362zM0 231h140v29h-140zM246 231h163v29h-163zM539 231h104v29h-104zM0 260h140v37h-140zM213 260h163v37h-163zM539 260h104v37h-104zM0 297h140v70h-140zM213 297h129v70h-129zM0 367h140v32h-140zM0 399h376v34h-376zM0 433h376v31h-376zM539 433h104v31h-104zM37 464h372v34h-372zM506 464h137v34h-137zM37 498h606v12h-606zM213 510h395v28h-395zM281 538h293v31h-293zM315 569h224v33h-224z"/></symbol>
-</svg>
 
 <header class="nav" id="nav">
   <div class="wrap">
@@ -69,192 +64,96 @@
         <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg>
         <span id="theme-name" hidden>Night</span>
       </button>
-      <a class="connect" href="https://github.com/Lean-Client">GitHub ↗</a>
+      <a class="connect" href="https://github.com/Lean-Client/lean-Solana-client">GitHub ↗</a>
     </div>
   </div>
 </header>
 
-<main class="wrap dash" id="top">
-  <section id="node" aria-labelledby="node-h">
-    <div class="d-head">
-      <div>
-        <h1 id="node-h">Validator node</h1>
-        <p>Follow Lean Client on Solana <span id="h-cluster">mainnet</span>. It replays each block and checks the result against the hash its leader signed.</p>
-      </div>
-      <div class="d-controls">
-        <span class="d-state" id="state" role="status"><span id="state-text">Connecting</span></span>
-        <button type="button" id="refresh" class="d-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-.6 6M20 4v6h-6"/></svg>Refresh</button>
-      </div>
+<main class="wrap guide" id="top">
+  <header class="mast" id="node">
+    <h1>Run Lean Validator</h1>
+    <p>Build the Solana client written in Lean&nbsp;4. Verify a block offline, then join devnet to discover peers and check their signatures.</p>
+    <div class="links">
+      <a href="#start" class="primary">Start setup <span aria-hidden="true">↓</span></a>
+      <a href="https://github.com/Lean-Client/lean-Solana-client">View source <span aria-hidden="true">↗</span></a>
     </div>
-    <div class="d-card d-stats" role="group" aria-label="Public node counters">
-      <div class="d-stat"><span>Chain tip</span><b id="h-tip">—</b><small>Latest observed slot</small></div>
-      <div class="d-stat"><span>Nodes in gossip</span><b id="h-nodes">—</b><a href="#explorer">Explore nodes ↓</a></div>
-      <div class="d-stat"><span>Signatures verified</span><b id="h-sigs">—</b><small id="h-rate">Since startup</small></div>
-      <div class="d-stat"><span>Bad signatures</span><b id="h-bad">—</b><small>Rejected by this node</small></div>
-    </div>
-    <div class="d-grid">
-      <article class="d-card">
-        <h2 class="d-heading d-title"><svg class="d-pixel" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 0h2v1h3v1h1v5h-1v2H9v1H8v1H7v1H5v-1H4v-1H3V9H2V7H1V2h1V1h3zM3 4v2h1v1h1v1h1V7h1V6h1V5h1V3H8v1H7v1H6v1H5V5H4V4z"/></svg>Validator</h2>
-        <div class="d-big" id="v-status">Checking<small id="v-when">Waiting for the node and the mainnet vote account.</small></div>
-        <dl class="d-kv">
-          <dt>Epoch</dt><dd><span id="v-epoch">—</span><span class="d-progress" aria-hidden="true"><i id="epoch-fill"></i></span></dd>
-          <dt>Stake</dt><dd id="v-stake">—</dd>
-          <dt>Vote balance</dt><dd id="v-balance">—</dd>
-          <dt>Vote account</dt><dd id="v-chain">—</dd>
+  </header>
+  <div class="layout">
+    <nav class="outline" aria-label="Validator guide">
+      <strong>In this guide</strong>
+      <a href="#start">Build the client</a>
+      <a href="#verify">Verify a block</a>
+      <a href="#network">Join gossip</a>
+      <a href="#limits">Replay and voting</a>
+      <a href="#contribute">Contribute</a>
+    </nav>
+    <div class="steps">
+      <section id="start" aria-labelledby="build-h">
+        <h2 id="build-h">Build the client</h2>
+        <p>Use <strong>Linux on x86-64</strong> with Git and GNU Make. The repository includes the bootstrap compiler, so you can build without installing Lean or a C toolchain.</p>
+        <pre><code>git -C . clone https://github.com/Lean-Client/lean-Solana-client &amp;&amp;
+cd lean-Solana-client &amp;&amp;
+make</code></pre>
+        <p>Look for <code>build/leansol</code>. Run the remaining commands from the repository root. This walkthrough uses a temporary network identity and requires no wallet, stake or vote account.</p>
+        <details>
+          <summary>Want to check the compiler?</summary>
+          <p><code>make verify-seed</code> rebuilds the compiler with the included seed and compares the binaries. For a rebuild using the official Lean toolchain, see the <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/bootstrap">bootstrap instructions</a> for <code>make ddc</code>.</p>
+        </details>
+      </section>
+      <section id="verify" aria-labelledby="verify-h">
+        <h2 id="verify-h">Verify a block offline</h2>
+        <p>Run the test suite and check a mainnet block saved in the repo. This is the same block the project uses in <a href="https://github.com/Lean-Client/lean-Solana-client/blob/main/.github/workflows/ci.yml">continuous integration</a>.</p>
+        <pre><code>make test &amp;&amp;
+./build/leansol block --file tests/blocks/mainnet-474319150.block</code></pre>
+        <p class="result">Expected output includes <code>203 signatures, all valid</code>.</p>
+        <p>If the result differs, check your build and fixture before continuing. This checks the saved block only. It does not establish consensus or verify the current chain state.</p>
+      </section>
+      <section id="network" aria-labelledby="gossip-h">
+        <h2 id="gossip-h">Join gossip for 30 seconds</h2>
+        <p>Your client will exchange signed discovery messages with other nodes. Peers can see your network address. This command sends no transactions and casts no votes.</p>
+        <fieldset hidden id="clusters">
+          <legend>Network</legend>
+          <label><input type="radio" name="cluster" value="devnet" checked>Devnet</label>
+          <label><input type="radio" name="cluster" value="testnet">Testnet</label>
+          <label><input type="radio" name="cluster" value="mainnet">Mainnet</label>
+        </fieldset>
+        <pre><code id="join-command">./build/leansol --cluster devnet --plain --duration 30 --block-interval 0</code></pre>
+        <p>Watch <code>nodes</code> and <code>verified</code> increase as peers reply. The last flag disables periodic block downloads. Keep <code>--cluster</code> explicit because the client defaults to mainnet.</p>
+        <details>
+          <summary>No peers appearing?</summary>
+          <p>Check DNS, outbound UDP and outbound TCP to port 8001 on the cluster entrypoints. This short gossip run needs no inbound port forwarding. For more diagnostics, see <a href="/docs#data">local metrics</a>.</p>
+        </details>
+      </section>
+      <section id="limits" aria-labelledby="limits-h">
+        <h2 id="limits-h">Replay and voting</h2>
+        <p>Gossip exchanges network information. To test block execution locally, run the <a href="https://github.com/Lean-Client/lean-Solana-client/blob/main/tests/replay-cli.py">offline replay test</a> with Python 3. It checks a saved snapshot and synthetic blocks in a temporary directory.</p>
+        <pre><code>python3 tests/replay-cli.py</code></pre>
+        <details>
+          <summary>How do I move from a local test to live replay?</summary>
+          <ol>
+            <li><a href="https://github.com/Lean-Client/lean-Solana-client#hold-the-state">Load and verify a snapshot</a> for the target cluster. Budget disk space for the state, changes and incoming blocks.</li>
+            <li><a href="https://github.com/Lean-Client/lean-Solana-client#follow-the-chain">Receive blocks</a> using reachable UDP gossip and TVU ports. Set <code>--state</code> for the leader schedule and <code>--spool</code> for verified blocks.</li>
+            <li><a href="https://github.com/Lean-Client/lean-Solana-client#execute-the-chain">Start a separate replay process</a> against that state and spool. Compare the computed bank hashes with the leaders’ signed results.</li>
+          </ol>
+        </details>
+        <p>This client is experimental. Replay can fall behind or stop on an unsupported feature or bank hash mismatch. Voting requires separate operator setup. Read the <a href="https://github.com/Lean-Client/lean-Solana-client#limits-and-roadmap">known limits</a> and <a href="https://github.com/Lean-Client/lean-Solana-client#speak-to-validators">voting guide</a> before considering it.</p>
+      </section>
+      <section id="contribute" aria-labelledby="contribute-h">
+        <h2 id="contribute-h">Contribute to Lean Validator</h2>
+        <p>Start with a small change you can reproduce. Pick an <a href="https://github.com/Lean-Client/lean-Solana-client/issues">open issue</a> or share a test case that exposes a problem.</p>
+        <dl>
+          <div><dt><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/tests">Tests ↗</a></dt><dd>Add a regression case and its expected output. Run <code>make test</code> to check it.</dd></div>
+          <div><dt><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/client">Client ↗</a></dt><dd>Trace a command from <code>client/Main.lean</code> to the network or replay code.</dd></div>
+          <div><dt><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/proofs">Proofs ↗</a></dt><dd>Check the voting rules. With <a href="https://github.com/leanprover/elan">elan</a> installed, use <code>make lean-check</code> to run the pinned Lean toolchain.</dd></div>
         </dl>
-      </article>
-      <article class="d-card">
-        <div class="d-row">
-          <h2 class="d-heading d-title"><svg class="d-pixel" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M0 1h5v4H0zm7 0h5v4H7zM0 7h5v4H0zm7 0h5v4H7z"/></svg>Block executor</h2>
-          <span class="d-muted"><span id="h-exec">—</span><span id="h-exec-sub"></span></span>
+        <p>Fork the repository and work on a branch. In your pull request, describe the behavior before and after, list the commands you ran and include the test results. Remove secrets and private endpoints from any logs.</p>
+        <div class="links">
+          <a class="primary" href="https://github.com/Lean-Client/lean-Solana-client/fork">Fork on GitHub ↗</a>
+          <a href="https://github.com/Lean-Client/lean-Solana-client/compare">Open a pull request ↗</a>
         </div>
-        <div class="d-big" id="v-run">—<small id="v-run-cap">Consecutive blocks matching the result each leader signed.</small></div>
-        <dl class="d-kv">
-          <dt>Latest slot</dt><dd id="v-slot">—</dd>
-          <dt>Behind tip</dt><dd id="v-behind">—</dd>
-          <dt>Finality</dt><dd id="v-early">—</dd>
-        </dl>
-        <p class="d-divider d-links"><a href="/programs">View time by program →</a></p>
-      </article>
+      </section>
     </div>
-    <div class="d-caption">
-      <span id="updated">Node counters refresh every 2 seconds. Stake and votes refresh every 30 seconds.</span>
-      <div class="d-links"><a href="/api/summary.json">Node JSON ↗</a><a href="/api/validator">Vote account JSON ↗</a></div>
-    </div>
-  </section>
-
-  <section class="d-section" id="network" aria-labelledby="network-h">
-    <div class="d-row"><h2 id="network-h">Network activity</h2><a href="#limits" class="d-link">Known limits ↓</a></div>
-    <div class="d-grid">
-      <article class="d-card">
-        <h3>Validator clients</h3><p class="d-muted">Software reported by nodes in gossip.</p>
-        <div class="d-bars" id="clients"><p class="d-muted">No client counts yet.</p></div>
-      </article>
-      <article class="d-card">
-        <h3>Client versions</h3><p class="d-muted">The ten most common releases reported by peers.</p>
-        <div class="d-bars" id="versions"><p class="d-muted">No version counts yet.</p></div>
-      </article>
-    </div>
-    <div class="d-space">
-      <details class="d-card d-fold"><summary>Votes and validator accounts</summary>
-        <div class="d-grid">
-          <div><h3>Vote service</h3><p id="v-votes">Waiting for a vote service record.</p></div>
-          <div><h3>Public accounts</h3><dl class="d-kv"><dt>Vote</dt><dd><a href="https://explorer.solana.com/address/Ht7wK9baFqZe1SPAkQZWbBzrJWuwQvMWjjSozko1Z48t">Ht7wK9ba…ko1Z48t</a></dd>
-              <dt>Identity</dt><dd><a href="https://explorer.solana.com/address/DBzsY3TC3PKrPhp43KJv9wzUkHYwttgVGSf72ZNJJeRi">DBzsY3TC…ZNJJeRi</a></dd>
-              <dt>Stake</dt><dd><a href="https://explorer.solana.com/address/3oMBbp8SBE1iGW5aULKRjYohAMh9q8DRZnBLxcvmj2zT">3oMBbp8S…cvmj2zT</a></dd>
-              <dt>BLS key</dt><dd>7T3E5hCc…D8m5iqM</dd>
-              <dt>Commission</dt><dd id="v-commission">—</dd>
-              <dt>Client</dt><dd>leansol, gossip id 19534 ("LN")</dd>
-            </dl></div>
-        </div>
-      </details>
-      <details class="d-card d-fold"><summary>Block verification and node traffic</summary>
-        <div class="d-grid">
-          <div><h3>Blocks verified</h3><p class="d-muted" id="b-cap">The node receives blocks as shreds and checks their signatures.</p>
-            <dl class="d-kv"><dt>Verified</dt><dd id="b-ok">—</dd>
-              <dt>Latest</dt><dd id="b-slot">—</dd>
-              <dt>Leader</dt><dd class="d-mono" id="b-leader">—</dd>
-              <dt>Blockhash</dt><dd class="d-mono" id="b-hash">—</dd>
-              <dt>Contents</dt><dd id="b-size">—</dd>
-              <dt>Totals</dt><dd id="b-total">—</dd>
-              <dt>Parent links</dt><dd id="b-linked">—</dd>
-              <dt>Shreds</dt><dd id="b-shreds">—</dd>
-              <dt>Rejected</dt><dd id="b-bad">—</dd>
-              <dt>Execution</dt><dd id="b-run">—</dd>
-            </dl></div>
-          <div><h3>Node traffic</h3><p class="d-muted">Separate processes share memory to verify and relay messages.</p>
-            <dl class="d-kv"><dt>Identity</dt><dd class="d-mono" id="n-id">—</dd>
-              <dt>Cluster</dt><dd id="n-cluster">—</dd>
-              <dt>Verification</dt><dd id="n-verify">—</dd>
-              <dt>Receiving</dt><dd id="n-rx">—</dd>
-              <dt>Sending</dt><dd id="n-tx">—</dd>
-              <dt>Records held</dt><dd id="n-stored">—</dd>
-              <dt>Pings answered</dt><dd id="n-pongs">—</dd>
-              <dt>Uptime</dt><dd id="f-uptime">—</dd>
-            </dl></div>
-          <div class="d-wide"><h3>Accepted gossip records</h3><div class="d-chips d-space" id="records"></div></div>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <section class="d-section" id="explorer" aria-labelledby="explorer-h">
-    <div class="d-row"><h2 id="explorer-h">Node explorer</h2><span class="d-muted">Peers with a verified contact record</span></div>
-    <div class="d-card d-data">
-      <div class="d-tools">
-        <button class="d-action d-primary" id="load" type="button">Load nodes</button>
-        <input class="d-field" id="filter" type="search" placeholder="Identity, client, version or address" aria-label="Filter nodes" disabled>
-        <span class="d-muted" role="status" id="tally">Load the list to search peers.</span>
-      </div>
-      <div class="d-scroll" tabindex="0" id="node-table" hidden>
-        <table aria-label="Nodes in gossip">
-          <thead><tr><th>Identity</th><th>Client</th><th>Version</th><th>Gossip address</th><th class="r">Snapshot slot</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <div class="d-pager d-row" id="pager" hidden>
-        <span class="d-muted" id="page-info"></span>
-        <div class="d-controls"><button class="d-action" id="back" type="button">Previous</button><button class="d-action" id="next" type="button">Next</button></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="d-section" id="proven" aria-labelledby="proven-h">
-    <span id="why"></span><span id="works"></span>
-    <div class="d-row"><h2 id="proven-h">What the node checks</h2><a class="d-link" href="/docs#validator">Validator docs →</a></div>
-    <div class="d-grid">
-      <div class="d-card"><h3>Machine-checked proofs</h3>
-        <p>Lean checks the bounds of every array access in the validator source. The voting rules decide each slot by its deadline and stay consistent across restarts.</p>
-        <p class="d-muted d-space">The compiler requires these bounds proofs. Lean checks them in continuous integration.</p>
-      </div>
-      <div class="d-card"><h3>Execution tests</h3>
-        <p>We compare execution results with Agave and mainnet block by block. The node stops if a result differs from the signed hash.</p>
-        <p class="d-muted d-space">The compiler’s output is tested against the official Lean toolchain. Its translation and the validator’s execution have no general proof of correctness.</p>
-      </div>
-    </div>
-    <span id="roadmap"></span>
-    <article class="d-card d-space" id="limits">
-      <h3>Known limits</h3>
-      <p>This node has yet to lead a slot. Block production has been tested on mainnet blocks. Unmodeled behavior has stopped the executor for hours and required manual fixes. A stopped or lagging node can miss votes.</p>
-      <p class="d-muted d-space">The validator and compiler require Linux on x86-64. No security audit has been published.</p>
-    </article>
-    <details class="d-card d-fold d-space">
-      <summary>Related proofs and build checks</summary>
-      <div>
-        <p><b>Lean Solana Kit.</b> The kit includes theorems for its building blocks. For the starter and similar small programs, completed runs match the source. Calls rely on two stated assumptions. Larger programs require separate evidence.</p>
-        <p><b>Lean AMM v1.</b> Proofs cover the reserve product on swaps, the cost of deposit shares and withdrawal limits. <span data-amm-bytes>For the listed instruction shapes, the mainnet build matches the source on completed runs under assumptions about Solana calls. The original assumption excluded real calls and was corrected on 6 December 2026.</span> The app and backend are outside that scope. <a href="/amm-v2">Review v2 evidence ↗</a></p>
-        <p><b>Lean Verify.</b> A verified build ties deployed bytes to source. Correctness depends on separate evidence. <a href="/verify">Check a build →</a></p>
-      </div>
-    </details>
-  </section>
-
-  <section class="d-section" id="start" aria-labelledby="start-h">
-    <span id="build"></span>
-    <div class="d-row"><h2 id="start-h">Run the validator</h2><a class="d-link" href="https://github.com/Lean-Client/lean-Solana-client">Source ↗</a></div>
-    <div class="d-card">
-      <p>With Git and Make on Linux x86-64, run these commands to join mainnet gossip. <a href="/docs#validator">Execution and voting require additional setup.</a></p>
-      <div class="d-code"><pre>git clone https://github.com/Lean-Client/lean-Solana-client
-cd lean-Solana-client
-make &amp;&amp; ./build/leansol</pre><button class="copy" type="button">Copy</button></div>
-      <div id="support" class="d-divider">
-        <h3 class="d-subtitle">Node funding</h3>
-        <p class="d-muted">The $LEAN token funds development and hardware. The validator client is free and MIT licensed.</p>
-        <div class="d-code"><code id="mint">B2HU7PEkoKmhkMhfZa5tFN3YJdwLeLq6Fg85saoo111</code><button class="copy" type="button" aria-label="Copy LEAN mint">Copy</button></div>
-      </div>
-    </div>
-  </section>
-  <section class="d-section" id="parts" aria-labelledby="parts-h">
-    <span id="inside"></span>
-    <div class="d-row"><h2 id="parts-h">Lean Client projects</h2><a class="d-link" href="https://github.com/Lean-Client">GitHub ↗</a></div>
-    <div class="d-card">
-      <div class="d-directory"><a href="/docs#compiler">Compiler</a><p>Build Linux programs from a subset of Lean 4 with <code>leanc</code>.</p><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/leanc">Source ↗</a></div>
-      <div class="d-directory"><a href="/docs#kit">Lean Solana Kit</a><p>Write, test and prove programs with <code>lsk</code> and <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>.</p><a href="https://github.com/Lean-Client/lean-solana-kit">Source ↗</a></div>
-      <div class="d-directory"><a href="/verify">Lean Verify</a><p>Compare a rebuilt program with its deployed bytes.</p><a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/verify">Source ↗</a></div>
-      <div class="d-directory"><a href="/">Lean AMM</a><p>Swap tokens, provide liquidity or <a href="/launch">launch a market</a>.</p><a href="https://github.com/Lean-Client/lean-amm">Source ↗</a></div>
-      <div class="d-directory"><a href="/presales">Fair Launch</a><p>Schedule a token sale, set funding limits and choose where liquidity goes.</p><a href="https://github.com/Lean-Client/lean-launch">Source ↗</a></div>
-      <div class="d-directory"><a href="/proofs">Lean Proofs</a><p>Check program authority, builds and the scope of proofs.</p><a href="https://github.com/Lean-Client/lean-proofs">Source ↗</a></div>
-    </div>
-  </section>
+  </div>
 </main>
 
 <!-- shared footer -->
@@ -283,315 +182,12 @@ make &amp;&amp; ./build/leansol</pre><button class="copy" type="button">Copy</bu
       <strong>Verification</strong>
       <a href="/proofs">Program proofs</a>
       <a href="/verify">Verify a build</a>
-      <a href="/node#node">Public node</a>
-      <a href="/programs">Executor profile</a>
+      <a href="/node">Validator guide</a>
+      <a href="#contribute">Contribute</a>
     </nav>
   </div>
 </footer>
 <!-- /shared footer -->
-
-<script>
-const $ = (id) => document.getElementById(id);
-const fmt = (n) => Number.isFinite(n) ? n.toLocaleString('en-US') : '—';
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-let prev = null, lastOk = 0;
-
-// ---- blue and night
-const root = document.documentElement;
-function showTheme() { $('theme-name').textContent = root.dataset.theme === 'night' ? 'Blue' : 'Night'; }
-$('theme').addEventListener('click', () => {
-  root.dataset.theme = root.dataset.theme === 'night' ? 'blue' : 'night';
-  try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
-  showTheme();
-});
-addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 8), { passive: true });
-
-document.querySelectorAll('.d-code .copy').forEach(button => {
-  button.onclick = async () => {
-    try { await navigator.clipboard.writeText(button.previousElementSibling.textContent); button.textContent = "Copied"; }
-    catch { button.textContent = "Select text"; }
-    setTimeout(() => { button.textContent = "Copy"; }, 1600);
-  };
-});
-
-showTheme();
-
-// ---- the public node
-function clock(s) {
-  const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
-  const two = (x) => String(x).padStart(2, '0');
-  return d > 0 ? `${d}d ${two(h)}h` : `${two(h)}:${two(m)}:${two(s % 60)}`;
-}
-function rate(bytes) {
-  return bytes >= 1e6 ? (bytes / 1e6).toFixed(1) + ' MB/s' : bytes >= 1e3 ? (bytes / 1e3).toFixed(1) + ' kB/s' : Math.round(bytes) + ' B/s';
-}
-function bars(target, entries, total) {
-  if (!entries.length) return target.replaceChildren(el('span','d-muted','No records reported.'));
-  const max = entries.reduce((n, [, v]) => Math.max(n, v), 1);
-  target.replaceChildren(...entries.map(([name, v]) => {
-    const row = el('div', 'bar-row');
-    const label = el('span', 'name', name); label.title = name;
-    const track = el('div', 'track'), fill = el('div', 'fill');
-    fill.style.width = (100 * v / max).toFixed(1) + '%'; track.append(fill);
-    const qty = el('span', 'qty'); qty.append(el('b', null, fmt(v)), ` ${(100 * v / Math.max(1,total)).toFixed(1)}%`);
-    row.append(label, track, qty);
-    return row;
-  }));
-}
-function span(seconds) {
-  const h = Math.floor(seconds / 3600), m = Math.floor(seconds / 60) % 60;
-  return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h ${String(m).padStart(2, '0')}m`;
-}
-
-// ---- what the validator is doing: one rule for the validator card, the strip and the votes sentence.
-// Stopped, Not running and Catching up come from the node's own summary and do not wait for mainnet's RPC.
-// "Voting" never rests on the node's word alone: the vote service's record has no time on it and it sends
-// even when far behind, so mainnet's own RPC must also list the vote account as current, with a recent vote.
-const NEAR = 150;                     // slots, about half a minute of chain: one bound for the card, the strip and the votes sentence
-let node = null, nodeFailed = false;  // the last /api/summary.json answer; whether the last request failed
-let chain = null, chainAsked = false; // the last /api/validator answer (null: unknown); whether one was ever tried
-
-function behindOf(d) {                // a stopped record has no "behind": take it from the tip
-  const r = d.replay; if (!r) return null;
-  return r.behind ?? (d.tipSlot && r.slot ? Math.max(0, d.tipSlot - r.slot) : null);
-}
-function execState(d) {               // 'none' | 'stopped' | 'stale' | 'unknown' | 'behind' | 'tip'
-  const r = d.replay;
-  if (!r) return 'none';
-  if (r.stopped) return 'stopped';                       // first: a stopped executor writes its record once, so it is old by construction
-  if (!Number.isFinite(r.at) || d.timestampMs - r.at > 60000) return 'stale';      // its record is over a minute old: not running now
-  const b = behindOf(d);
-  return b == null ? 'unknown' : b <= NEAR ? 'tip' : 'behind';
-}
-function showValidator() {
-  const say = (word, sentence) => {
-    $('v-status').firstChild.textContent = word;
-    $('v-status').classList.toggle('alarm',word === 'Stopped' || word === 'Not running');
-    $('v-when').textContent = sentence;
-  };
-  const back = chain && chain.lastVote > 0 ? ` · last vote at slot ${fmt(chain.lastVote)} (${fmt(Math.max(0, chain.slot - chain.lastVote))} slots ago)` : '';
-  $('v-chain').classList.toggle('alarm', chain?.delinquent === true);
-  $('v-chain').textContent =
-      !chain ? (chainAsked ? "Mainnet response unavailable" : '…')
-    : chain.delinquent === false ? 'Current' + back
-    : chain.delinquent === true  ? 'Delinquent' + back
-    : '—';
-  if (!node) return nodeFailed ? say('Unavailable','The node did not respond. Retrying automatically.') : say('Checking','Waiting for the node.');
-  if (Date.now() - lastOk > 60000) return say('Last known state', 'The figures below are over a minute old.');
-  const s = execState(node), r = node.replay, v = node.vote;
-  if (s === 'none')    return say('Not running', 'The node reports no executor.');
-  if (s === 'stopped') return say('Stopped', `The executor stopped at slot ${fmt(r.slot)}. Votes can resume once the node catches up.`);
-  if (s === 'stale')   return say('Not running', `The executor's last report is from slot ${fmt(r.slot)}.`);
-  if (s === 'unknown') return say('Checking', 'Waiting for a chain tip.');
-  if (s === 'behind')  return say('Catching up', `The executor is ${fmt(behindOf(node))} slots behind the chain. Votes may arrive late.`);
-  if (!v)               return say('At the tip', 'The node reports no vote service.');
-  if (!v.sending)       return say('At the tip', 'Its vote service is not sending.');
-  if (!(v.cast > 0))    return say('At the tip', 'Its vote service has not cast a vote in this run.');
-  if (!chain)           return say('At the tip', chainAsked ? "Its vote service is sending. Mainnet's RPC did not answer, so this page cannot say more."
-                                                            : "Its vote service is sending. Waiting for mainnet's answer.");
-  const current = chain.delinquent === false && chain.lastVote > 0 && chain.slot - chain.lastVote <= NEAR;
-  if (!current)         return say('At the tip', "Its vote service is sending. Mainnet's record does not show a recent vote from it yet.");
-  say('Voting', `At the tip. Its votes go to ${fmt(v.connected)} of mainnet's ${fmt(v.peers)} validators.`);
-}
-
-// mainnet's public RPC, through /api/validator: the epoch, the stake, the vote account, and whether it lists the account as current
-async function validator() {
-  let v = null;
-  try {
-    const res = await fetch('/api/validator', { cache: 'no-store', signal:AbortSignal.timeout(10000) });
-    if (!res.ok) throw new Error(res.status);
-    v = await res.json();
-    if (!v || typeof v.epoch !== 'number') v = null;
-  } catch (err) { v = null; }
-  chain = v; chainAsked = true;
-  showValidator();
-  if (!v) {
-    for (const id of ['v-epoch','v-stake','v-balance','v-commission']) $(id).textContent = '—';
-    $('epoch-fill').style.width = '0';
-    return;
-  }
-  const sol = (l) => (l / 1e9).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' SOL';
-  const percent = v.slotsInEpoch > 0 ? 100 * v.slotIndex / v.slotsInEpoch : 0;
-  $('v-epoch').textContent = `${fmt(v.epoch)} · ${percent.toFixed(1)}% complete`;
-  $('epoch-fill').style.width = Math.min(100, Math.max(0,percent)) + '%';
-  const activating = Math.max(0, (v.totalDelegated || v.delegated) - v.activeStake);
-  $('v-stake').textContent = (v.activeStake > 0 ? `${sol(v.activeStake)} active` : '') + (activating > 1e6
-    ? `${v.activeStake > 0 ? ' · ' : ''}${sol(activating)} activating at epoch ${fmt(v.epoch + 1)}` : (v.activeStake > 0 ? '' : `${sol(v.delegated)} delegated`));
-  $('v-balance').textContent = sol(v.voteBalance);
-  $('v-commission').textContent = v.commission == null ? '—' : v.commission + '%';
-}
-
-
-function setState(kind, text) { $('state').className = 'd-state ' + kind;
-  if ($('state-text').textContent !== text) $('state-text').textContent = text; }
-
-// the node's own summary, through /api/summary.json
-async function tick() {
-  try {
-    const res = await fetch('/api/summary.json', { cache: 'no-store', signal:AbortSignal.timeout(10000) });
-    if (!res.ok) throw new Error(res.status);
-    const d = await res.json();
-    if (!Number.isFinite(d.timestampMs) || !Number.isFinite(d.nodeCount)) throw Error();
-    lastOk = Math.min(Date.now(), d.timestampMs);
-    node = d; nodeFailed = false;
-    const stale = Date.now() - lastOk > 60000;
-    setState(stale ? 'stale' : 'live', stale ? 'Stale data' : 'Feed connected');
-    $('updated').textContent = 'Node report ' + new Date(d.timestampMs).toLocaleTimeString() + ' · Node every 2 s · Vote account every 30 s';
-    $('h-cluster').textContent = d.cluster;
-    $('h-nodes').textContent = fmt(d.nodeCount);
-    $('h-tip').textContent = d.tipSlot ? fmt(d.tipSlot) : '…';
-    $('h-sigs').textContent = fmt(d.signaturesVerified);
-    $('h-bad').textContent = fmt(d.signaturesBad);
-    $('h-bad').className = 'val' + (d.signaturesBad === 0 ? '' : ' alarm');
-    const r = d.replay, s = execState(d), behind = behindOf(d);
-    $('h-exec').textContent = s === 'none' || s === 'stale' || s === 'stopped' ? '' : s === 'tip' ? 'At the tip'
-      : s === 'behind' ? fmt(behind) : '—';
-    $('h-exec').className = 'val' + (s === 'behind' ? '' : ' words');
-    $('h-exec-sub').textContent = s === 'behind' ? ' slots behind' : '';
-    $('v-run').firstChild.textContent = !r ? 'Not running' : s === 'stopped' ? 'Stopped' : s === 'stale' ? 'Not running' : fmt(r.executed);
-    $('v-run').classList.toggle('alarm',s === 'stopped' || s === 'stale' || !r);
-    $('v-run-cap').textContent = !r ? 'No executor data reported.' : s === 'stopped' ? 'See the last reported reason below.' : s === 'stale' ? 'The last report is over a minute old.'
-      : 'Consecutive blocks matching the result each leader signed.';
-    $('v-slot').textContent = r ? fmt(r.slot) : '—';
-    $('v-behind').textContent = behind != null ? `${fmt(behind)} slots` : '—';
-    $('v-early').previousElementSibling.textContent = r?.stopped ? 'Reason' : 'Finality';
-    $('v-early').textContent = !r ? '—'
-      : r.stopped ? r.why || 'No stop reason reported.'
-      : r.recentFinal >= 200 ? `${(100 * r.recentEarly / r.recentFinal).toFixed(1)}% of the last ${r.recentFinal.toLocaleString('en-US')} blocks executed before mainnet made them final`
-      : r.early != null && r.executed > 0 ? `${Math.round(100 * r.early / r.executed)}% of blocks executed before mainnet made them final (since the executor started, catching up included)`
-      : '—';
-    if (d.vote) {
-      const v = d.vote, slots = v.agreed + v.other + v.skipped;
-      const record = `of ${fmt(slots)} slots it chose the very block mainnet made final ${fmt(v.agreed)} times, ` +
-        `${v.sending ? 'voted' : 'would have voted'} to skip ${fmt(v.skipped)} whose block reached it too late, and chose another block ${fmt(v.other)} times`;
-      const links = `onnected to ${fmt(v.connected)} of ${fmt(v.peers)} validators, ${fmt(v.inward)} connected to it; ` +
-        `${fmt(v.cast)} votes cast, ${fmt(v.heard)} heard. Over ${span(v.forMs / 1000)}, ${record}.`;
-      const [lead, rest] = !v.sending ? ['Not sending.', ` Following the chain as it would vote, for ${span(v.forMs / 1000)}: ${record}.`]
-        : s === 'tip' || s === 'unknown' ? ['Sending:', ' c' + links]
-        : s === 'behind' ? [`Sending, ${fmt(behind)} slots behind: these are late votes.`, ' C' + links]
-        : ['Sending is switched on, but the executor is not running.', ' C' + links];
-      $('v-votes').replaceChildren(el('b', null, lead), rest);
-    } else {
-      $('v-votes').textContent = "The vote service's record shows up here as soon as the node reports it.";
-    }
-    $('f-uptime').textContent = clock(d.uptimeSeconds);
-    $('n-id').textContent = d.identity;
-    $('n-cluster').textContent = `${d.cluster}, shred version ${d.shredVersion}${d.net ? `, datagrams by ${d.net}` : ''}`;
-    $('n-stored').textContent = fmt(d.recordsStored);
-    $('n-pongs').textContent = fmt(d.pingsAnswered);
-    for (const id of ['b-ok','b-bad','b-total','b-linked','b-shreds','b-slot','b-leader','b-hash','b-size']) $(id).textContent = '—';
-    $('b-cap').textContent = 'The node receives blocks as shreds and checks their signatures.';
-    if (d.blocks) {
-      const b = d.blocks;
-      $('b-ok').textContent = `${fmt(b.verified)} blocks`;
-      $('b-bad').textContent = fmt(b.invalid);
-      $('b-total').textContent = `${fmt(b.transactions)} transactions, ${fmt(b.signatures)} signatures, ${fmt(b.shreds)} shreds`;
-      if (b.following) {
-        $('b-linked').textContent = `${fmt(b.linked)} blocks follow their parent block; ${fmt(b.onAnotherFork)} on another fork` +
-          (b.leaderSchedule ? `; ${fmt(b.byScheduledLeader)} signed by the leader the schedule names` : '');
-        const rebuilt = b.shredsReceived ? Math.round(100 * b.shredsRebuilt / Math.max(1, b.shreds)) : 0;
-        $('b-shreds').textContent = `${fmt(b.shredsReceived)} received over turbine; ${rebuilt}% of data shreds rebuilt from coding shreds; ${fmt(b.slotsRepaired)} slots completed by repair`;
-      } else {
-        $('b-cap').textContent = 'Fetched from validators as shreds, every few seconds, and verified.';
-      }
-      if (b.last) {
-        $('b-slot').textContent = `slot ${fmt(b.last.slot)}`;
-        $('b-leader').textContent = b.last.leader;
-        $('b-hash').textContent = b.last.blockhash;
-        $('b-size').textContent = `${fmt(b.last.transactions)} transactions in ${fmt(b.last.shreds)} shreds; fetched in ${fmt(b.last.fetchMs)} ms, verified in ${fmt(b.last.verifyMs)} ms`;
-      }
-    }
-    $('b-run').textContent = !r ? '—'
-      : r.stopped ? `stopped at slot ${fmt(r.slot)}: ${r.why || 'something mainnet uses that is not written yet'}`
-      : s === 'stale' ? `up to slot ${fmt(r.slot)}; not running now`
-      : `slot ${fmt(r.slot)}: ${fmt(r.executed)} blocks in a row to the bank hashes their leaders signed${r.certificates ? `, ${fmt(r.certificates)} certificates of finality checked` : ''}` +
-        (behind != null ? `; ${fmt(behind)} slots behind the chain` : '');
-    bars($('clients'), Object.entries(d.clients || {}).sort((a,b)=>b[1]-a[1]), d.nodeCount);
-    bars($('versions'), Object.entries(d.versions || {}).sort((a,b)=>b[1]-a[1]).slice(0, 10), d.nodeCount);
-    $('records').replaceChildren(...Object.entries(d.records || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
-      const chip = el('span', 'chip'); chip.append(k + ' ', el('b', null, fmt(v))); return chip;
-    }));
-    if (!prev || d.uptimeSeconds < prev.uptimeSeconds) {
-      $('h-rate').textContent = 'Since startup';
-      for (const id of ['n-verify','n-rx','n-tx']) $(id).textContent = 'Waiting for another sample';
-    }
-    if (prev && d.timestampMs - prev.timestampMs >= 1000 && d.uptimeSeconds >= prev.uptimeSeconds) {
-      const dt = (d.timestampMs - prev.timestampMs) / 1000;
-      const sig = Math.round((d.signaturesVerified - prev.signaturesVerified) / dt);
-      $('h-rate').textContent = `${fmt(sig)} per second`;
-      const load = (d.verifyBusyMicros || []).map((u, i) => Math.round((u - (prev.verifyBusyMicros?.[i] ?? u)) / (dt * 1e4)) + '%');
-      $('n-verify').textContent = `${fmt(sig)} signatures/s on ${load.length} processes, load ${load.join(' ')}`;
-      $('n-rx').textContent = `${rate((d.rxBytes - prev.rxBytes) / dt)}, ${fmt(d.rxPackets)} packets`;
-      $('n-tx').textContent = `${rate((d.txBytes - prev.txBytes) / dt)}, ${fmt(d.txPackets)} packets`;
-    }
-    if (!prev || d.timestampMs - prev.timestampMs >= 1000 || d.uptimeSeconds < prev.uptimeSeconds) prev = d;
-  } catch (err) {
-    nodeFailed = true;
-    const age = lastOk ? (Date.now() - lastOk) / 1000 : Infinity;
-    setState(age > 60 ? 'down' : 'stale', age > 60 ? 'Unreachable' : 'Reconnecting');
-    $('updated').textContent = lastOk ? 'Last report ' + new Date(lastOk).toLocaleString() + ' · Retrying automatically' : 'Waiting for a node report. Retrying automatically.';
-  }
-  showValidator();
-}
-
-let nodes = [], page = 0;
-const limit = 20;
-function renderRows() {
-  const q = $('filter').value.trim().toLowerCase();
-  const hits = q ? nodes.filter((n) => n.key.includes(q)) : nodes;
-  $('node-table').hidden = !hits.length;
-  $('tally').textContent = hits.length ? `${fmt(hits.length)} of ${fmt(nodes.length)} nodes` : 'No nodes match.';
-  page = Math.max(0, Math.min(page, Math.ceil(hits.length / limit) - 1));
-  const start = page * limit;
-  $('back').disabled = !page;
-  $('next').disabled = start + limit >= hits.length;
-  $('pager').hidden = hits.length <= limit;
-  $('page-info').textContent = `${fmt(start+1)}–${fmt(Math.min(hits.length,start+limit))} of ${fmt(hits.length)}`;
-  $('rows').replaceChildren(...hits.slice(start, start + limit).map((n) => {
-    const tr = el('tr');
-    tr.append(el('td', 'd-mono', n.identity), el('td', null, n.client), el('td', null, n.version), el('td', null, n.gossip || '—'),
-      el('td', 'r', n.snapshotSlot ? fmt(n.snapshotSlot) : '—'));
-    ['Identity','Client','Version','Gossip address','Snapshot slot'].forEach((label,i) => tr.cells[i].dataset.label = label);
-    return tr;
-  }));
-}
-async function loadNodes() {
-  $('load').disabled = true; $('load').textContent = 'Loading…';
-  try {
-    const res = await fetch('/api/nodes.json', { cache:'no-store', signal:AbortSignal.timeout(10000) });
-    if (!res.ok) throw new Error(res.status);
-    const d = await res.json();
-    nodes = d.nodes.map((n) => ({ ...n, key: `${n.identity} ${n.client} ${n.version} ${n.gossip || ''}`.toLowerCase() }))
-      .sort((a, b) => (b.snapshotSlot || 0) - (a.snapshotSlot || 0));
-    $('filter').disabled = false; $('load').textContent = 'Refresh';
-    renderRows();
-  } catch (err) {
-    $('tally').textContent = 'The node list didn’t load. Try again?'; $('load').textContent = 'Load the node list';
-  }
-  $('load').disabled = false;
-}
-$('load').addEventListener('click', loadNodes);
-$('filter').addEventListener('input', () => { page = 0; renderRows(); });
-$('back').onclick = () => { page--; renderRows(); $('explorer').scrollIntoView(); };
-$('next').onclick = () => { page++; renderRows(); $('explorer').scrollIntoView(); };
-
-// A manual refresh can join the current poll. Never let a slow response
-// overwrite a later sample or build up requests in a background tab.
-function single(fn) {
-  let pending;
-  return () => pending ??= fn().finally(() => { pending = null; });
-}
-const summary = single(tick), voteAccount = single(validator);
-async function refresh() {
-  $('refresh').disabled = true;
-  try { await Promise.all([summary(), voteAccount()]); }
-  finally { $('refresh').disabled = false; }
-}
-$('refresh').onclick = refresh;
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-refresh();
-setInterval(() => { if (!document.hidden) summary(); }, 2000);
-setInterval(() => { if (!document.hidden) voteAccount(); }, 30000);
-</script>
+<script src="/validator-guide.js"></script>
 </body>
 </html>

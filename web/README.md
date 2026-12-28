@@ -2,31 +2,10 @@
 
 The homepage and /pairs serve the AMM frontend from [lean-amm/web](https://github.com/Lean-Client/lean-amm/tree/main/web). Its shared assets use /s/ and its RPC, market history, Jupiter and optional Titan Exchange routes use explicit rewrites in vercel.json. Each endpoint applies the same validation as the AMM site. Wallets remain in the browser.
 
-The project guide lives at /docs. Visit /node for the original project overview and live dashboard, /programs for program data, /verify for build verification, and /stake for staking.
+The project guide lives at [/docs](https://leanclient.app/docs). Visit [/node](https://leanclient.app/node) for the validator setup guide and [/verify](https://leanclient.app/verify) for program build verification.
 
-## Node dashboard
+## Validator guide
 
-The node dashboard polls
-`/api/summary.json` every two seconds; the first function (`api/proxy.js`) fetches it
-from your node's HTTP endpoint and lets Vercel's CDN cache it, so any number of
-viewers costs the node one request every couple of seconds. The second
-(`api/validator.js`) asks mainnet's public RPC about one validator: this project's.
-Its addresses are written into that file and into the page, so the validator card
-shows this project's validator, not yours, until you change them.
+The `/node` route serves `node.html` with `validator-guide.css` and `validator-guide.js`. It makes no validator or RPC requests. Network selection only changes the command to copy. Visitors run the commands on their own Linux machines.
 
-    your node  --metrics 0.0.0.0:9184   <--   api/proxy.js   <--   node.html in browsers
-
-To host your own:
-
-    # on the node (and allow the port through your firewall)
-    leansol --identity identity.key --metrics 0.0.0.0:9184
-
-    # here
-    vercel link
-    echo -n "http://YOUR.NODE.ADDRESS:9184" | vercel env add LEANSOL_ORIGIN production
-    vercel deploy --prod
-
-The node's address lives only in that environment variable, not in the repository.
-
-If the Vercel project is connected to the GitHub repository, set its Root Directory to `web` (Project
-Settings → Build and Deployment), so that every push builds this site rather than the repository's root.
+Keep the build targets in sync with the [Makefile](../Makefile), network flags with [client/Main.lean](../client/Main.lean) and offline checks with [CI](../.github/workflows/ci.yml). The [contribution section](https://leanclient.app/node#contribute) links directly to the tests, source and proofs.

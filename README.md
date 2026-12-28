@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://leanclient.app/#node">Public node</a> · <a href="https://leanclient.app/docs">Documentation</a> · <a href="https://github.com/Lean-Client">All projects</a>
+  <a href="https://leanclient.app/node">Validator guide</a> · <a href="https://leanclient.app/docs">Documentation</a> · <a href="https://github.com/Lean-Client">All projects</a>
 </p>
 
 <p align="center">
@@ -28,11 +28,11 @@
 
 ## The Lean Client project
 
-Start with the [installation guide](#install) to run the client, or [follow the public node](https://leanclient.app/#node) without installing anything. For smart contracts and applications, choose a project below.
+Use the [validator guide](https://leanclient.app/node) to build the client, verify a block offline and try devnet gossip. See [how to contribute](https://leanclient.app/node#contribute) for tests and review guidance. For smart contracts and applications, choose a project below.
 
 | Part | What it is | Code | Open it |
 |---|---|---|---|
-| **The validator** | A Solana validator client written in Lean 4. A public node runs it on mainnet | [lean-Solana-client](https://github.com/Lean-Client/lean-Solana-client) | [the public node](https://leanclient.app/#node) |
+| **The validator** | A Solana validator client written in Lean 4 | [lean-Solana-client](https://github.com/Lean-Client/lean-Solana-client) | [setup guide](https://leanclient.app/node) |
 | **The compiler** (`leanc`) | Our own compiler, from a subset of Lean 4 to a Linux program. It builds the validator | [lean-Solana-client, `leanc/`](https://github.com/Lean-Client/lean-Solana-client/tree/main/leanc) | [docs](https://leanclient.app/docs#compiler) |
 | **Lean Solana Kit** | For writing Solana programs in Lean: building blocks that come with theorems, and the `lsk` command | [lean-solana-kit](https://github.com/Lean-Client/lean-solana-kit) | [docs](https://leanclient.app/docs#kit) |
 | **Lean AMM** | A token exchange and launchpad on Solana mainnet. Its on-chain program is written in Lean | [lean-amm](https://github.com/Lean-Client/lean-amm) | [amm.leanclient.app](https://amm.leanclient.app) |
@@ -76,7 +76,7 @@ All of it — SHA-256, SHA-512, Ed25519, the bloom filters, the wire formats, th
 
 It **executes the chain**: from a snapshot of mainnet it runs block after block and arrives at the bank hashes their leaders signed, tens of thousands in a row, through the turn of an epoch (see [Replay](#replay) and [Execute the chain](#execute-the-chain)); it **verifies real blocks** and follows the chain (see [Verify blocks](#verify-blocks)), **loads the chain's state** from a snapshot, checking every account (see [Hold the state](#hold-the-state)), **runs on-chain programs** locally with `leansol run`, and applies whole signed **transactions** with `leansol tx`: see [Run on-chain programs](#run-on-chain-programs).
 
-**Where it stands:** it has voted on mainnet. What the public node is doing right now is on [leanclient.app](https://leanclient.app/#node). See [Limits and roadmap](#limits-and-roadmap) for exactly where the line is.
+The client has voted on mainnet. Voting requires separate operator setup. Review [Limits and roadmap](#limits-and-roadmap) before planning a deployment.
 
 ## Install
 
@@ -231,13 +231,13 @@ It listens on `127.0.0.1` unless you say otherwise (`--metrics 0.0.0.0:9184`). T
 
 ### Run a public node
 
-The node behind [leanclient.app](https://leanclient.app) is this binary under systemd, with a key file so it keeps its identity across restarts:
+For a persistent gossip identity, set a private identity file and run the client under a service manager. This example keeps the metrics server on localhost.
 
 ```sh
-leansol --plain --identity identity.key --port 8001 --tiles 2 --fanout 3 --metrics 0.0.0.0:9184
+leansol --plain --identity identity.key --port 8001 --tiles 2 --fanout 3 --metrics 9184
 ```
 
-[`deploy/leansol.service`](deploy/leansol.service) is the unit file, and [`web/`](web/) is the site: its pages, and two small functions, one of which fetches `/summary.json` from the node and lets a CDN cache it, so any number of visitors costs the node one request every couple of seconds. Responses carry `Cache-Control` and CORS headers for that purpose.
+Review the [example service unit](deploy/leansol.service) and adapt its paths, network settings and options to your own host. The [setup guide](https://leanclient.app/node) needs no hosted dashboard.
 
 Like everything else here, the server is Lean: `socket`, `listen`, `accept` by syscall number, an HTTP request parser of a dozen lines, and a tile of its own that reads the shared pages without disturbing the others.
 
@@ -295,7 +295,7 @@ another block's last set as parent: the block's first set does not follow the la
 
 ## Follow the chain
 
-With `--tvu-port` the node stops asking for blocks and receives all of them. The public node does:
+With `--tvu-port` the node receives block fragments directly. The following measurements come from one mainnet run.
 
 | in its first 250 seconds on mainnet | |
 |---|---|
@@ -425,7 +425,7 @@ Which validator produces which slot is not announced anywhere; every node comput
 
 [`lib/Solana/LeaderSchedule.lean`](lib/Solana/LeaderSchedule.lean) does this, and [`tests/schedule.lean`](tests/schedule.lean) holds it to Agave's own test vectors: the generator's numbers, the weighted picks, whole schedules, and long ones over 65,536 validators of equal stake, where only the tie-break decides. On mainnet, the schedule computed from the snapshot's stakes named the same leader as a public RPC's `getSlotLeaders` for 4,000 slots out of 4,000.
 
-A node started with `--state DIR` computes the schedule once (15 ms for an epoch of 432,000 slots) and from then on a block is only as good as the signature of the validator whose slot it is. The public node runs this way.
+A node started with `--state DIR` computes the schedule once (15 ms for an epoch of 432,000 slots) and from then on a block is only as good as the signature of the validator whose slot it is.
 
 The stakes in a snapshot reach one epoch past it. To know the schedule after that, the node has to have applied the blocks in between: that is [replay](#replay).
 
@@ -546,7 +546,7 @@ slot 475808956: led again from its 1108 transactions and the previous block's, m
 
 Over 400 blocks, every third made again: all 134 came out valid, each executed as made gave the bank hash its footer states, none took a transaction already processed, and 89,507 of their 89,537 own transactions went in. The other 30 were refused because fee order ran them before what they depend on, for instance before the transaction that creates their fee payer. With half arriving during the block, all that came before its time was up went in.
 
-**What is still missing.** The status cache starts with the executor, so a block takes transactions only once 151 blocks have been executed. Footers carry no certificate that a block is final (which earns nothing), and a reward certificate is left out whole if one vote among its signatures is false, since votes are checked as a sum. A window is not given up when a later one becomes ready. The public node has not yet been in a leader schedule. While at the tip it also made its blocks in shadow, every fifth window, to keep the path tested.
+**What is still missing.** The status cache starts with the executor, so a block takes transactions only once 151 blocks have been executed. Footers carry no certificate that a block is final (which earns nothing), and a reward certificate is left out whole if one vote among its signatures is false, since votes are checked as a sum. A window is not given up when a later one becomes ready. While at the tip it also made its blocks in shadow, every fifth window, to keep the path tested.
 
 ## Speak to validators
 
@@ -1374,8 +1374,8 @@ lakefile.toml     lets the official toolchain check all of the above
 
 Being straightforward about what this is:
 
-- **A small validator.** It verifies gossip; it receives and verifies every block; it holds mainnet's state as of a snapshot, verified account by account; and from there it [executes the chain](#execute-the-chain), block by block, to the bank hashes mainnet's leaders signed, through the turn of an epoch. It has [voted](#speak-to-validators) on mainnet, second votes included. [Block production](#leading) is written and tested on mainnet blocks; the public node has not yet had a leader slot.
-- **It stops when it does not know.** Mainnet uses things no test set holds: a dozen of them stopped the executor in its first 47,000 blocks, five more in the next 250,000, and there will be more (and one feature the chain may turn on, block revenue shared with stakers, is not written yet: should it come, the executor names it and stops, and says so where the node and the site show its status). It stops at the first final block whose bank hash differs, with the state as last saved, rather than carry on wrong.
+- **A small validator.** It verifies gossip; it receives and verifies every block; it holds mainnet's state as of a snapshot, verified account by account; and from there it [executes the chain](#execute-the-chain), block by block, to the bank hashes mainnet's leaders signed, through the turn of an epoch. It has [voted](#speak-to-validators) on mainnet, second votes included. [Block production](#leading) has been tested on mainnet blocks.
+- **It stops when it does not know.** Mainnet uses things no test set holds: a dozen of them stopped the executor in its first 47,000 blocks, five more in the next 250,000, and there will be more (and one feature the chain may turn on, block revenue shared with stakers, is not written yet: should it come, the executor reports the feature and stops). It stops at the first final block whose bank hash differs, with the state as last saved, rather than carry on wrong.
 - **The executor is not part of the node yet.** The node saves verified blocks (`--spool`) and the executor is a second process reading them; transactions reach it from the node through a ring in shared memory. Its log of changes grows; `leansol replay --compact`, run with the executor stopped, keeps only the latest record of each account.
 - **Translated programs are kept within a budget.** A program's machine code takes about 35 bytes for each sBPF instruction; it is kept within 256 MB, and code that runs least is given back and translated again if needed.
 - **Gossip is listen-only.** It answers pings but does not serve pull requests or push records to others. (Shreds and repair are two-way: see [Verify blocks](#verify-blocks).)

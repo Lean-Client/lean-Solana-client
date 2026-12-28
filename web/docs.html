@@ -6,7 +6,7 @@
 <title>Project guide · Lean Client</title>
 <meta name="description" content="Integrate Lean AMM v2 routing on Solana, join a Fair Launch, inspect program proofs and connect agent or validator tools.">
 <meta property="og:title" content="Project guide · Lean Client">
-<meta property="og:description" content="Guides to Lean AMM, Fair Launch, Lean Proofs, agent tools, the public node and building Solana programs in Lean 4.">
+<meta property="og:description" content="Guides to Lean AMM, Fair Launch, Lean Proofs, agent tools, the validator and building Solana programs in Lean 4.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://leanclient.app/docs">
 <meta property="og:site_name" content="Lean Client">
@@ -105,7 +105,7 @@
         </div>
         <div>
           <strong>Client &amp; network</strong>
-          <a href="#data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Node and data</a>
+          <a href="#data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Local node data</a>
           <a href="#validator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v7H3zM3 14h18v7H3zM6 6.5h2M6 17.5h2"/></svg>Validator</a>
           <a href="#compiler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 9l3 3-3 3m6 0h4"/></svg>Compiler</a>
         </div>
@@ -172,7 +172,7 @@
       <p>Open <a href="/pairs">New pairs</a> to find a market or go straight to <a href="/">Swap</a>. To create a token, choose a <a href="#amm">live price curve</a> or a <a href="#launch">Fair Launch</a> with one final price. The <a href="/docs/amm">AMM reference</a> walks through fees, liquidity and transaction examples.</p>
       <p>For a program you already know, paste its address into <a href="/proofs">Lean Proofs</a>. The <a href="#agents">MCP guides</a> show how to read pool data, check a sale or work through a proof with an agent.</p>
       <h2 id="network">Explore the network</h2>
-      <p>The <a href="/node#node">public node</a> runs an early version of the <a href="#validator">Lean validator</a> on mainnet. Follow its progress or inspect the <a href="#data">executor profile and open data</a>.</p>
+      <p>Use the <a href="/node">validator guide</a> to build Lean Validator, check a saved block and join devnet gossip. Learn how to <a href="#data">read your local metrics</a> or <a href="/node#contribute">contribute code</a>.</p>
       <h2 id="repositories">Source code</h2>
       <p>All five repositories live under <a href="https://github.com/Lean-Client">Lean Client on GitHub</a>.</p>
       <dl>
@@ -236,7 +236,7 @@
       <p>Open <a href="/#pools">Pools</a> and check the pair, fees, price range and lock terms. A <a href="/docs/amm#v2-positions">v2 position</a> has its own NFT. The holder can claim fees and withdraw unlocked liquidity. In an adjustable pool, the sole holder can change the price and reserves while the position is fully unlocked.</p>
       <p>The v2 protocol share comes out of the pool fee. The rate can vary with time or volatility. Read the <a href="/docs/amm#v2-fees">fee split</a>, then check mint controls and any transfer fees separately.</p>
       <h2 id="stake-pool">Stake SOL</h2>
-      <p>The <a href="/stake">Stake view</a> uses a separate SPL stake pool. Its receipt token is lSOL. Check the reserve before requesting an immediate withdrawal. This pool delegates to the <a href="/node#node">public validator</a> and falls outside the AMM proofs.</p>
+      <p>The <a href="/stake">Stake view</a> uses a separate SPL stake pool. Its receipt token is lSOL. Check the reserve before requesting an immediate withdrawal. The stake pool falls outside the AMM proofs.</p>
       <h2 id="v1-checks">Reproduce v1 checks</h2>
       <p>V1 pools use LP tokens. The <a href="/docs/amm#proofs">v1 arithmetic proofs</a> cover <a href="https://github.com/Lean-Client/lean-amm/blob/main/LeanAmm/Math.lean">swap, deposit and withdrawal formulas</a>. <span data-amm-bytes>A <a href="https://github.com/Lean-Client/lean-amm/blob/main/AmmSpec/Amm/AmmFinal.lean">separate theorem</a> compares one compiled build with its Lean source on specified inputs under assumptions about calls to other programs. It excludes some account layouts and compute exhaustion. Tests cover end-to-end fund movements.</span></p>
       <p>Run these commands on the main branch of the <a href="https://github.com/Lean-Client/lean-amm">AMM repository</a>. The first compares the build with mainnet. The second checks the proofs. Both need Lean through elan. The first also needs the Solana CLI.</p>
@@ -729,7 +729,7 @@ lean-verify check &lt;PROGRAM ADDRESS&gt;</code></pre>
       <p class="d-lead">Use one connection for proofs, markets, <a href="#farm-mcp">farms</a>, Fair Launch and validator tools. Choose Streamable HTTP in your MCP client or copy the command from the <a href="/agents">Agents page</a>.</p>
       <pre data-kind="Lean MCP"><code>https://leanclient.app/mcp</code></pre>
       <p>Start with <code>about</code>. Ask for <code>list_programs</code> and <code>get_program_proofs</code> to explore the directory. For AMM v2, <code>get_amm_proofs</code> gives the pinned build hash, proof claims, limitations and replay commands.</p>
-      <p>Use <code>get_validator_status</code> to compare local replay and mainnet votes. Ask for <code>plan_validator_setup</code> to build a non-voting node on a separate Linux machine. Review the <a href="#validator">validator guide</a> before starting it.</p>
+      <p>Use <code>plan_validator_setup</code> to plan a non-voting node on a separate Linux machine. Review the <a href="/node">validator guide</a> before starting it.</p>
       <p>Existing clients can keep using the specialist endpoints below.</p>
       <h2 id="check-requirements">Check a program against your requirements</h2>
       <p>Open a program in the <a href="/proofs">Directory</a> and expand <strong>Check my requirements</strong>. Choose the rules you need. Run them in the browser or copy the same requirements to Lean MCP. Neither path asks for a wallet.</p>
@@ -821,39 +821,37 @@ lsk new hello &amp;&amp; cd hello &amp;&amp; lsk test &amp;&amp; lsk prove</code
     </article>
 
     <article id="data" aria-labelledby="data-h" tabindex="-1">
-      <h1 id="data-h">Node and data</h1>
-      <p class="d-lead">Follow the <a href="/node#node">public mainnet node</a> and see how the Lean validator receives, verifies and executes blocks.</p>
-      <h2 id="node-progress">Follow the node</h2>
-      <p>The dashboard shows peers discovered through gossip, verified blocks and transactions replayed by the executor. Check its vote account separately to see whether the <a href="#validator">validator</a> is voting.</p>
-      <h2 id="execution-profile">Inspect execution</h2>
-      <p>The <a href="/programs">executor profile</a> ranks programs by time since the last restart. Compare call count, time per compute unit and share of execution time. These measurements describe one machine.</p>
+      <h1 id="data-h">Local node data</h1>
+      <p class="d-lead">Run <a href="/node">Lean Validator</a> on your machine to inspect peer discovery and signature checks.</p>
+      <h2 id="node-progress">Start a local metrics server</h2>
+      <p>From your checkout, run this after building the client. Metrics bind to localhost by default. Keep the endpoint private because it has no authentication.</p>
+      <pre data-kind="Terminal"><code>./build/leansol --cluster devnet --plain --metrics 9184</code></pre>
       <h2 id="node-feeds">Read the data</h2>
-      <p>These feeds power the <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/web">dashboard</a>. Their fields can change as the client evolves.</p>
-      <dl>
-        <dt><a href="/api/summary.json">/api/summary.json</a></dt><dd>Current node progress.</dd>
-        <dt><a href="/api/programs.json">/api/programs.json</a></dt><dd>Program execution statistics.</dd>
-        <dt><a href="/api/nodes.json">/api/nodes.json</a></dt><dd>Peer list. This can be a large response.</dd>
-        <dt><a href="/metrics">/metrics</a></dt><dd>Raw node metrics.</dd>
-      </dl>
+      <p>In another terminal, read the node summary and Prometheus counters. Press Ctrl+C in the first terminal to stop the client.</p>
+      <pre data-kind="Terminal"><code>curl -fsS http://127.0.0.1:9184/summary.json
+curl -fsS http://127.0.0.1:9184/metrics</code></pre>
+      <p>The <code>/nodes.json</code> endpoint includes each discovered peer. See the <a href="https://github.com/Lean-Client/lean-Solana-client#use-the-data">data reference</a> for the available fields.</p>
+      <h2 id="execution-profile">Inspect execution</h2>
+      <p>With a loaded state and a separate live replay process using that state, local <code>/programs.json</code> reports program calls, compute units and worker time. A gossip-only run has no execution profile. Review <a href="/node#limits">replay requirements</a> first.</p>
     </article>
 
     <article id="validator" aria-labelledby="validator-h" tabindex="-1">
       <h1 id="validator-h">The validator</h1>
-      <p class="d-lead">The <a href="/node#node">public mainnet node</a> runs <code>leansol</code>, an independent Solana validator client written in Lean 4. It is early software and can stop or fall behind.</p>
+      <p class="d-lead"><code>leansol</code> is a Solana validator client written in Lean 4. The <a href="/node">setup guide</a> starts with offline verification and devnet gossip. See <a href="/node#contribute">how to contribute</a> for developer tasks.</p>
       <h2 id="validator-role">How it works</h2>
       <p>The validator joins the gossip network, checks each signature it hears and assembles and verifies blocks from their pieces. It loads the chain state from a snapshot, executes transactions and compares its result with the one signed by the block leader.</p>
-      <p>It can vote under Solana’s Alpenglow consensus rules. It has voted on mainnet. Block production has been tested on mainnet blocks, although the public node has yet to receive a leader slot.</p>
+      <p>It can vote under Solana’s Alpenglow consensus rules. It has voted on mainnet. Block production has been tested on mainnet blocks.</p>
       <h2 id="validator-build">Build from source</h2>
       <p>Use Linux x86-64 with Git and Make. The <a href="https://github.com/Lean-Client/lean-Solana-client">repository</a> includes a compiler, so you can build without installing Lean or a C compiler.</p>
-      <pre data-kind="Terminal"><code>git clone https://github.com/Lean-Client/lean-Solana-client
-cd lean-Solana-client
-make &amp;&amp; make test
-./build/leansol</code></pre>
-      <p>The program joins mainnet gossip and displays a dashboard. It requires no inbound ports to be opened.</p>
+      <pre data-kind="Terminal"><code>git -C . clone https://github.com/Lean-Client/lean-Solana-client &amp;&amp;
+cd lean-Solana-client &amp;&amp;
+make &amp;&amp; make test &amp;&amp;
+./build/leansol --cluster devnet --plain --duration 30 --block-interval 0</code></pre>
+      <p>This example joins devnet gossip for 30 seconds and prints one status line per second. Other peers can see your network address.</p>
       <h2 id="validator-binary">Try the release binary</h2>
       <p>The <a href="https://github.com/Lean-Client/lean-Solana-client/releases">release binary</a> can join gossip and verify blocks. Execution and voting require a source build.</p>
       <pre data-kind="Terminal"><code>curl -LO https://github.com/Lean-Client/lean-Solana-client/releases/latest/download/leansol-x86_64-linux
-chmod +x leansol-x86_64-linux &amp;&amp; ./leansol-x86_64-linux</code></pre>
+chmod +x leansol-x86_64-linux &amp;&amp; ./leansol-x86_64-linux --cluster devnet --duration 30</code></pre>
       <h2 id="validator-proof">What the checks cover</h2>
       <p>Every array access in the source needs a <a href="https://github.com/Lean-Client/lean-Solana-client#what-is-proven-about-it">bounds proof</a>. The build rejects missing proofs. Lean’s kernel checks them in continuous integration. The <a href="https://github.com/Lean-Client/lean-Solana-client/tree/main/proofs/Proofs">voting theorems</a> rule out contradictory votes across restarts and require a decision for each slot by its deadline.</p>
       <p>Execution, cryptography, networking and block production rely on tests. On 5 December 2026, execution <a href="https://github.com/Lean-Client/lean-Solana-client#checked-against-the-shared-conformance-fixtures">agreed with Agave</a> on all 47,071 shared instruction fixtures.</p>
@@ -912,7 +910,7 @@ chmod +x leansol-x86_64-linux &amp;&amp; ./leansol-x86_64-linux</code></pre>
       <strong>Verification</strong>
       <a href="/proofs">Program proofs</a>
       <a href="/verify">Verify a build</a>
-      <a href="/node#node">Public node</a>
+      <a href="/node">Validator guide</a>
       <a href="/programs">Executor profile</a>
     </nav>
   </div>
