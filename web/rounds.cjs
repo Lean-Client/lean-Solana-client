@@ -15,18 +15,18 @@ module.exports=function rounds({schema,addr,site,vaultApi,reject}) {
     owner:addr,offset:{type:"integer",minimum:0},decimals:{type:"integer",minimum:0,maximum:18},
     unit:{type:"string",pattern:"^[A-Za-z0-9$._-]{1,10}$"},tag:{type:"string",pattern:"^[!-~]{1,8}$"},size:{type:"integer",minimum:8}}};
   const round={type:"object",additionalProperties:false,required:["id","name","rules_url","cluster","programs","prizes","start"],
-    description:"The round. With percolator_config, give only id, name, rules_url, start and the optional fields: programs and prizes come from that file.",
+    description:"The round. In the result, deployed_sha256 always covers the full ELF, solana_verify_sha256 excludes trailing zeros, and hash_convention identifies the match (elf or solana-verify). With percolator_config, give only id, name, rules_url, start and the optional fields: programs and prizes come from that file.",
     properties:{version:{type:"integer",const:1},id:{type:"string",pattern:ID,description:"The page's address: leanclient.app/proofs/<id>. First come; a listed round never changes."},
       name:text(80),team:text(48,"Shown only if the registrant wallet signed a Deploy, Upgrade or SetAuthority of one of the programs on chain."),
       summary:text(280),rules_url:https,cluster:{type:"string",enum:["mainnet-beta"]},
       programs:{type:"array",minItems:1,maxItems:8,items:{type:"object",additionalProperties:false,required:["name","address","certified_sha256"],
-        properties:{name:text(48),address:addr,certified_sha256:{...hex,description:"SHA-256 of the ELF: the program data after its 45-byte header, cut to the ELF's own length."}}}},
+        properties:{name:text(48),address:addr,certified_sha256:{...hex,description:"Supply either the full ELF SHA-256 (sha256sum program.so) or the solana-verify hash (get-executable-hash, trailing zero bytes removed). Detection is automatic for each program. Use 64 lowercase hex digits."}}}},
       prizes:{type:"array",minItems:1,maxItems:24,items:prize},
       start:{type:"string",description:"UTC, such as 2026-12-25T04:59:00Z"},end:{type:"string"},
       links:{type:"array",maxItems:4,items:{type:"object",additionalProperties:false,required:["label","url"],properties:{label:text(32),url:https}}}}};
   const write={readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:true};
   const tools=[
-    {...schema("register_bounty_round","List an outside team's bug bounty round on Lean Client. Use only with the user's consent: it creates a permanent public page at leanclient.app/proofs/<id> showing the registrant wallet, and costs no SOL. Call first without signature: the server checks every program (exists, executable, no upgrade authority, bytes match the certified SHA-256) and every prize account on mainnet, and returns plain reasons or the exact text to sign. Sign that text with the registrant wallet (a message, not a transaction) and call again with the signature. Lean Client never signs or sends anything. No implied endorsement.",{
+    {...schema("register_bounty_round","List an outside team's bug bounty round on Lean Client. Use only with the user's consent: it creates a permanent public page at leanclient.app/proofs/<id> showing the registrant wallet, and costs no SOL. Call first without signature: the server checks every program (exists, executable, no upgrade authority, matches the supplied full ELF or solana-verify SHA-256) and every prize account on mainnet, and returns plain reasons or the exact text to sign. Sign that text with the registrant wallet (a message, not a transaction) and call again with the signature. Lean Client never signs or sends anything. No implied endorsement.",{
       round,percolator_config:{type:"object",description:"Optional: percolator-cli's mainnet-<round>.json as published. Programs and prizes are taken from it (traders' and the maker's portfolios, each market's insurance and buffer pools)."},
       certified:{type:"string",maxLength:4000,description:"With percolator_config: the CERTIFIED file's text (sha256 and file name, a line each)."},
       registrant:addr,signature:{type:"string",pattern:"^[1-9A-HJ-NP-Za-km-z]{64,88}$",description:"Base58 ed25519 signature of the text returned by the first call."},
@@ -50,7 +50,9 @@ module.exports=function rounds({schema,addr,site,vaultApi,reject}) {
     return data;
   }
   const check=c=>c&&{slot:c.slot,ok:c.ok,reasons:c.reasons,totals:c.totals,
-    programs:(c.programs||[]).map(p=>({name_untrusted:p.name,address:p.address,frozen:p.frozen??null,authority:p.authority??null,certified_sha256:p.sha256,deployed_sha256:p.sha256Live??null,match:p.match??null,size:p.size??null,problem:p.problem??null})),
+    programs:(c.programs||[]).map(p=>({name_untrusted:p.name,address:p.address,frozen:p.frozen??null,authority:p.authority??null,certified_sha256:p.sha256,deployed_sha256:p.sha256Live??null,
+      solana_verify_sha256:p.sha256SolanaVerify??null,hash_convention:p.hashConvention??(p.match && p.sha256Live && p.sha256Live===p.sha256?"elf":null),
+      match:p.match??null,size:p.size??null,problem:p.problem??null})),
     prizes:(c.prizes||[]).map(p=>({label_untrusted:p.label,address:p.address,kind:p.kind,amount:p.amount,decimals:p.decimals,unit:p.unit,mint:p.mint,problem:p.problem}))};
   const view=d=>({listed:d.listed===true,...(d.already!==undefined&&{created:!d.already}),id:d.id,page:d.id?site+"/proofs/"+d.id:undefined,round_sha256:d.round_sha256,
     registrant:d.registrant??null,listed_by:d.listed_by,signature:d.signature,team_untrusted:d.team??null,team_note:d.team_note,link:d.link,featured:d.featured,

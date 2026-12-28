@@ -941,7 +941,7 @@ test("bug bounty rounds: listed, consent-gated registration that signs nothing, 
     programs:[{name:"Core",address:program,certified_sha256:"02ac408ab31285572d2da7a64c628ac7b5432a99470f1c15376c1e3853fc26bf"}],
     prizes:[{label:"Maker",address:"G8oHVXDFBgr4KzJo8xUsCZ8yCK7HKkpGnjPz2Epr4VMD",kind:"percolator_portfolio"}],start:"2026-12-27T00:00:00Z"};
   const check={slot:486000000,ok:true,reasons:[],totals:[{unit:"USDC",decimals:6,amount:"1"}],
-    programs:[{name:"Core",address:program,frozen:true,authority:null,sha256:"02ac",sha256Live:"02ac",match:true,size:1}],prizes:[{label:"Maker <b>",address:wallet,kind:"percolator_portfolio",amount:"1",decimals:6,unit:"USDC",mint:null,problem:null}]};
+    programs:[{name:"Core",address:program,frozen:true,authority:null,sha256:round.programs[0].certified_sha256,sha256Live:"01".repeat(32),sha256SolanaVerify:round.programs[0].certified_sha256,hashConvention:"solana-verify",match:true,size:1}],prizes:[{label:"Maker <b>",address:wallet,kind:"percolator_portfolio",amount:"1",decimals:6,unit:"USDC",mint:null,problem:null}]};
   const sent=[]; let answer;
   global.fetch=async(url,opts)=>{sent.push({url,opts});return typeof answer==="function"?answer(url,opts):Response.json(answer);};
   const tools=(await ask("tools/list")).out.result.tools,names=tools.map(x=>x.name);
@@ -963,6 +963,13 @@ test("bug bounty rounds: listed, consent-gated registration that signs nothing, 
   assert.match(dry.sign.message,/^Lean Client: list this bug bounty round/);
   assert.match(dry.next,/signMessage/);
   assert.equal(dry.check.prizes[0].label_untrusted,"Maker <b>");
+  assert.match(reg.inputSchema.properties.round.properties.programs.items.properties.certified_sha256.description,/solana-verify/);
+  const measured=dry.check.programs[0];
+  assert.equal(measured.hash_convention,"solana-verify");
+  assert.equal(measured.certified_sha256,round.programs[0].certified_sha256);
+  assert.equal(measured.deployed_sha256,"01".repeat(32));
+  assert.equal(measured.solana_verify_sha256,measured.certified_sha256);
+  assert.equal(measured.match,true);
   assert.equal(sent[0].url,api);
   assert.equal(sent[0].opts.method,"POST");
   assert.equal(sent[0].opts.redirect,"error");
