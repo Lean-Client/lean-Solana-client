@@ -25,7 +25,8 @@ body[data-page="docs"] {background:var(--paper)}
 .docs button,.docs a {touch-action:manipulation}
 .docs a:focus-visible,.docs button:focus-visible {outline-width:2px}
 .docs article:focus,.docs h2:focus {outline:0}
-.docs article,.docs h2 {scroll-margin-top:12px}
+.docs h2 {scroll-margin-top:12px}
+.docs article {scroll-margin-top:calc(var(--nav) + 142px)}
 .d-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .d-side,.d-outline {position:sticky;top:var(--offset);min-width:0}
 .d-side {
@@ -225,7 +226,7 @@ body[data-page="docs"] {background:var(--paper)}
   .d-ready #doc-panel {display:none}
   .d-ready.d-open #doc-panel {display:block;padding-top:5px}
   .d-side nav a {padding:11px 10px;font-size:15px}
-  .docs article,.docs h2 {scroll-margin-top:74px}
+  .docs h2 {scroll-margin-top:74px}
   .d-trail {margin-bottom:10px;font-size:13px}
   .d-page article {font-size:16px}
   .d-page article .d-lead {font-size:17px}
@@ -288,3 +289,35 @@ body[data-page="docs"] {background:var(--paper)}
   #amm-routing .route-credits td::before {content:attr(data-label);float:left;font-weight:550;color:var(--ink)}
   #amm-routing .route-credits tr + tr {margin-top:12px}
 }
+
+/* Fair Launch proof examples share the guide's copy controls. */
+.d-lp {
+  border:1px solid var(--paper-3);border-radius:16px;padding:clamp(16px,3vw,24px);
+  margin:22px 0 32px;background:var(--paper-2);font-size:15px;line-height:1.5
+}
+.d-lp>label,.d-lp legend {color:var(--ink);font-weight:600}
+.d-lp input[type=text] {
+  display:block;width:100%;min-width:0;background:var(--paper);color:var(--ink);
+  border:1px solid var(--edge);border-radius:9px;padding:11px 12px;
+  font:400 16px/1.5 var(--sans);margin:7px 0 15px
+}
+.d-lp input:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.d-lp fieldset {padding:0;margin:0;min-width:0;border:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.d-lp legend {margin-bottom:7px;padding:0}
+.d-lp fieldset label {
+  display:flex;gap:10px;align-items:start;border:1px solid var(--edge);
+  padding:12px;border-radius:10px;background:var(--paper);cursor:pointer;font-size:14px
+}
+.d-lp input[type=radio] {flex:none;accent-color:var(--accent);margin:4px 0 0;width:16px;height:16px;appearance:auto}
+.d-lp label b {display:block;font-size:15px;margin-bottom:2px}
+.d-lp fieldset label:has(input:checked) {border-color:var(--accent);background:var(--tint)}
+#lp-hint {font-size:14px;margin:14px 0}
+.d-lp-actions {display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+#lp-open {background:var(--brand);color:white;text-decoration:none;padding:11px 17px;border-radius:10px;font-weight:600}
+#lp-open[aria-disabled=true] {color:var(--ink-2);background:var(--paper-3);cursor:default}
+@media(max-width:530px) {
+  .d-lp fieldset {grid-template-columns:minmax(0,1fr)}
+  .d-lp-actions {justify-content:center}
+  #lp-open {text-align:center;width:100%}
+}
+@media print { .d-lp {display:none} }

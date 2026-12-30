@@ -88,6 +88,54 @@
     return url.href;
   }, "Copy link");
 
+  // Customize the examples locally. Only forward a canonical public account,
+  // never the submitted URL, its query string or an arbitrary origin.
+  function lpExamples() {
+    const area = byId("lp-start");
+    if (!area) return;
+    const input = byId("lp-sale"), action = byId("lp-open"), hint = byId("lp-hint");
+    const options = [...area.querySelectorAll('input[name="lp-policy"]')];
+    const prepare = byId("lp-request"), review = byId("lp-review"), prompt = byId("lp-prompt");
+    const original = prompt.textContent;
+    function address(value) {
+      const text = value.trim();
+      const pubkey = text.match(/^https:\/\/(?:www\.)?leanclient\.app\/presales\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?(?:[?#].*)?$/)?.[1] || text;
+      if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pubkey)) return "";
+      let n = 0n;
+      const digits = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+      for (const c of pubkey) n = n * 58n + BigInt(digits.indexOf(c));
+      let bytes = pubkey.match(/^1*/)[0].length;
+      if (!n) return "";
+      while (n) { bytes++; n >>= 8n; }
+      return bytes === 32 ? pubkey : "";
+    }
+    const params = new URLSearchParams(location.search);
+    if (params.getAll("lp").length === 1) input.value = address(params.get("lp"));
+    if (params.getAll("policy").length === 1 && params.get("policy") === "fees") options[1].checked = true;
+    function update() {
+      const id = address(input.value), invalid = !!input.value.trim() && !id;
+      const policy = options.find(el=>el.checked).value;
+      const presale = id || "[sale address]";
+      const sample = (name,args) => JSON.stringify({name,arguments:args},null,2);
+      prepare.textContent = sample("prepare_lp_proof",{presale,policy});
+      review.textContent = sample("review_fair_launch",{presale,require_proven_lp_custody:true});
+      prompt.textContent = original.replace("[sale address]",presale).replace('"no-sign"',JSON.stringify(policy));
+      input.setAttribute("aria-invalid",String(invalid));
+      hint.textContent = invalid ? "Enter a 32-byte Solana address or a leanclient.app/presales/ link." :
+        id ? "Examples updated. The proof form checks eligibility on mainnet." :
+        "Optional. Add the public sale address to fill in the form and MCP examples.";
+      if (invalid) action.removeAttribute("href");
+      else action.href = "/directory/submit?"+(id ? "lp="+id : "template=lp")+"&policy="+policy;
+      action.setAttribute("aria-disabled", String(invalid));
+      action.textContent = id ? "Open prefilled form →" : "Open proof form →";
+    }
+    input.addEventListener("input",update);
+    for (const option of options) option.addEventListener("change",update);
+    area.hidden = false;
+    update();
+  }
+  lpExamples();
+
   function setOpen(open) {
     docs.classList.toggle("d-open", open);
     menu.setAttribute("aria-expanded", String(open));

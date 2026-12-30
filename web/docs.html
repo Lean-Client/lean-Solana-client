@@ -99,6 +99,7 @@
         <div>
           <strong>Proofs &amp; tools</strong>
           <a href="#proofs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM8 11l3 3 5-6"/></svg>Lean Proofs</a>
+          <a href="#lp-proofs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10l2 2 4-4"/></svg>LP proofs</a>
           <a href="#verify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5m11 5h5v-5M7 12l3 3 6-6"/></svg>Lean Verify</a>
           <a href="#agents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM12 3v5M9 3h6M8 12v3m8-3v3"/></svg>Agent tools (MCP)</a>
           <a href="#kit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>Lean Solana Kit</a>
@@ -251,6 +252,7 @@ lake build AmmProofs.Deployed</code></pre>
       <div class="d-paths">
         <a href="/presales"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span><b>Find a Fair Launch</b>Browse upcoming and live sales or return to claim.</span></a>
         <a href="/presales/new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span><b>Create a Fair Launch</b>Set the dates, funding limits and token allocation.</span></a>
+        <a href="#lp-proofs"><span><b>Prove LP restrictions</b>Check eligibility and prepare a statement about the program receiving the position.</span></a>
       </div>
       <h2 id="sale-terms">Before you contribute</h2>
       <ol>
@@ -337,6 +339,7 @@ lake build AmmProofs.Deployed</code></pre>
       <p>For the token you sell on Lean AMM v2, choose whether to revoke mint authority, retain it or hand it to a reviewed frozen program at settlement. Check that the program can use the rights it receives. A failed handover can leave mint authority permanently with the sale’s program address. Review any freeze power, transfer tax, permanent delegate or hook with the full deposit, settlement and claim flow.</p>
       <h2 id="venues">Where liquidity goes</h2>
       <p>SOL, USDC and classic SPL raises can open a Lean AMM v2, Raydium CPMM, Meteora DAMM v2 or Meteora DLMM pool. For a supported Token-2022 raise, choose Lean AMM v2. Existing sales keep the program and rules in their original announcement.</p>
+      <p>If a frozen program controls a transferable LP, follow the <a href="#lp-proofs">LP proof guide</a> to check signing restrictions and current custody.</p>
       <h3>Lean AMM v2 settlement</h3>
       <p>New Lean AMM sales open a two-sided pool. For example, a 100 USDC raise with no protocol allocation sends 5 USDC to the fee destinations and 95 USDC to the pool alongside the announced pool tokens. Virtual reserves and token taxes can make the opening pool price differ from the sale price. Virtual reserves affect pricing without adding spendable funds.</p>
       <p>Creators can set a fixed or declining swap fee and add a volatility fee. Total swap fees range from 0.05% to 89%. The default 1% rate splits into 0.75% for liquidity providers and 0.25% for the AMM protocol before rounding. Check the collection token, compounding, fee schedule, trading delay and whether the holder of a sole unlocked position can adjust the price.</p>
@@ -697,6 +700,7 @@ pub fn quote_a_to_b(
       <p>The report reads the sale, token, vaults and launch deployment together at a finalized slot. Lean MCP also checks deployments through the Directory. Those reads use their own slots. The Directory strips trailing zeroes when hashing program code. A release hash covers the exact file.</p>
       <p>Stop on <code>stop</code> or <code>unknown</code>. A result of <code>review</code> still requires judgment. Read the findings even if your requested checks returned <code>met</code>. For example, a locked position can still depend on upgradeable pool code.</p>
       <p>The hosted tool never runs Lean. Follow the <a href="https://github.com/Lean-Client/lean-launch/blob/d00a71017449bee752fa5fe7c59142220e95872c/REVIEW.md">local replay guide</a> with the exact runner revision. The runner verifies the frozen build, rebuilds the pinned source and checks applicable Lean targets. An uncapped creator launch only gets a build comparison. Recheck terms and authorities before signing.</p>
+      <p>For a protocol-managed position, <a href="#lp-results">check the LP signer proof and custody</a> separately from the announced venue lock.</p>
       <h2 id="launch-proofs">Check Fair Launch coverage</h2>
       <p>Start with the program address on the sale. For configurable Lean AMM v2 launches, the <a href="https://github.com/Lean-Client/lean-launch/blob/d7ed451cd299c338b4d07352cdd3ea0e52c588ae/CREATOR.md">creator replay</a> covers the wallet limit arithmetic and acceptance conditions, including rounding, growth and cumulative limits. Separate integration tests exercise transfer taxes, permanent delegate shortfalls and hook failures. The proofs leave external hook behavior, future custody and compiler equivalence outside their scope.</p>
       <p>The <a href="https://github.com/Lean-Client/lean-launch/tree/9231d71042cae8c4586c273b9d31e4a84dc074d7#proof-coverage">v5 source proofs</a> at <a href="https://github.com/Lean-Client/lean-launch/blob/5728a7aa479b0895e82adfc83d286be288858d75/LeanLaunch/Proofs/Ix/V5History.lean"><code>5728a7a</code></a> cover successful calls including <code>Finalize</code> and Raydium CPMM’s <code>LockLp</code>. They check how the 5% fee on accepted funds is split, pool funding bounds and the change to the LP completion flag. Use <code>check_programs</code> to compare bytes and <code>proof_status</code> for each rule’s scope.</p>
@@ -704,6 +708,119 @@ pub fn quote_a_to_b(
       <p>For an original wallet-limit program with matching <code>wallet_cap_evidence</code>, use <code>replay_proofs</code> with <code>family</code> set to <code>wallet_caps</code>. The separate <a href="https://github.com/Lean-Client/lean-launch/blob/d1f734fc6d56d65f69fb7c0903a5fdebee45205d/CAPPED.md#what-the-capped-proofs-cover">capped programs</a> have source proofs for deposits, cap persistence and parsed settlement on instructions 4–11. They cover eligible SOL refunds and LP custody under the documented account conditions. The history model tracks launch records. Solvency across all transactions and eventual finalization remain open.</p>
       <p>For the original native Lean AMM v2 Fair Launch programs with matching <code>amm_v2_evidence</code>, run <code>replay_proofs</code> with <code>family="amm-v2"</code>. The <a href="https://github.com/Lean-Client/lean-launch/blob/f861cc04a1f964f4ea0cededbb5a560f5305b136/AMM-V2.md#replay">replay guide</a> covers the close time, accepted amount, quote fee, initial reserves and position delivery. These are source proofs. Compiler equivalence and future AMM behavior remain separate questions.</p>
       <aside class="d-note">For the six earlier scheduled programs, including Raydium and Meteora USDC or first-come sales, use <code>replay_proofs</code> with <code>family="scheduled"</code>. The <a href="https://github.com/Lean-Client/lean-launch/blob/6f8f0a182a1b03d8c583072de223c29ae28e1874/SCHEDULED.md">release guide</a> lists all six programs and the deposit and timing proofs. The original v5 and wallet-limit replays cover earlier releases. Check the exact program address and build before relying on a replay. Older Lean AMM v1 sales use a frozen copy of v1. New Lean AMM sales settle on v2. To open a single-sided v2 pool directly, use the <a href="/#launch">AMM launchpad</a>.</aside>
+    </article>
+
+    <article id="lp-proofs" aria-labelledby="lp-proofs-h" tabindex="-1">
+      <h1 id="lp-proofs-h">Fair Launch LP proofs</h1>
+      <p class="d-lead">Can a protocol collect trading fees without signing a withdrawal? Builders can prove when a program may sign for a liquidity position (LP). After the sale settles, Lean checks who actually holds that position.</p>
+      <p>Anyone can submit a proof for an eligible sale. You need its public Fair Launch address and a Lean proof. No bounty, SOL payment or manual approval is required.</p>
+      <div class="d-lp" id="lp-start" hidden>
+        <label for="lp-sale">Fair Launch address or link</label>
+        <input id="lp-sale" type="text" inputmode="text" maxlength="256" placeholder="Paste a sale address or URL" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="lp-hint">
+        <fieldset>
+          <legend>Which restriction fits your program?</legend>
+          <label><input type="radio" name="lp-policy" value="no-sign" checked><span><b>No LP signing</b>Never request the LP signature.</span></label>
+          <label><input type="radio" name="lp-policy" value="fees"><span><b>Fee calls only</b>Allow direct fee claims only.</span></label>
+        </fieldset>
+        <p id="lp-hint" role="status"></p>
+        <div class="d-lp-actions"><a id="lp-open" href="/directory/submit">Open proof form →</a><a href="#lp-mcp">Use Lean MCP</a></div>
+      </div>
+      <noscript><p>Open <a href="/directory/submit">Submit a proof</a>, expand <strong>Prove LP restrictions</strong> and enter the sale address.</p></noscript>
+      <h2 id="lp-eligibility">Check eligibility before launch</h2>
+      <p>If you want the venue to enforce a lock, choose the locked option when creating the sale. You can still name a fee recipient. This guide covers the <strong>Unlocked</strong> option, where the venue issues a transferable position to a program. Its code determines which signatures it can request.</p>
+      <ol>
+        <li><strong>Check the venue.</strong> The templates support mainnet Fair Launches on Lean AMM v2 and Meteora DAMM v2. A wallet, burned LP, venue lock, Pump.fun curve, Raydium pool or Meteora DLMM position falls outside this check.</li>
+        <li><strong>Identify the controller.</strong> Use a frozen program with a supported sBPF v3 executable. The LP recipient must be a program-derived address (PDA). It must be uninitialized or an empty system account. Keep program state at a separate address. Removing upgrade authority is permanent. Review the deployment and recovery options first.</li>
+        <li><strong>Match the recipient.</strong> For a protocol handover, select <strong>Your protocol program</strong> and verify the program ID, code hash, seed and destination. For a sale without a handover, Lean can recognize a <a href="/proofs">Directory</a> program’s canonical PDA derived from the single UTF-8 seed <code>pool</code>. Choose <strong>Another address</strong> and enter that PDA as the liquidity recipient. The launch does not pin the controller hash in this second case.</li>
+        <li><strong>Use the announced sale.</strong> Copy the sale account from its <a href="/presales">Fair Launch page</a>. The mint, creator wallet, pool address and controller ID identify different accounts. You can submit as soon as the sale is announced.</li>
+      </ol>
+      <h2 id="lp-policy">Choose the claim</h2>
+      <p>Imagine a program with a public fee collection instruction and an emergency migration instruction. If the migration can use the LP signature to move liquidity, even an admin-only path rules out both claims below.</p>
+      <dl>
+        <dt>No LP signing · <code>no-sign</code></dt>
+        <dd>For every execution path in the model, the controller never asks another program to treat the LP recipient as a signer. This rules out fee claims that require that signature too.</dd>
+        <dt>Fee calls only · <code>fees</code></dt>
+        <dd>When the controller requests the LP signature, the call must go directly to the specified venue with the expected fee instruction data, account count and signer position. No other signer is allowed. This says nothing about who receives the fees or how the venue handles the call.</dd>
+      </dl>
+      <p>For example, a controller that only claims fees directly and never signs a withdrawal can try <code>fees</code>. It cannot use <code>no-sign</code> if that claim needs the LP signature. A generic forwarding instruction can invalidate the claim even if the normal interface only offers a fee button.</p>
+      <h2 id="lp-prepare">Prepare the exact statement</h2>
+      <ol>
+        <li>Open the program details on the sale and select <strong>Prove LP restrictions</strong>. Or open <a href="/directory/submit">Submit a proof</a>, expand that option and paste the Fair Launch address.</li>
+        <li>Select <strong>No signing for the LP</strong> or <strong>Direct fee claims only</strong>. Choose <strong>Prepare statement</strong>. The browser reads finalized accounts and builds the package locally. No wallet is needed yet.</li>
+        <li>Open <strong>Review statement and hashes</strong>. Match the sale, token mint, controller, recipient and venue to the intended deployment. Download the statement archive for local work. Keep the original archive unchanged.</li>
+      </ol>
+      <aside class="d-note"><strong>Which hashes should match?</strong>Compare the form’s statement and program hashes with <code>statement_hash</code> and <code>build_hash</code> from Lean MCP. The statement binds the claim to the sale and venue deployment. The build covers the controller’s entire ProgramData payload after the loader header, including padding. The Directory’s <code>code_sha256</code> strips trailing zeroes and may differ.</aside>
+      <h2 id="lp-mcp">Use Lean MCP</h2>
+      <p>Connect an <a href="/agents#lp-proofs">MCP client</a> to <code>https://leanclient.app/mcp</code>. The examples use the sale and policy selected <a href="#lp-proofs">above</a>. Replace bracketed placeholders before running them.</p>
+      <pre data-kind="Agent prompt"><code id="lp-prompt">Call prepare_lp_proof for [sale address] with policy "no-sign". Show me the controller, recipient, statement and build hashes, and submission link. Explain the proof obligations. Do not sign or publish anything.</code></pre>
+      <pre data-kind="MCP tools/call"><code id="lp-request">{
+  "name": "prepare_lp_proof",
+  "arguments": {
+    "presale": "[sale address]",
+    "policy": "no-sign"
+  }
+}</code></pre>
+      <p>The read-only tool returns the Lean source in <code>statement</code>, the controller in <code>program</code>, the LP address in <code>recipient</code> and a prefilled <code>submit_url</code>. If the executable has no modeled invocation sites, it may also return a <code>solution</code> to review. The tool does not run Lean, upload files or sign messages.</p>
+      <p>When planning a sale with <code>plan_presale</code>, the default <code>lp_locked</code> setting requests a venue lock. Only if your design requires a transferable position, preview <code>lp_locked: false</code> with <code>lp_to</code> set to the exact PDA or to <code>protocol</code> for a configured handover. Verify the destination before signing. Changing the recipient after announcement requires a new sale.</p>
+      <h2 id="lp-local">Build and prove locally</h2>
+      <p>Use a fresh working directory with Git, Node.js and elan installed. Pin the <a href="https://github.com/Lean-Client/lean-solana-kit/tree/490190a5da8e195a93a172203863c15a6e5abf7f">checker’s Solana kit revision</a>. Build both <code>Kit</code> and <code>Spec</code>. Run these commands in the same shell.</p>
+      <pre data-kind="Terminal"><code id="lp-kit">git clone https://github.com/Lean-Client/lean-solana-kit.git kit
+export KIT="$PWD/kit"
+git -C "$KIT" checkout --detach 490190a5da8e195a93a172203863c15a6e5abf7f
+export ELAN_TOOLCHAIN=leanprover/lean4:v4.36.0
+(cd "$KIT" &amp;&amp; LEAN_NUM_THREADS=4 lake build Kit Spec)</code></pre>
+      <p>Place the archive generated by the form in the working directory as <code>lp-statement.tar.gz</code>. Extract a working copy. The generator reads <code>program.so</code> as data and produces the Lean definition of the deployed instructions.</p>
+      <pre data-kind="Terminal"><code id="lp-build">mkdir work &amp;&amp; cd work
+tar -xzf ../lp-statement.tar.gz
+mkdir -p Bounty
+node "$KIT/scripts/spec-gen.mjs" program.so prog &gt; Bounty/Built.lean
+export LEAN_PATH=".:$KIT/.lake/build/lib/lean:$KIT/.lake/packages/lean-svm/.lake/build/lib/lean"
+lean -j 2 -o Bounty/Built.olean Bounty/Built.lean
+lean -j 2 -o Bounty.olean Bounty.lean</code></pre>
+      <p>Create <code>Solution.lean</code>. If the editor offers a solution, copy and check it. Otherwise start with this skeleton and replace the comment with a proof.</p>
+      <pre data-kind="Lean skeleton"><code>import Bounty
+
+theorem Solution.target : Bounty.Target := by
+  -- Supply the proof for this controller.</code></pre>
+      <p>Read <code>Bounty.Target</code> in the generated file. It quantifies over every machine state reachable from entry. A typical proof establishes an invariant over <code>Bounty.Prefix</code>, preserves it through each step and uses it at each cross-program call. For <code>fees</code>, prove the exact venue and instruction checks whenever the LP signer appears. Include privileged paths and calls before a later failure.</p>
+      <pre data-kind="Terminal"><code id="lp-check">lean -j 2 -o Solution.olean Solution.lean</code></pre>
+      <p>The <a href="https://github.com/Lean-Client/lean-proofs/blob/1298170be509b04d76a0e6359f28eba40ac25fbc/web/src/lpStatement.js">template source</a> includes both targets and a worked proof for programs with no invocation instructions. Local compilation is a development check. The public checker independently rebuilds the target and checks the submitted solution.</p>
+      <h2 id="lp-submit">Publish for free</h2>
+      <ol>
+        <li>Choose <strong>Use this statement</strong>. Step 2 loads the generated archive. In step 3, paste your completed <code>Solution.lean</code> or upload a solution archive. Leave out generated <code>Bounty/Built.lean</code>, compiled files and credentials.</li>
+        <li>Review the files, connect your wallet and sign the message to publish the statement. Wait for the checker’s signed preflight. Compare both hashes again. If either changed, stop and regenerate.</li>
+        <li>Sign the second message to submit the solution. Use <strong>Track submission</strong> to follow the result. The statement and accepted solution are public. Free submissions pay no reward and require no on-chain transaction.</li>
+      </ol>
+      <h2 id="lp-results">Read the sale after acceptance</h2>
+      <p>Reload the sale. Lean reconstructs the exact target, verifies the checker’s signed statement and solution records, then checks the position against finalized accounts. An accepted proof with a different target cannot change the label.</p>
+      <dl>
+        <dt>Proof · Custody pending</dt>
+        <dd>The claim matches the intended controller. The sale has yet to settle and there is no confirmed position to inspect.</dd>
+        <dt>No LP signing or Fee calls only</dt>
+        <dd>The matching proof and the current position passed the checks. Open <strong>Inspect proof</strong> and compare the finalized slot, recipient and liquidity units. Lean checks the pool, position, NFT ownership, delegates and close authority. When opening units can be reconstructed, fewer units fail the check.</dd>
+        <dt>Unlocked or transfer pending</dt>
+        <dd>Check the original terms and the current position. A missing proof, an incomplete transfer or a failed check can leave the original disclosure visible.</dd>
+      </dl>
+      <pre data-kind="MCP tools/call"><code id="lp-review">{
+  "name": "review_fair_launch",
+  "arguments": {
+    "presale": "[sale address]",
+    "require_proven_lp_custody": true
+  }
+}</code></pre>
+      <p>Inspect <code>pool.lp_proof</code>, <code>policy</code>, <code>directory_checks</code> and <code>findings</code>. This strict custody requirement accepts only a settled position with a matching <code>no-sign</code> proof. For a fee-only controller, omit that requirement and read the proof scope. Use <code>require_locked_lp</code> separately for an announced venue lock or burn. Stop on unmet or unknown requirements.</p>
+      <aside class="d-note"><strong>What remains outside the proof?</strong>The result relies on the modeled Solana runtime, PDA signer rules, token programs and venue behavior. It does not establish historical custody, solvency, future venue behavior or protection against unrelated mint and admin permissions. A proof cannot change the launch terms.</aside>
+      <h2 id="lp-troubleshooting">If the warning remains</h2>
+      <dl>
+        <dt>No preparation link</dt>
+        <dd>Check the sale account, venue, controller and PDA. For an unpinned recipient, confirm the program appears in the Directory with the expected address. Refunding sales and unsupported executables cannot qualify.</dd>
+        <dt>Proof accepted, label unchanged</dt>
+        <dd>Compare the receipt with a fresh statement. A different sale, policy, controller build or venue deployment changes the expected evidence. A proof about arithmetic or a separate model cannot substitute for this target.</dd>
+        <dt>Agent reports an unknown program</dt>
+        <dd>Read each role in <code>directory_checks</code>. The launch and the LP controller have separate listings. A missing listing or an unavailable finalized read can leave one role unknown even when another passes. Check each address in the Directory.</dd>
+        <dt>Custody or network checks fail</dt>
+        <dd>Confirm settlement, the announced PDA’s position NFT and its permissions. A transferred or delegated position, insufficient liquidity or stale reads prevent a match. Retry a fresh read. Never infer a lock from a missing result.</dd>
+      </dl>
     </article>
 
     <article id="verify" aria-labelledby="verify-h" tabindex="-1">
@@ -760,6 +877,7 @@ Do not request a signature or prepare a transaction.</code></pre>
       <pre data-kind="Fair Launch"><code>https://launch.leanclient.app/mcp</code></pre>
       <p>Ask for <code>list_presales</code> on mainnet, then give <code>review_fair_launch</code> the sale address. For full settlement and position details, call <code>check_presale</code>. Check the creator, mint, closing time, wallet limit and finalization deadline. Use <code>my_presales</code> with a public wallet address to find receipts, or <code>proof_status</code> to see what the program proofs cover. See <a href="/agents/presales">Fair Launch prompts and tools</a>.</p>
       <p>For <a href="#pump-fun">Pump.fun</a>, use <code>prepare_pump_announcement</code>. For a new pool launch, start with <code>launch_about</code> on Lean MCP or <code>about</code> on the Fair Launch endpoint above. Check <code>default_venue</code> and <code>lean_amm.pool_terms</code>. Mainnet defaults to <code>lean_amm_v2</code>. The <code>lean_amm</code> alias selects v2 for new mainnet launches.</p>
+      <p>For an eligible mainnet sale, use <a href="#lp-mcp"><code>prepare_lp_proof</code></a> with the sale account to generate a Lean statement and open the free proof form. Check the result with <code>review_fair_launch</code>.</p>
       <h2 id="raise-mcp">Plan a Fair Launch with a chosen raise token</h2>
       <p>Ask <code>plan_presale</code> for a preview. Choose one set of caps and use decimal strings in whole-token units. For SOL, pass <code>min_sol</code> and <code>max_sol</code>. For USDC, pass <code>min_usdc</code> and <code>max_usdc</code>. For <a href="#raise-token">another supported mint</a>, pass <code>quote_mint</code>, <code>min_quote</code> and <code>max_quote</code>.</p>
       <pre data-kind="Prompt"><code>Use Lean MCP to preview a three-day USDT raise on Solana mainnet.

@@ -254,7 +254,7 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
     assert.equal(opts.credentials,"omit");
     const input=JSON.parse(opts.body);
     const names=url.includes("proofs.")?["get_statement","reveal_submission","shell"]:
-      url.includes("launch.")?["about","list_presales","review_fair_launch"]:["about","quote_route","get_wallet_portfolio"];
+      url.includes("launch.")?["about","list_presales","review_fair_launch","prepare_lp_proof"]:["about","quote_route","get_wallet_portfolio"];
     const result=input.method==="tools/list"?
       {tools:names.map(name=>({name,inputSchema:{type:"object"}}))}:
       {content:[{type:"text",text:input.params.name}]};
@@ -266,7 +266,7 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
   const list=(await ask("tools/list")).out.result.tools.map(t=>t.name);
   assert.equal(new Set(list).size,list.length);
   assert(!list.includes("shell"));
-  for(const n of ["about","amm_about","launch_about","review_fair_launch","get_statement","get_amm_proofs","get_validator_status","plan_validator_setup","quote_route","get_wallet_portfolio","screen_programs","monitor_markets"])assert(list.includes(n));
+  for(const n of ["about","amm_about","launch_about","review_fair_launch","prepare_lp_proof","get_statement","get_amm_proofs","get_validator_status","plan_validator_setup","quote_route","get_wallet_portfolio","screen_programs","monitor_markets"])assert(list.includes(n));
   for (const [name,host,tool] of [["launch_about","launch","about"],["amm_about","amm","about"],["get_wallet_portfolio","amm","get_wallet_portfolio"],["get_statement","proofs","get_statement"]]){
     assert.equal((await call(name)).out.result.content[0].text,tool);
     assert.equal(urls.at(-1),"https://"+host+".leanclient.app/mcp");
@@ -1004,4 +1004,69 @@ test("bug bounty rounds: listed, consent-gated registration that signs nothing, 
   assert.equal((await call("get_bounty_round",{id:"../x"})).out.error.code,-32602);
   const about=(await call("about")).out.result.structuredContent;
   assert.equal(about.bounty_rounds.register,"register_bounty_round");
+});
+
+test("LP statement preparation uses only the sale and a fixed policy, with a bound submission URL",async t=>{
+  const original=global.fetch, calls=[], name="prepare_lp_proof", site="https://leanclient.app";
+  t.after(()=>{global.fetch=original;});
+  const about=await post("about",{});
+  assert.equal(about.lp_proofs.tool,name);
+  assert.equal(about.lp_proofs.guide,site+"/docs#lp-proofs");
+  let patch={};
+  global.fetch=async(url,init)=>{
+    assert.equal(url,"https://launch.leanclient.app/mcp");
+    const {params}=JSON.parse(init.body);
+    assert.equal(params.name,name);
+    calls.push(params.arguments);
+    const policy=params.arguments.policy??"no-sign", presale=watch.pool;
+    const data={read_only:true,cluster:chain,program:second,recipient:base,presale,policy,
+      submit_url:site+"/directory/submit?lp="+presale+"&program="+second+"&policy="+policy,
+      guide_url:site+"/docs#lp-proofs",build_hash:"a".repeat(64),statement_hash:statement,
+      statement:"import Bounty.Built\nnamespace Bounty\ndef Target : Prop := test",extra:"ignored",...patch};
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify(data)}],structuredContent:{extra:true}}});
+  };
+  const sale={presale:watch.pool};
+  for(const args of [sale,{...sale,policy:"fees"}]){
+    const result=(await call(name,args)).out.result;
+    assert.deepEqual(calls.at(-1),args);
+    assert.deepEqual(JSON.parse(result.content[0].text),result.structuredContent);
+    assert.equal(result.structuredContent.policy,args.policy||"no-sign");
+    assert.equal(result.structuredContent.extra,undefined);
+  }
+  for(const args of [{},{...sale,policy:"any"},{...sale,policy:null},{presale:"11111111111111111111111111111111"},
+     {...sale,rpc:"invalid"},{...sale,program:second},{...sale,statement:"unrelated"},{...sale,cluster:"devnet"}])
+    assert.equal((await call(name,args)).out.error.code,-32602);
+  assert.equal(calls.length,2);
+  for(patch of [{presale:second},{cluster:"devnet"},{policy:"fees"},{read_only:false},{build_hash:"invalid"},
+      {statement:"unrelated"},{submit_url:site+"/directory/submit?lp="+watch.pool},{guide_url:"invalid"}])
+    assert.equal((await call(name,sale)).out.result.isError,true);
+});
+
+test("the unified review checks an unpinned pool PDA controller against its own frozen deployment",async t=>{
+  const state=installMonitorFixtures(t), up=global.fetch;
+  const lp={program:base,destination:quote,seed:"pool",bump:254,frozen:true,launch_pinned:false};
+  const report={cluster:chain,presale:watch.pool,read_only:true,status:"stop",policy_status:"unmet",
+    snapshot:{observed_at:new Date().toISOString(),commitment:"finalized",slot:1510},findings:[],
+    release:{program:second,settlement_dependency:null},pool:{lp_program:lp,announced_lock_or_burn:false},
+    directory_targets:[{role:"launch",address:second,code_sha256:statement},{role:"lp_program",address:base,code_sha256:statement}]};
+  global.fetch=async(url,init)=>{
+    if(!url.includes("launch.leanclient.app"))return up(url,init);
+    assert.equal(JSON.parse(init.body).params.arguments.require_proven_lp_custody,true);
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify(report)}]}});
+  };
+  const check=()=>post("review_fair_launch",{presale:watch.pool,require_proven_lp_custody:true});
+  const r=await check();
+  assert.equal(r.policy_status,"unmet");
+  const c=r.directory_checks.find(x=>x.role==="lp_program");
+  assert.equal(c.status,"met");
+  assert.equal(c.policy.require_frozen,true);
+  assert.equal(c.policy.code_sha256,statement);
+  for(const patch of [{program:quote},{frozen:false},{launch_pinned:true},{seed:"other"},{bump:256}]){
+    report.pool.lp_program={...lp,...patch};
+    assert.equal((await check()).policy_status,"unknown");
+  }
+  report.pool.lp_program=lp;
+  report.directory_targets.pop();
+  assert.equal((await check()).policy_status,"unknown");
+  assert(state.calls.length>0);
 });
