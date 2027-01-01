@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node --check api/mcp.js && node --check monitor.cjs && node --check docs.js",
   "trailingSlash": false,
   "rewrites": [
     {"source": "/api/launch-activity", "destination": "https://launch.leanclient.app/api/launch-activity"},

@@ -35,6 +35,7 @@ test("only named public Directory resources share its index",()=>{
   assert.equal(byPath.get("/mcp"),"/api/mcp");
   assert.equal(byPath.get("/api/assess"),proof+"/api/assess");
   assert.equal(byPath.get("/api/proof-activity"),proof+"/api/proof-activity");
+  assert.equal(byPath.get("/api/launch-activity"),"https://launch.leanclient.app/api/launch-activity");
   assert.equal(byPath.get("/presales.json"),"https://launch.leanclient.app/presales.json");
 });
 
