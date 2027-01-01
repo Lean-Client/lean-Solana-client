@@ -85,7 +85,7 @@ module.exports=function investigate({site,fmt,upstream,assessment,evaluateProgra
       valid(r.launcher)&&valid(r.release?.program)&&hash(r.snapshot?.sale_sha256)&&r.fairness?.version===1);
     return {...fields(r,"presale mint launcher phase status policy_status snapshot fairness window raise split directory_checks"),
       release:fields(r.release,"program frozen matched observed_sha256"),
-      pool:fields(r.pool,"venue program address position original_recipient announced_lock_or_burn lp opened"),
+      pool:fields(r.pool,"venue program address position position_nft_mint original_recipient announced_lock_or_burn lp opened"),
       protocol:r.protocol&&valid(r.protocol.program)?{program:r.protocol.program}:null,
       findings:r.findings.slice(0,32).map(x=>({id:text(x.id),severity:text(x.severity),detail_untrusted:text(x.detail)}))};
   }
@@ -171,7 +171,26 @@ module.exports=function investigate({site,fmt,upstream,assessment,evaluateProgra
     if(mint)tasks.push(token(mint));
     await Promise.all(tasks);
     if(!mint&&r.sale)await token(r.sale.mint);
-    if(r.sale||address===evidence.program)r.revenue=await attempt("fee_history",()=>revenue(r));
+    const extras=[];
+    if(r.sale||address===evidence.program)extras.push(attempt("fee_history",()=>revenue(r)).then(x=>r.revenue=x));
+    const launchPool=r.market?.pools.find(p=>p.pool===r.sale?.pool.address);
+    if(launchPool&&r.sale.pool.program===evidence.program&&r.sale.phase==="claim"){
+      const reader=require("./launchMarket.cjs")({fmt,valid,evidence,u64,fixedBase58,near,fresh,nowSeconds});
+      const settlement=r.activity?.history.replay?.settlement;
+      if(settlement?.at&&r.sale_snapshot_matches)
+        extras.push(attempt("opening_swaps",()=>reader.opening(r.sale,launchPool,settlement)).then(x=>r.opening_trades=x));
+      if(r.sale.pool.position_nft_mint)extras.push((async()=>{
+        const p=await attempt("launch_position",()=>reader.position(r.sale,account.slot));
+        if(!p)return;
+        p.custody=await attempt("position_holder",async()=>{
+          const h=holderRisk(await tool("amm","inspect_token_holders",{mint:p.nft}),p.nft,fixedBase58,u64);
+          check(h.supply==="1"&&h.decimals===0&&h.accounts.length===1&&near(h.slot,p.slot));
+          return {slot:h.slot,...h.accounts[0]};
+        });
+        r.launch_position=p;
+      })());
+    }
+    await Promise.all(extras);
     r.proof_targets=targets(r,evidence,site);
     const watch={};
     if(r.holders)watch.token={mint:r.mint,change_bps:100};

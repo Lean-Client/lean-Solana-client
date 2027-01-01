@@ -111,6 +111,28 @@ function mintPanel(r){
     `<p class="flag">Current supply concentration could not be verified. Review token support and account availability.</p>`;
   return box("holders","Supply and control",`<p>${r.farm?"Reward mint":"Mint"} ${account(r.mint)} · <a href="https://v2.bubblemaps.io/map?address=${r.mint}&amp;chain=solana" rel="noreferrer" target="_blank">Bubblemaps ↗</a> · <a href="https://app.insightx.network/atlas?network=sol" rel="noreferrer" target="_blank">InsightX Atlas ↗</a></p>`+summary);
 }
+function launchMarketPanel(r){
+  const p=r.launch_position,o=r.opening_trades;
+  let result="";
+  if(p){
+    const c=p.custody;
+    result+=`<h4>Original launch position</h4>
+    <p>${account(p.position)} · slot ${esc(p.slot)} · raw liquidity units</p>`+
+    stats([["Permanently locked",units(p.permanent,0)],["Unlocked",units(p.unlocked,0)],["Vesting",units(p.vesting,0)]])+
+    line("Position NFT",account(p.nft))+line("Current NFT holder",account(c?.owner))+
+    (c?.delegate?line("NFT delegate",account(c.delegate)):"")+
+    (c?`<p class="sub">Holder checked at finalized slot ${esc(c.slot)}. ${c.frozen?"The token account is frozen.":""}</p>`:"")+
+    `<p class="sub">This covers one position under current program rules. Vesting can include releasable units. An NFT can carry fee rights while principal stays locked.</p>`;
+  }
+  if(o?.status==="indexed"){
+    result+=`<h4>The first hour of trading</h4>`+stats([["Swaps",o.swaps],["In first minute",o.first_minute],["Buys",o.buys],["Sells",o.sells]])+
+      `<p>Finalized swaps in the launch pool from ${date(new Date(o.start*1000).toISOString())}. One transaction may include several swaps.</p>`+
+      line("Quote in on buys",units(o.quote_in,o.quote_decimals)+" "+symbol(o.quote_mint))+
+      line("Gross quote out on sells",units(o.quote_gross_out,o.quote_decimals)+" "+symbol(o.quote_mint))+
+      (o.examples.length?detail("Opening transactions",o.examples.map(x=>line("+"+(x.time-o.start)+"s · "+label(x.side),tx(x.signature,units(x.quote_base_units,o.quote_decimals)+" · instruction "+x.instruction))).join("")):"");
+  }else if(o)result+=`<p>${o.status==="pending"?"Waiting for the completed first hour and index update.":"The opening trade history exceeded the review limit. Counts are unavailable."}</p>`;
+  return result;
+}
 function liquidityPanel(r){
   if(!r.market&&!r.sale)return "";
   const m=r.market,p=r.sale?.pool;
@@ -119,6 +141,7 @@ function liquidityPanel(r){
      <p>${esc(p.lp||"Current LP rights could not be determined.")}</p>
      ${p.original_recipient?line("Initial recipient",account(p.original_recipient)):""}
      <p class="sub">The initial terms may differ from the current position. Check the current owner and any upgrades.</p>`:"")+
+    launchMarketPanel(r)+
     (!m?"<p>Lean pool readings are unavailable.</p>":
       `<h4>Lean AMM v2 reserves</h4>`+
       (m.pools.length?m.pools.map(x=>`<div class="line">${account(x.pool)}<b>${units(x.reserve_a,x.decimals_a)} ${symbol(x.mint_a)} + ${units(x.reserve_b,x.decimals_b)} ${symbol(x.mint_b)}</b>${x.impaired?"<span>Impaired</span>":x.active?"":"<span>Inactive</span>"}</div>`).join(""):"<p>No matching pool returned.</p>")+
