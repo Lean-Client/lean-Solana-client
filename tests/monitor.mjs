@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { once } from "node:events";
 import { transition,journal } from "../monitor/history.mjs";
 import { sampleOne,worker } from "../monitor/server.mjs";
+import core from "../web/api/mcp.js";
 
 const config={launches:{},programs:[{address:"watch"}],market:{pool:"pool"},
   liquidity_change_bps:500,draft:{expires_at:3000}};
@@ -19,6 +20,133 @@ function sample(ready=false) {
 const kinds=r=>r.events.map(e=>e.kind);
 const create=(db,time,days=1)=>db.request("create_monitor",{monitor:config,days},time);
 const handle=created=>({monitor_id:created.monitor_id});
+
+// The gateway and the worker use this same monitor module. Exercise the
+// production reader against local responses without starting a service.
+const {run,check,sample:read}=core.monitor;
+const key=n=>"1111111111111111111111111111111"+n;
+function feed(t) {
+  const now=Math.floor(Date.now()/1000);
+  const at=offset=>new Date((now+offset)*1000).toISOString();
+  function sale(id,notice=86400,duration=86400,pro=true) {
+    return {presale:key(id),launcher:key(8),mint:key(9),phase:"open",venue:"lean_amm_v2",
+      currency:"SOL",raised:"1 / min 5 / max 8 SOL",flags:1,wallet_cap_enforced:true,
+      observed_at:at(0),announced_at:at(-notice-60),opens:at(-60),closes:at(duration-60),
+      notice_seconds:notice,scheduled_window_seconds:duration,
+      allocation_mode:pro?"pro_rata":"first_come",
+      capacity_rule:pro?"continue_and_refund_excess":"stop_at_hard_cap"};
+  }
+  const data={cluster:"mainnet-beta",unreadable:0,fairness_version:1,presales:[]};
+  let calls=0;
+  t.mock.method(globalThis,"fetch",async(_url,options)=>{
+    calls++;
+    const {params}=JSON.parse(options.body);
+    assert.deepEqual(params,{name:"list_presales",arguments:{cluster:"mainnet-beta"}});
+    const text=JSON.stringify({count:data.presales.length,...data});
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text}]}});
+  });
+  return {sale,at,data,calls:()=>calls};
+}
+
+test("Fair Launch policies use the same bounded inputs for planning, checks and hosted creation",async t=>{
+  const {calls}=feed(t);
+  const launches={min_notice_seconds:86400,min_scheduled_window_seconds:172800,require_pro_rata:true};
+  const plan=await run("plan_monitor",{launches});
+  assert.deepEqual(plan.monitor,{launches});
+  assert.equal(plan.active,false);
+  assert.doesNotThrow(()=>check("create_monitor",{confirm_start:true,monitor:plan.monitor}));
+  for(const rule of ["min_notice_seconds","min_scheduled_window_seconds","require_pro_rata"]){
+    const invalid=rule==="require_pro_rata"?[null,"true",0,1]:[false,null,-1,0.25,31536001,"86400"];
+    for(const x of invalid){
+      const config={launches:{...launches,[rule]:x}};
+      for(const tool of ["plan_monitor","check_monitor"])await assert.rejects(run(tool,config),RangeError);
+      assert.throws(()=>check("create_monitor",{confirm_start:true,monitor:config}),RangeError);
+    }
+  }
+  assert.equal(calls(),0);
+});
+
+test("Fair Launch discovery compares independently timed notice, window and capacity rules",async t=>{
+  const {data,sale,calls}=feed(t);
+  data.presales=[sale(2,0),sale(3,86399),sale(4),sale(5,172799),sale(6,172800,86399),
+    sale(7,172800,86400,false),sale(8,172800)];
+  const watch=async launches=>(await run("check_monitor",{launches})).launches;
+  const rules={min_notice_seconds:86400,min_scheduled_window_seconds:86400,
+    require_pro_rata:true,require_wallet_cap:true};
+  const first=await watch(rules);
+  assert.equal(first.status,"ok");
+  assert.deepEqual(first.items.map(x=>x.presale),[key(4),key(5),key(8)]);
+  assert.equal(first.items[0].notice_seconds,86400);
+  assert.equal(first.items[0].scheduled_window_seconds,86400);
+  assert.deepEqual(first.items[0].follow_up,{tool:"review_fair_launch",
+    arguments:{presale:key(4),expected_launcher:key(8),expected_mint:key(9),...rules}});
+  assert.deepEqual((await watch({...rules,min_notice_seconds:172800,require_pro_rata:false})).items
+    .map(x=>x.presale),[key(7),key(8)]);
+  assert.equal((await watch({min_notice_seconds:0})).items.length,7);
+  assert.equal(calls(),3);
+});
+
+test("Fair Launch discovery covers current venues and verifies custom quote mints",async t=>{
+  const {data,sale}=feed(t);
+  data.presales=[{...sale(2),venue:"pump_fun"},
+    {...sale(3),currency:"SPL",quote_mint:key(7),raised:"1 / min 5 / max 8 SPL",venue:"meteora_dlmm"}];
+  const s=await run("check_monitor",{launches:{currency:"SPL",venue:"meteora_dlmm",min_notice_seconds:1}});
+  assert.deepEqual(s.launches.items.map(x=>x.quote_mint),[key(7)]);
+  assert.equal((await run("check_monitor",{launches:{}})).launches.items.length,2);
+  delete data.presales[1].quote_mint;
+  assert.equal((await run("check_monitor",{launches:{}})).launches.status,"unknown");
+});
+
+test("Fair Launch review remains available before opening and separates first-come capacity from settlement",async t=>{
+  const {data,at,sale}=feed(t);
+  const upcoming={...sale(2),opens:at(60),closes:at(86460),announced_at:at(-86340),phase:"notice"};
+  const {observed_at,announced_at,notice_seconds,scheduled_window_seconds,allocation_mode,capacity_rule}=upcoming;
+  upcoming.fairness={version:1,observed_at,announced_at,notice_seconds,scheduled_window_seconds,allocation_mode,capacity_rule};
+  const full={...sale(3,172800,86400,false),phase:"filled"};
+  data.presales=[upcoming,full];
+  const checkSales=async launches=>(await run("check_monitor",{launches})).launches;
+  const result=await checkSales({min_notice_seconds:86400});
+  assert.deepEqual(result.items.map(x=>x.phase),["notice","filled"]);
+  assert.equal(result.items[1].capacity_rule,"stop_at_hard_cap");
+  assert.deepEqual((await checkSales({require_pro_rata:true})).items.map(x=>x.phase),["notice"]);
+  upcoming.fairness.notice_seconds=0;
+  assert.equal((await checkSales({min_notice_seconds:86400})).status,"unknown");
+});
+
+test("stale, partial or incompatible Fair Launch data preserves the worker's last observations",async t=>{
+  const {data,sale,at}=feed(t);
+  const rules={launches:{min_notice_seconds:0,require_pro_rata:true}};
+  const poll=()=>read(new Map(),rules);
+  const row=sale(2);
+  data.presales=[row];
+  const start=transition(null,rules,await poll(),1);
+  assert.equal(start.state.last.launches.length,1);
+  for(const bad of [{observed_at:at(-200)},{observed_at:at(60)},{observed_at:null},
+    {announced_at:at(-60)},{announced_at:null},{opens:at(15)},{closes:at(1)},
+    {allocation_mode:"unknown"},{capacity_rule:"stop_at_hard_cap"},{phase:"filled"},
+    {notice_seconds:null},{scheduled_window_seconds:"86400"},{fairness:{version:2}}]){
+    data.presales=[{...row,...bad}];
+    assert.equal((await poll()).launches.status,"unknown");
+  }
+  data.presales=[row];data.truncated=true;
+  assert.equal((await poll()).launches.status,"unknown");
+  data.truncated=false;data.fairness_version=2;
+  assert.equal((await poll()).launches.status,"unknown");
+  delete data.fairness_version;
+  data.presales=[];
+  assert.equal((await poll()).launches.status,"unknown");
+  const legacy={presale:row.presale,launcher:row.launcher,raised:row.raised,venue:row.venue,
+    phase:"open",wallet_cap_enforced:true,flags:1};
+  data.presales=[legacy];
+  assert.equal((await read(new Map(),{launches:{}})).launches.status,"ok");
+  const outage=transition(start.state,rules,await poll(),61);
+  assert.deepEqual(kinds(outage),["unavailable"]);
+  assert.deepEqual(outage.state.last.launches,start.state.last.launches);
+  data.fairness_version=1;data.presales=[row,sale(3)];
+  const next=transition(outage.state,rules,await poll(),121);
+  assert.deepEqual(kinds(next),["recovered","new_launch"]);
+  assert.equal(next.events[1].follow_up.arguments.require_pro_rata,true);
+});
 
 test("first reads, gaps, recovery, expired and already consumed approvals do not prepare",()=>{
   const start=transition(null,config,sample(true),0);

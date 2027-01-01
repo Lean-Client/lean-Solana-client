@@ -6,13 +6,20 @@ A hosted monitor watches selected Solana mainnet programs, one Lean AMM v2 pool,
 
 Ask your agent to use the following prompt.
 
-> Plan a one-day watch for new USDC Fair Launches on Lean AMM v2 with a per-wallet cap. Include Lean AMM v2 program changes and new public proof receipts. Keep the frozen-code requirement. Show the results of a single check and ask me before creating the monitor. Never prepare a transaction.
+> Plan a one-day watch for new USDC Fair Launches on Lean AMM v2. Require at least 48 hours of advance notice, a scheduled contribution window of at least 24 hours, proportional allocation and a wallet cap. Recheck each candidate with review_fair_launch. Include Lean AMM v2 program changes and new public proof receipts. Keep the frozen-code requirement. Show me one check and ask before creating the monitor. Never prepare a transaction.
 
 Pass this object directly to `plan_monitor` and `check_monitor`.
 
 ```json
 {
-  "launches": { "currency": "USDC", "venue": "lean_amm_v2", "require_wallet_cap": true },
+  "launches": {
+    "currency": "USDC",
+    "venue": "lean_amm_v2",
+    "require_wallet_cap": true,
+    "min_notice_seconds": 172800,
+    "min_scheduled_window_seconds": 86400,
+    "require_pro_rata": true
+  },
   "programs": [{ "address": "E7t84KhzNoYonT5UmzYKPVvW3WJKazj2Q34A1fhiCDJs" }]
 }
 ```
@@ -24,10 +31,24 @@ Pass this object directly to `plan_monitor` and `check_monitor`.
 5. Pass `monitor_id` and `after` starting at zero to `read_alerts`. Save `next` as the next `after` once you process each page. Read again while `more` is true. Each page has up to 25 events. The latest 250 events are retained until expiry or deletion. If `history_gap` is true, inspect the current observations before continuing.
 6. With permission, call `set_monitor_state` with `monitor_id`, `paused` and `confirm_change` set to true. Set `paused` to false to resume. Expiry stays fixed. To remove the rules and alert history, call `delete_monitor` with `monitor_id` and `confirm_delete` set to true. A lost handle cannot be recovered. The watch expires automatically.
 
+## Fair Launch filters
+
+The watch lifetime and the timing rules on each sale are separate. A one-day watch can discover a launch that opens in two days.
+
+| Optional rule | What it measures |
+| --- | --- |
+| `min_notice_seconds` | Time from the on-chain announcement until deposits open. An instant opening gives zero notice. |
+| `min_scheduled_window_seconds` | Time from opening to scheduled close. First-come sales can fill before then, even when settlement must wait. |
+| `require_pro_rata` | Set to true to require proportional allocation with refunds of excess deposits. Omit it to include first-come sales. |
+
+Both durations accept whole seconds from 0 to 31,536,000. The monitor recomputes the intervals from the timestamps. Listings missing required evidence or with conflicting observations produce an unavailable reading. The worker retains the last complete observations until a fresh sample succeeds. If creation fails, verify whether the hosted worker supports all requested filters. Do not silently drop a filter to start a watch.
+
+Treat results as discovery. Run the `follow_up` tool and arguments on each candidate for a fresh finalized review. Check custody, proof scope and permissions separately. Wallet limits apply per address. These filters cannot establish time to fill, common ownership or how a linked farm distributes rewards.
+
 ## What changes trigger alerts?
 
 - **Programs** — Watch up to four addresses. Compare finalized code hashes, deployment slots, authority changes and exact policy results. A frozen deployment is required by default. Review accepted free submissions and counted bounty receipts independently. A Directory entry is a discovery aid. Recheck the proof statement, assumptions, build and receipt before relying on it.
-- **Fair Launch** — Use `launches: {}` for all mainnet launches. Filter by SOL or USDC, venue, public launcher address, wallet cap and maximum flag count. Track newly matching launches, phase changes and departures from the filter. An incomplete feed is marked unavailable.
+- **Fair Launch** — Use `launches: {}` for all mainnet launches. Filter by currency, venue, public launcher address, wallet cap, maximum flag count and the terms above. `SOL` and `USDC` select the corresponding raise currencies. `SPL` groups custom raise tokens, so check the exact `quote_mint`. Venues include `lean_amm_v2`, `lean_amm`, `raydium`, `meteora`, `meteora_dlmm` and `pump_fun`. Track new candidates, phase changes and departures from the filter.
 - **AMM v2** — Start with `get_v2_pool` for the pool and ordered mints. Set `market` to one `monitor_markets` watch. Set `criteria` separately for the AMM program. Limits compare indicative B per A prices before fees, real token reserves in base units and pool fees in parts per billion. Changes in either real reserve accumulate against the last alert baseline. `liquidity_change_bps` defaults to 500, or 5%. Swaps can also change reserves.
 - **Coverage** — Polling targets a 60 second delay after each sample. Shared public reads may be reused for 12 seconds. Delays, outages and changes between samples can leave gaps. The worker records unavailable sources and recovery. It can miss short-lived changes.
 

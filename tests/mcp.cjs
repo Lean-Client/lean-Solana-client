@@ -254,7 +254,7 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
     assert.equal(opts.credentials,"omit");
     const input=JSON.parse(opts.body);
     const names=url.includes("proofs.")?["get_statement","reveal_submission","shell"]:
-      url.includes("launch.")?["about","list_presales","review_fair_launch","prepare_lp_proof"]:["about","quote_route","get_wallet_portfolio"];
+      url.includes("launch.")?["about","list_presales","review_fair_launch","investigate_launch_activity","prepare_lp_proof"]:["about","quote_route","get_wallet_portfolio","inspect_token_holders"];
     const result=input.method==="tools/list"?
       {tools:names.map(name=>({name,inputSchema:{type:"object"}}))}:
       {content:[{type:"text",text:input.params.name}]};
@@ -266,7 +266,7 @@ test("fixed endpoints, duplicate tool names, read-only setup and proof evidence"
   const list=(await ask("tools/list")).out.result.tools.map(t=>t.name);
   assert.equal(new Set(list).size,list.length);
   assert(!list.includes("shell"));
-  for(const n of ["about","amm_about","launch_about","review_fair_launch","prepare_lp_proof","get_statement","get_amm_proofs","get_validator_status","plan_validator_setup","quote_route","get_wallet_portfolio","screen_programs","monitor_markets"])assert(list.includes(n));
+  for(const n of ["about","amm_about","launch_about","review_fair_launch","investigate_launch_activity","prepare_lp_proof","get_statement","get_amm_proofs","get_validator_status","plan_validator_setup","quote_route","get_wallet_portfolio","inspect_token_holders","screen_programs","monitor_markets"])assert(list.includes(n));
   for (const [name,host,tool] of [["launch_about","launch","about"],["amm_about","amm","about"],["get_wallet_portfolio","amm","get_wallet_portfolio"],["get_statement","proofs","get_statement"]]){
     assert.equal((await call(name)).out.result.content[0].text,tool);
     assert.equal(urls.at(-1),"https://"+host+".leanclient.app/mcp");
@@ -1069,4 +1069,25 @@ test("the unified review checks an unpinned pool PDA controller against its own 
   report.directory_targets.pop();
   assert.equal((await check()).policy_status,"unknown");
   assert(state.calls.length>0);
+});
+
+test("activity binds a public read to a recent snapshot of the requested mainnet sale",async t=>{
+  const presale=currentFarm,previous=global.fetch;
+  t.after(()=>global.fetch=previous);
+  const data={read_only:true,cluster:"mainnet-beta",version:1,presale,mint:communityProgram,launcher:priorFarm,program:legacyFarm,
+    slot:150,sale_sha256:"1".repeat(64),observed_at:new Date().toISOString(),history:{status:"partial"},links:{groups:[]},holders:{status:"unknown"}};
+  let reads=0,delta={};
+  global.fetch=async(url,opt)=>{
+    reads++;
+    assert.equal(url,"https://launch.leanclient.app/mcp");
+    assert.equal(JSON.parse(opt.body).params.name,"investigate_launch_activity");
+    return Response.json({jsonrpc:"2.0",id:1,result:{content:[{type:"text",text:JSON.stringify({...data,...delta})}]}});
+  };
+  const run=(args={presale})=>call("investigate_launch_activity",args).then(r=>r.out);
+  assert.equal((await run({presale,rpc:"not allowed"})).error.code,-32602);
+  assert.equal((await run({presale:"FAKE"})).error.code,-32602);
+  assert.equal(reads,0);
+  assert.equal((await run()).result.structuredContent.history.status,"partial");
+  for(delta of [{presale:priorFarm},{read_only:false},{cluster:"devnet"},{slot:null},{observed_at:new Date(0).toISOString()},{history:{status:"verified"}}])
+    assert.equal((await run()).result.isError,true);
 });

@@ -8,8 +8,8 @@ const endpoints = Object.freeze({
 });
 const groups = {
   proofs: "plan_program_proof check_eligibility list_bounties list_practice get_bounty get_statement prepare_submission get_submission reveal_submission prepare_bounty_post",
-  amm: "about list_pools get_pool quote_swap build_swap list_v2_pools get_v2_pool quote_v2_swap build_v2_swap preview_v2_launch get_token get_wallet_portfolio list_new_pairs quote_route build_route preview_v2_pool get_v2_position quote_v2_liquidity build_v2_liquidity inspect_farm prepare_farm_deposit prepare_farm_withdrawal",
-  launch: "about list_presales review_fair_launch prepare_lp_proof check_presale check_programs proof_status replay_proofs my_presales build_buy build_claim build_refund build_finalize build_lock_lp build_claim_fees plan_presale build_create_token build_announce prepare_pump_announcement"
+  amm: "about list_pools get_pool quote_swap build_swap list_v2_pools get_v2_pool quote_v2_swap build_v2_swap preview_v2_launch get_token inspect_token_holders get_wallet_portfolio list_new_pairs quote_route build_route preview_v2_pool get_v2_position quote_v2_liquidity build_v2_liquidity inspect_farm prepare_farm_deposit prepare_farm_withdrawal",
+  launch: "about list_presales review_fair_launch investigate_launch_activity prepare_lp_proof check_presale check_programs proof_status replay_proofs my_presales build_buy build_claim build_refund build_finalize build_lock_lp build_claim_fees plan_presale build_create_token build_announce prepare_pump_announcement"
 };
 const routes = new Map();
 for (const [host,names] of Object.entries(groups)) {
@@ -151,7 +151,8 @@ async function local(name,a) {
     proofs:"Start with list_programs, get_program_proofs and get_amm_proofs. With permission, register_program lists a mainnet executable for free. Use plan_program_proof for a Lean 4 starter for the program’s language. For bounties use list_bounties and check_eligibility before committing. To fund one, prepare_bounty_post returns upload steps, then an unsigned transaction for the sponsor wallet.",
     lp_proofs:{guide:site+"/docs#lp-proofs",tool:"prepare_lp_proof",policies:["no-sign","fees"],
       instructions:"Give the mainnet Fair Launch address as presale. Preparation is read-only. Compare the generated statement and build hashes in the proof form. The author reviews and signs both messages there. Use review_fair_launch with require_proven_lp_custody after settlement for the no-sign policy. require_locked_lp checks the original lock or burn terms separately."},
-    fair_launch:"Use review_fair_launch before contributing. Check program cross-checks, authorities and terms. Rebuild and replay locally from the returned pinned release. For Pump.fun, preview with prepare_pump_announcement and provide public addresses only. Both signatures stay local.",
+    distribution:"Call inspect_token_holders with an exact mint to sample large accounts by owner authority. For a Lean Fair Launch, match the exact mint in list_presales, then use the sale address. Never select by ticker or attribute an address to a person.",
+    fair_launch:"Review upcoming and open launches with review_fair_launch. Set min_notice_seconds to 86400 or 172800. Scheduled duration and actual access differ. Use investigate_launch_activity for observed fill time, deposit concentration, public wallet links, and holder samples. Shared funding is a lead only. A wallet cap applies to an address, not to an individual. For reward timing, check inspect_farm separately. Check program cross-checks, authorities and terms. Rebuild and replay locally from the returned pinned release. For Pump.fun, preview with prepare_pump_announcement and provide public addresses only. Both signatures stay local.",
     markets:"Call amm_about for pool programs and launch_about for Fair Launches. Private keys stay in your wallet. Review and simulate all unsigned instructions before signing.",
     validator:"get_validator_status reads the public node. plan_validator_setup returns steps for a separate non-voting machine."};
   if (name==="plan_validator_setup") return {
@@ -695,11 +696,31 @@ module.exports=async function handler(req,res){
         if(!fixedBase58(args.presale,32)||args.presale==="11111111111111111111111111111111"||
            (entry(args,"policy")&&!["no-sign","fees"].includes(args.policy)))reject();
       }
+      if(name==="inspect_token_holders"){
+        fieldsOnly(args,{mint:1});
+        if(!fixedBase58(args.mint,32)||args.mint==="11111111111111111111111111111111")reject();
+      }
+      if(name==="investigate_launch_activity"){
+        fieldsOnly(args,{presale:1});
+        if(!fixedBase58(args.presale,32)||args.presale==="11111111111111111111111111111111")reject();
+      }
       if(name==="prepare_pump_announcement")pumpArguments(args);
       const result=await upstream(t.host,"tools/call",{name:t.name,arguments:args});
       if(!Array.isArray(result.content))throw Error("Invalid tool response");
       if(name==="prepare_lp_proof")return answer(lpPreparation(result,args));
       if(name==="review_fair_launch")return answer(await crossCheckSale(result,args));
+      if(name==="investigate_launch_activity"){
+        if(result.isError)throw Error("No activity snapshot");
+        const report=JSON.parse(result.content[0].text);
+        if(report.version!==1||report.cluster!=="mainnet-beta"||report.read_only!==true||
+           report.presale!==args.presale||!fixedBase58(report.program,32)||!fixedBase58(report.launcher,32)||
+           !fixedBase58(report.mint,32)||!integer(report.slot)||!hash(report.sale_sha256)||
+           !fresh(Math.floor(Date.parse(report.observed_at)/1000),nowSeconds(),160)||
+           !["reconciled","partial","unknown","pending"].includes(report.history?.status)||
+           !Array.isArray(report.links?.groups)||!["sample","pending","unknown"].includes(report.holders?.status))
+          throw Error("Unconfirmed activity");
+        return answer(reply(report));
+      }
       return answer(result);
     }
     if(!tools.some(t=>t.name===name))return error(200,-32602,"Unknown tool");

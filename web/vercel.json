@@ -1,6 +1,7 @@
 {
   "trailingSlash": false,
   "rewrites": [
+    {"source": "/api/launch-activity", "destination": "https://launch.leanclient.app/api/launch-activity"},
     {
       "source": "/pipeline",
       "destination": "https://amm.leanclient.app/pipeline.html"

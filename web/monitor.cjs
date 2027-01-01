@@ -6,10 +6,16 @@ module.exports=function monitorTools({
 }) {
   const cluster="mainnet-beta";
   const phases=["notice","open","filled","finalize","claim","refund","reclaimed"];
-  const venues=["lean_amm_v2","lean_amm","raydium","meteora"];
+  const venues=["lean_amm_v2","lean_amm","raydium","meteora","meteora_dlmm","pump_fun"];
+  const currencies=["SOL","USDC","SPL"];
+  const seconds={type:"integer",minimum:0,maximum:31536000};
   const sale=bounded({
-    currency:{type:"string",enum:["SOL","USDC"]},venue:{type:"string",enum:venues},
-    launcher:addr,require_wallet_cap:{type:"boolean"},max_flags:{type:"integer",minimum:0,maximum:100}
+    currency:{type:"string",enum:currencies,description:"SPL covers custom raise tokens. Inspect the exact quote mint before contributing."},
+    venue:{type:"string",enum:venues},
+    launcher:addr,require_wallet_cap:{type:"boolean"},max_flags:{type:"integer",minimum:0,maximum:100},
+    min_notice_seconds:{...seconds,description:"Time from on-chain announcement to opening. 86400 means one day, 172800 means two."},
+    min_scheduled_window_seconds:{...seconds,description:"Time between scheduled opening and close. A first-come sale can fill earlier."},
+    require_pro_rata:{type:"boolean",description:"Require proportional allocation and excess refunds. This rule does not check wallet ownership or farm emissions."}
   },[]);
   const rules={
     programs:group(bounded({address:addr,...criteria},["address"])),
@@ -29,7 +35,7 @@ module.exports=function monitorTools({
   const draft=bounded(approval,Object.keys(approval));
   const tools=[
     schema("plan_monitor","Validate a portable mainnet monitor. Choose programs, one v2 market or Fair Launch filters ({} for all). Call create_monitor separately to start it. An optional draft requires explicit approval. Planning alone does not start a monitor.",{...rules,draft}),
-    schema("check_monitor","Sample a monitor once. Get program changes, proof identities, market conditions and matching Fair Launches for a single read. Unknown readings preserve the last good baseline. No draft or trading.",rules),
+    schema("check_monitor","Sample a monitor once. Get program changes, proof identities, market conditions and Fair Launch candidates. Recheck each candidate with review_fair_launch. Unknown readings preserve the last good baseline. No draft or trading.",rules),
     schema("prepare_guarded_swap","Only after approval for this exact draft. Recheck the pinned Lean v2 market and every required program, quote and verify one unsigned classic SPL instruction. Price and proof criteria are off-chain filters. Simulate and obtain separate wallet approval.",{
       market:watch,criteria:rules.criteria,programs:rules.programs,draft
     },["market","draft"])
@@ -51,9 +57,13 @@ module.exports=function monitorTools({
     if(bps!==undefined&&!within(bps,1,10000))reject();
     if(launches!==undefined){
       fieldsOnly(launches,sale.properties);
-      const {currency,venue,launcher,require_wallet_cap:cap,max_flags:flags}=launches;
-      if(currency!==undefined&&!["SOL","USDC"].includes(currency)||
+      const {currency,venue,launcher,require_wallet_cap:cap,max_flags:flags,
+        min_notice_seconds:notice,min_scheduled_window_seconds:duration,require_pro_rata:prorata}=launches;
+      if(currency!==undefined&&!currencies.includes(currency)||
          venue!==undefined&&!venues.includes(venue)||launcher!==undefined&&!validKey(launcher)||
+         notice!==undefined&&!within(notice,0,seconds.maximum)||
+         duration!==undefined&&!within(duration,0,seconds.maximum)||
+         prorata!==undefined&&typeof prorata!=="boolean"||
          cap!==undefined&&typeof cap!=="boolean"||flags!==undefined&&!within(flags,0,100))reject();
     }
     if(!programs&&!market&&!launches)reject();
@@ -74,23 +84,62 @@ module.exports=function monitorTools({
     if(r.isError||r.content?.length!==1||r.content[0].type!=="text")throw Error();
     return JSON.parse(r.content[0].text);
   }
+  // Dates on the launch wire are UTC instants with whole-second precision.
+  // Recompute both intervals. A scheduled window cannot establish actual access.
+  function instant(value) {
+    if(typeof value!=="string"||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.000Z$/.test(value))throw Error();
+    const ms=Date.parse(value);
+    if(!(ms>0)||new Date(ms).toISOString()!==value)throw Error();
+    return ms/1000;
+  }
+  function schedule(row,now) {
+    const {observed_at,announced_at,opens,closes,notice_seconds,scheduled_window_seconds,
+      allocation_mode,capacity_rule,phase}=row;
+    const at=instant(observed_at),announced=instant(announced_at),start=instant(opens),end=instant(closes);
+    const pro=allocation_mode==="pro_rata";
+    if(at<now-100||at>now+10||announced>at||start<announced||end<=start||
+       start-announced!==notice_seconds||end-start!==scheduled_window_seconds||
+       !pro&&allocation_mode!=="first_come"||
+       capacity_rule!==(pro?"continue_and_refund_excess":"stop_at_hard_cap")||
+       phase==="notice"&&at>=start||phase==="filled"&&pro||
+       ["open","filled"].includes(phase)&&(at<start||at>=end))throw Error();
+    const terms={observed_at,announced_at,notice_seconds,scheduled_window_seconds,allocation_mode,capacity_rule};
+    if(row.fairness!==undefined&&(row.fairness?.version!==1||
+       Object.keys(terms).some(k=>row.fairness[k]!==terms[k])))throw Error();
+    return {...terms,opens,closes};
+  }
   async function sales(filters){
     try {
       const r=await tool("launch","list_presales",{cluster});
-      if(r.cluster!==cluster||r.unreadable!==0||!Array.isArray(r.presales)||
-         r.count!==r.presales.length||r.count>1000)throw Error();
-      const seen=new Set(),items=[];
+      const {min_notice_seconds:notice,min_scheduled_window_seconds:duration,require_pro_rata:pro}=filters;
+      const timed=notice!==undefined||duration!==undefined||pro===true;
+      if(r.cluster!==cluster||r.unreadable!==0||r.truncated||!Array.isArray(r.presales)||
+         r.fairness_version!==undefined&&r.fairness_version!==1||
+         r.count!==r.presales.length||r.count>1000||timed&&!r.count&&r.fairness_version!==1)throw Error();
+      const seen=new Set(),items=[],now=nowSeconds();
       for(const row of r.presales){
-        const {presale,launcher,phase,venue,wallet_cap_enforced:cap,flags}=row;
-        const currency=typeof row.raised==="string"&&/ (SOL|USDC)$/.exec(row.raised)?.[1];
+        const {presale,launcher,phase,venue,wallet_cap_enforced:cap,flags,mint,quote_mint}=row;
+        const currency=typeof row.raised==="string"&&/ (SOL|USDC|SPL)$/.exec(row.raised)?.[1];
         if(!validKey(presale)||seen.has(presale)||!validKey(launcher)||!currency||
+           row.currency!==undefined&&row.currency!==currency||currency==="SPL"&&!validKey(quote_mint)||
+           mint!==undefined&&!validKey(mint)||
            !phases.includes(phase)||!venues.includes(venue)||typeof cap!=="boolean"||integer(flags)===null)throw Error();
         seen.add(presale);
         if(filters.currency&&currency!==filters.currency||filters.venue&&venue!==filters.venue||
            filters.launcher&&launcher!==filters.launcher||filters.require_wallet_cap&&!cap||flags>filters.max_flags)continue;
-        items.push({presale,launcher,phase,currency,venue,wallet_cap_enforced:cap,flags,page:site+"/presales/"+presale});
+        // Accept older lists for pre-existing watches only. Never treat a
+        // missing or contradictory policy field as a known zero or a nonmatch.
+        const terms=timed||r.fairness_version!==undefined||row.announced_at!==undefined||row.fairness!==undefined
+          ? schedule(row,now) : {};
+        if(terms.notice_seconds<notice||terms.scheduled_window_seconds<duration||
+           pro&&terms.allocation_mode!=="pro_rata")continue;
+        const args={presale,expected_launcher:launcher,...(mint?{expected_mint:mint}:{})};
+        for(const field of ["require_wallet_cap","min_notice_seconds","min_scheduled_window_seconds","require_pro_rata"])
+          if(filters[field]!==undefined)args[field]=filters[field];
+        items.push({presale,launcher,phase,currency,venue,wallet_cap_enforced:cap,flags,page:site+"/presales/"+presale,
+          ...(currency==="SPL"?{quote_mint}:{}),...terms,follow_up:{tool:"review_fair_launch",arguments:args}});
       }
-      return {status:"ok",items};
+      return {status:"ok",items,scope:"Discovery only. Run each follow_up for a fresh finalized review. Scheduled hours do not establish time to fill, wallet ownership or farm rewards."};
     } catch {return {status:"unknown"};}
   }
   async function receipts(address){
@@ -182,7 +231,7 @@ module.exports=function monitorTools({
     if(name==="plan_monitor")return {
       cluster,monitor:a,active:false,guide:site+"/agents#monitor",
       start:"create_monitor",alerts:"read_alerts",
-      next:"Review the rules, get consent and pass monitor to create_monitor. The first read sets a baseline. Only an approved draft can prepare an unsigned swap on a later transition. Never signs or submits."
+      next:"Review the rules, get consent and pass monitor to create_monitor. Keep every requested filter if the worker is unavailable. The first read sets a baseline. Only an approved draft can prepare an unsigned swap on a later transition. Never signs or submits."
     };
     if(name==="check_monitor")return sample(a);
     return prepare(a);
