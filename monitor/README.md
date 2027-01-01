@@ -2,6 +2,10 @@
 
 A hosted monitor watches selected Solana mainnet programs, one Lean AMM v2 pool, Fair Launches or any combination. The worker keeps sampling after you close your browser. Reconnect through [Lean MCP](https://leanclient.app/agents#monitor) to retrieve changes. Your agent can also poll the inbox while connected. There is no outbound messaging, wallet access or automatic trading.
 
+## Follow a mint
+
+Use `{"token":{"mint":"<mint address>","change_bps":100}}` to track controls, net supply, changes to sampled account permissions and membership. The default 100 basis points corresponds to one percentage point of supply. Concentration and large account balance changes accumulate from their last alert. An account moving out of the ranking has an unknown balance. A falling balance could represent a transfer, burn or swap. Check the transaction history before interpreting the change. Token watches cannot include a draft.
+
 ## Try a read-only watch
 
 Ask your agent to use the following prompt.

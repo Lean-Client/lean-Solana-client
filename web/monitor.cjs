@@ -18,6 +18,8 @@ module.exports=function monitorTools({
     require_pro_rata:{type:"boolean",description:"Require proportional allocation and excess refunds. This rule does not check wallet ownership or farm emissions."}
   },[]);
   const rules={
+    token:bounded({mint:addr,change_bps:{type:"integer",minimum:1,maximum:10000,default:100,
+      description:"Alert on cumulative sampled concentration changes in basis points of total supply. Track mint controls and large balances independently of market conditions."}},["mint"]),
     programs:group(bounded({address:addr,...criteria},["address"])),
     launches:sale, market:watch, criteria:bounded(criteria,[]),
     liquidity_change_bps:{type:"integer",minimum:1,maximum:10000,default:500,
@@ -34,8 +36,8 @@ module.exports=function monitorTools({
   };
   const draft=bounded(approval,Object.keys(approval));
   const tools=[
-    schema("plan_monitor","Validate a portable mainnet monitor. Choose programs, one v2 market or Fair Launch filters ({} for all). Call create_monitor separately to start it. An optional draft requires explicit approval. Planning alone does not start a monitor.",{...rules,draft}),
-    schema("check_monitor","Sample a monitor once. Get program changes, proof identities, market conditions and Fair Launch candidates. Recheck each candidate with review_fair_launch. Unknown readings preserve the last good baseline. No draft or trading.",rules),
+    schema("plan_monitor","Validate a portable mainnet monitor. Choose programs, one token, one v2 market or Fair Launch filters ({} for all). Call create_monitor separately to start it. An optional draft requires explicit approval. Planning alone does not start a monitor.",{...rules,draft}),
+    schema("check_monitor","Sample a monitor once. Check a token sample and controls, program changes, proof identities, market conditions and Fair Launch candidates. Recheck each candidate with review_fair_launch. Unknown readings preserve the last good baseline. No draft or trading.",rules),
     schema("prepare_guarded_swap","Only after approval for this exact draft. Recheck the pinned Lean v2 market and every required program, quote and verify one unsigned classic SPL instruction. Price and proof criteria are off-chain filters. Simulate and obtain separate wallet approval.",{
       market:watch,criteria:rules.criteria,programs:rules.programs,draft
     },["market","draft"])
@@ -66,7 +68,11 @@ module.exports=function monitorTools({
          prorata!==undefined&&typeof prorata!=="boolean"||
          cap!==undefined&&typeof cap!=="boolean"||flags!==undefined&&!within(flags,0,100))reject();
     }
-    if(!programs&&!market&&!launches)reject();
+    if(a.token!==undefined){
+      fieldsOnly(a.token,rules.token.properties);
+      if(!validKey(a.token.mint)||a.token.change_bps!==undefined&&!within(a.token.change_bps,1,10000)||d!==undefined)reject();
+    }
+    if(!programs&&!market&&!launches&&!a.token)reject();
     if(d!==undefined){
       fieldsOnly(d,approval);
       const keys=[d.wallet,d.input_account,d.output_account,market.pool,market.mint_a,market.mint_b];
@@ -156,15 +162,20 @@ module.exports=function monitorTools({
       return {status:"ok",proofs};
     }catch{return {status:"unknown"};}
   }
+  async function holders({mint}){
+    try{
+      return require("./holderRisk.cjs")(await tool("amm","inspect_token_holders",{mint}),mint,fixedBase58,u64);
+    }catch{return {status:"unknown",mint};}
+  }
   async function sample(a,discovery=true){
-    const [screen,records,markets,launches]=await Promise.all([
+    const [screen,records,markets,launches,token]=await Promise.all([
       a.programs&&screenPrograms(a),discovery&&a.programs&&Promise.all(a.programs.map(p=>receipts(p.address))),
-      a.market&&monitorMarkets({watches:[a.market],criteria:a.criteria}),a.launches&&sales(a.launches)
+      a.market&&monitorMarkets({watches:[a.market],criteria:a.criteria}),a.launches&&sales(a.launches),a.token&&holders(a.token)
     ]);
     const programs=screen?.results.map((r,i)=>({...r,directory:records?.[i]}));
     const market=markets?.results[0],amm=markets?.program;
     const ready=!!market&&market.status==="met"&&(!programs||programs.every(p=>p.status==="met"));
-    return {cluster,as_of:nowSeconds(),programs,launches,market,amm,ready,
+    return {cluster,as_of:nowSeconds(),programs,launches,market,amm,ready,...(token&&{token}),
       scope:"Launch and Directory discovery are informational. Only the market and explicit program checks gate a draft. Review proof scope and simulate separately."};
   }
 

@@ -60,6 +60,44 @@ export function transition(previous,config,sample,now) {
       if (known.size) emit("proofs_removed",{address,count:known.size});
     });
   }
+  if (config.token) {
+    const {mint,change_bps:bps=100}=config.token;
+    const t=sample.token,oldSlot=state.last.token?.slot??0;
+    const good=t?.status==="sampled"&&t.mint===mint&&t.slot>=oldSlot;
+    observe("token",good?t:null,(old,next)=>{
+      const at={mint,slot:next.slot,previous_slot:old.slot};
+      const controls=Object.keys(next.controls).filter(k=>old.controls[k]!==next.controls[k])
+        .map(field=>({field,previous:old.controls[field],current:next.controls[field]}));
+      if(controls.length)emit("token_controls_changed",{...at,controls});
+      if(old.supply!==next.supply)emit("supply_changed",{...at,previous:old.supply,current:next.supply,decimals:next.decimals});
+      if(Math.abs(state.concentration.bps-next.largest_bps)>=bps){
+        emit("concentration_changed",{...at,previous_slot:state.concentration.slot,previous_bps:state.concentration.bps,
+          current_bps:next.largest_bps,owner:next.by_owner[0].owner,coverage_bps:next.coverage_bps});
+        state.concentration=null;
+      }
+      const changed=[],permissions=[],seen=new Set();
+      for(const row of next.accounts){
+        seen.add(row.address);
+        const earlier=old.accounts.find(x=>x.address===row.address);
+        const base=state.tracked[row.address];
+        if(earlier&&(earlier.owner!==row.owner||earlier.delegate!==row.delegate||earlier.frozen!==row.frozen))
+          permissions.push({account:row.address,previous:earlier,current:row});
+        if(base&&delta(base.balance,row.balance)*10000n>=BigInt(next.supply)*BigInt(bps)){
+          changed.push({account:row.address,previous:base.balance,previous_slot:base.slot,current:row.balance});
+          delete state.tracked[row.address];
+        }
+      }
+      const left=old.accounts.filter(r=>!seen.has(r.address)).map(r=>r.address);
+      const entered=next.accounts.filter(r=>!state.tracked[r.address]&&!old.accounts.some(x=>x.address===r.address)).map(r=>r.address);
+      if(permissions.length)emit("account_controls_changed",{...at,permissions});
+      if(changed.length)emit("large_balance_changed",{...at,changed,decimals:next.decimals});
+      if(left.length||entered.length)emit("sample_membership_changed",{...at,left,entered});
+    });
+    if(good){
+      state.concentration??={slot:t.slot,bps:t.largest_bps};
+      state.tracked=Object.fromEntries(t.accounts.map(r=>[r.address,state.tracked?.[r.address]??{slot:t.slot,balance:r.balance}]));
+    }
+  }
   if (config.launches) {
     observe("launches",sample.launches.status==="ok"?sample.launches.items:null,(old,items)=>{
       const seen=new Map(old.map(item=>[item.presale,item]));
