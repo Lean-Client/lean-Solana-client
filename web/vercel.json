@@ -1,5 +1,6 @@
 {
-  "buildCommand": "node --check api/mcp.js && node --check monitor.cjs && node --check docs.js",
+  "buildCommand": "node --check api/mcp.js && node --check monitor.cjs && node --check docs.js && mkdir -p dist && cp *.css *.html *.js *.png *.svg *.pdf amm-evidence.json dist/",
+  "outputDirectory": "dist",
   "trailingSlash": false,
   "rewrites": [
     {"source": "/api/launch-activity", "destination": "https://launch.leanclient.app/api/launch-activity"},
