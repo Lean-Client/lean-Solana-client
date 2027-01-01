@@ -3,6 +3,7 @@
   "outputDirectory": "dist",
   "trailingSlash": false,
   "rewrites": [
+    {"source": "/investigate", "destination": "/investigate.html"},
     {"source": "/api/launch-activity", "destination": "https://launch.leanclient.app/api/launch-activity"},
     {
       "source": "/pipeline",

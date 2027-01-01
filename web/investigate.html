@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Investigate · Lean Client</title>
+<meta name="description" content="Inspect a Solana mint, program or Fair Launch. Follow funding links, replay launch activity and review controls and proof evidence.">
+<meta property="og:title" content="Investigate on Lean Client">
+<meta property="og:image" content="https://leanclient.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Instrument+Sans:wght@400..600&family=Silkscreen&family=Geist+Mono:wght@400;500&display=swap">
+<script>
+  // the theme chosen last time (or ?theme=night / ?theme=blue for one visit), before anything paints
+  try {
+    const t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('theme');
+    if (t === 'night' || t === 'blue') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/investigate.css">
+<link rel="stylesheet" href="/s/navigation.css">
+<script defer src="/s/theme.js"></script>
+</head>
+<body data-page="investigate">
+<a class="skip" href="#top">Skip to the content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Lean Client home"><img src="/s/logo.svg" alt="" width="33" height="33"><span>Lean Client</span></a>
+    <nav class="tabs" data-main-nav aria-label="Main">
+      <a href="/" data-view="swap">Swap</a>
+      <a href="/discover" data-view="discover">Discover</a>
+      <a href="/presales" data-view="presales" class="nav-fair"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M2 18h20M5 21h14M6 15a6 6 0 0 1 12 0M12 2v3M3 6l2 2m16-2-2 2M2 13h1m18 0h1"/></svg>Fair Launch</a>
+      <a href="/proofs" data-view="proofs">Proofs</a>
+      <a href="/portfolio" data-view="portfolio" class="nav-account">Portfolio</a>
+      <details class="lc-more">
+        <summary>More <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="nav-drawer">
+          <a href="/portfolio" data-view="portfolio" class="nav-account-small"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M3 6h17v14H3zM3 6l13-4v4m5 6h-6v4h6z"/></svg>Portfolio</a>
+          <section aria-label="Markets"><b>Markets</b><a aria-current="page" href="https://leanclient.app/investigate"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 11l3-3 2 3 3-3"/></svg>Investigate</a><a href="/pairs" data-view="pairs"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M3 4v16h18M7 14l4-5 4 3 6-8M17 4h4v4"/></svg>New pairs</a><a href="/#pools" data-view="pools"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M4 11c0-2 3-6 5-9 2 3 5 7 5 9a5 5 0 1 1-10 0Zm10 9a4 4 0 0 0 6-4c0-2-2-5-3-7"/></svg>Pools</a><a href="/stake" data-view="stake"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/></svg>Stake SOL</a><a href="/node" data-view="node"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M3 3h18v7H3zM3 14h18v7H3zM7 6.5h1M7 17.5h1"/></svg>Validator</a></section>
+          <section aria-label="Build"><b>Build</b><a href="/launch" data-view="launch"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Launch</a><a href="/bounties" data-view="bounties"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0V3Zm0 2H3v3c0 2 2 3 4 3m10-6h4v3c0 2-2 3-4 3m-5 3v6m-4 1h8"/></svg>Bounties</a><a href="/agents" data-view="agents"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M4 6h16v14H4zM12 2v4M8 11v2m8-2v2m-6 4h4"/></svg>Agents</a><a href="/docs" data-view="docs"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="M6 4a3 3 0 0 1 3-2h10v18H9a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h10M10 7h5"/></svg>Docs</a></section>
+        </div>
+      </details>
+    </nav>
+    <div class="utilities">
+      <button class="iconbtn" id="theme" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></svg>
+        <span id="theme-name" hidden>Night</span>
+      </button>
+      <a class="connect" href="https://github.com/Lean-Client/lean-Solana-client">GitHub ↗</a>
+    </div>
+  </div>
+</header>
+
+
+<main class="wrap" id="top">
+  <section id="search">
+    <p class="eyebrow"><span class="scope-mark">◉</span> Solana mainnet</p>
+    <h1>Investigate a protocol</h1>
+    <p class="lede">See who holds the supply, who can change the rules and how the launch unfolded.</p>
+    <form id="find" role="search">
+      <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="address" type="text" aria-label="Public mint, program or Fair Launch address" spellcheck="false" required autocomplete="off" autocapitalize="none" maxlength="90" placeholder="Mint, program or Fair Launch address">
+      <button id="submit" type="submit">Investigate <span aria-hidden="true">→</span></button>
+    </form>
+    <div id="status" role="status"></div>
+  </section>
+  <div id="examples">
+    <h2>Explore a live example</h2>
+    <div class="samples"><a href="?address=31R2xDqoKU3x7paLegzj5Be3K1A3X36eqLviVx7dogm9" class="sample"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><path d="M5 29V18h6v11m4 0V8h6v21m4 0V3h6v26M2 30h32"/></svg><small>Fair Launch ↗</small><strong>Ratum</strong><span>Follow early deposits, shared senders and claims.</span></a><a href="?address=E7t84KhzNoYonT5UmzYKPVvW3WJKazj2Q34A1fhiCDJs" class="sample"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><path d="m12 6-9 11 9 11m12-22 9 11-9 11M21 3l-6 28"/></svg><small>Program ↗</small><strong>Lean AMM v2</strong><span>Check who can upgrade the code and what its proofs cover.</span></a><a href="?address=3KJ6NJxvb9oWT5xQ4XnNhnYfXVZ6QiMqztf1KV3nxfZN" class="sample"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><path d="M18 32V17C18 10 22 5 32 5q0 14-14 14M18 25Q3 25 3 11q15 0 15 14M8 32h20"/></svg><small>Farm ↗</small><strong>reBase</strong><span>Compare the first hour of rewards with the next.</span></a></div>
+    <p class="note">Read-only checks. No wallet required. <a href="/docs#investigations">How to read the evidence →</a></p>
+  </div>
+  <div id="report" hidden></div>
+</main>
+<script type="module" src="/investigate.js"></script>
+</body></html>
