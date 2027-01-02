@@ -1,3 +1,4 @@
+import Encoding.Base64
 import Encoding.Json
 import Net.Http
 import Tally
@@ -22,3 +23,5 @@ def main : IO Unit := do
     line := line ++ s!"{t.keys[i]!}x{t.counts[i]!} "
   IO.println line
   IO.println s!"braces: \{ and } survive, {1 + 1}"
+  IO.println (String.fromUTF8! (Base64.decode "aGVs\tbG8="))
+  IO.println (Base64.decode "aGVs!bG8=").size

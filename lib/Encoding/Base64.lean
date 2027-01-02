@@ -39,7 +39,7 @@ def decode (text : String) : ByteArray := Id.run do
   let mut acc : UInt32 := 0
   let mut bits : UInt32 := 0
   for c in raw do
-    if !(c == 61 || c == 10 || c == 13 || c == 32) then
+    if !(c == 61 || c == 9 || c == 10 || c == 11 || c == 12 || c == 13 || c == 32) then
       let v := value c
       if v == 64 then
         return ByteArray.empty
